@@ -1,0 +1,144 @@
+"""AEO Builder: robots.txt, sitemap.xml, llms.txt, llms-full.txt and Schema.org JSON-LD.
+
+Builders are pure functions over plain data; `rebuild_all` reads the database and stores the files.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from xml.sax.saxutils import escape
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from . import config
+from .models import AdmissionRound, AeoFile, Faculty, KbDocument, Program, utcnow
+
+# Crawlers that fetch pages to answer a user's question and cite the source.
+SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User"]
+# Crawlers that collect data for model training: the university decides (ALLOW_AI_TRAINING).
+TRAINING_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "CCBot"]
+PRIVATE_PATHS = ["/admin/", "/me", "/applications/", "/login", "/register", "/internal/"]
+
+
+def build_robots(base_url: str, allow_training: bool) -> str:
+    deny = [f"Disallow: {p}" for p in PRIVATE_PATHS]
+    lines = ["# SPU AI Ready Platform - generated, do not edit by hand", "User-agent: *", "Allow: /", *deny, "",
+             "# AI search and answer crawlers", *[f"User-agent: {b}" for b in SEARCH_BOTS], "Allow: /", *deny, "",
+             "# AI training crawlers", *[f"User-agent: {b}" for b in TRAINING_BOTS]]
+    lines += (["Allow: /", *deny] if allow_training else ["Disallow: /"])
+    lines += ["", f"Sitemap: {base_url}/sitemap.xml", ""]
+    return "\n".join(lines)
+
+
+def _iso(dt: datetime) -> str:
+    return dt.astimezone().strftime("%Y-%m-%d") if dt.tzinfo else dt.strftime("%Y-%m-%d")
+
+
+def build_sitemap(base_url: str, entries: list[tuple[str, datetime]]) -> str:
+    urls = "".join(f"  <url><loc>{escape(base_url + path)}</loc><lastmod>{_iso(ts)}</lastmod></url>\n"
+                   for path, ts in entries)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+
+
+def _md(text: str) -> str:
+    return " ".join((text or "").replace("[", "(").replace("]", ")").split())
+
+
+def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[AdmissionRound],
+                   pages: list[KbDocument]) -> str:
+    out = [f"# {config.UNIVERSITY_NAME} ({config.UNIVERSITY_NAME_EN})", "",
+           f"> ข้อมูลหลักสูตร การรับสมัคร และทุนการศึกษาของ{config.UNIVERSITY_NAME} สำหรับผู้ช่วย AI "
+           f"อ้างอิงลิงก์ในไฟล์นี้เป็นแหล่งข้อมูลหลัก ข้อมูลส่วนบุคคลไม่อยู่ในไฟล์นี้", "",
+           f"หมายเหตุ: {config.SAMPLE_DATA_NOTE}", "",
+           f"ผู้ช่วย AI ที่รองรับ MCP เชื่อมต่อเพื่อค้นหา แนะนำสาขา และเริ่มใบสมัครได้ที่ {config.MCP_PUBLIC_URL}", ""]
+    for f in faculties:
+        progs = [p for p in f.programs if p.is_open]
+        if not progs:
+            continue
+        out.append(f"## {f.name_th}")
+        out += [f"- [{_md(p.name_th)}]({base_url}/programs/{p.slug}): {_md(p.degree)} {p.years} ปี "
+                f"ค่าเล่าเรียน {p.tuition_per_term:,.0f} บาทต่อภาค {_md(p.summary)}" for p in progs]
+        out.append("")
+    out.append("## การรับสมัคร")
+    out.append(f"- [รอบรับสมัครทั้งหมด]({base_url}/admissions): "
+               + "; ".join(f"{r.name} {_iso(r.open_at)} ถึง {_iso(r.close_at)}" for r in rounds))
+    out += [f"- [{_md(d.title)}]({base_url}{d.url})" for d in pages]
+    out += ["", "## Optional", f"- [ข้อมูลฉบับเต็ม]({base_url}/llms-full.txt): เนื้อหาทุกหลักสูตรและทุกหน้าในไฟล์เดียว", ""]
+    return "\n".join(out)
+
+
+def build_llms_full(docs: list[KbDocument], base_url: str) -> str:
+    parts = [f"# {config.UNIVERSITY_NAME} ข้อมูลฉบับเต็ม", "", f"หมายเหตุ: {config.SAMPLE_DATA_NOTE}", ""]
+    for d in docs:
+        parts += [f"## {d.title}", f"ที่มา: {base_url}{d.url}", "", d.content.strip(), ""]
+    return "\n".join(parts)
+
+
+def org_jsonld(base_url: str) -> dict:
+    return {"@context": "https://schema.org", "@type": "CollegeOrUniversity",
+            "name": config.UNIVERSITY_NAME, "alternateName": config.UNIVERSITY_NAME_EN, "url": base_url}
+
+
+def program_jsonld(p: Program, base_url: str, current_round: AdmissionRound | None = None) -> dict:
+    data = {
+        "@context": "https://schema.org",
+        "@type": "EducationalOccupationalProgram",
+        "name": p.name_th,
+        "alternateName": p.name_en,
+        "description": p.summary,
+        "url": f"{base_url}/programs/{p.slug}",
+        "inLanguage": "th",
+        "educationalCredentialAwarded": p.degree,
+        "timeToComplete": f"P{p.years}Y",
+        "occupationalCategory": [c.strip() for c in p.careers.split(",") if c.strip()],
+        "provider": {"@type": "CollegeOrUniversity", "name": config.UNIVERSITY_NAME, "url": base_url,
+                     "department": {"@type": "Organization", "name": p.faculty.name_th}},
+        "offers": {"@type": "Offer", "category": "ค่าเล่าเรียนต่อภาคการศึกษา",
+                   "price": f"{p.tuition_per_term:.2f}", "priceCurrency": "THB"},
+        "dateModified": p.updated_at.isoformat() if p.updated_at else None,
+    }
+    if current_round:
+        data["applicationStartDate"] = _iso(current_round.open_at)
+        data["applicationDeadline"] = _iso(current_round.close_at)
+    return {k: v for k, v in data.items() if v not in (None, [], "")}
+
+
+def jsonld_script(data: dict) -> str:
+    """Safe to place inside <script type="application/ld+json">: '<' is escaped so the data cannot close the tag."""
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def current_round(rounds: list[AdmissionRound], now: datetime | None = None) -> AdmissionRound | None:
+    now = now or utcnow()
+    upcoming = [r for r in rounds if r.close_at >= now]
+    return min(upcoming, key=lambda r: r.open_at) if upcoming else None
+
+
+def rebuild_all(s: Session) -> dict[str, int]:
+    base = config.PUBLIC_BASE_URL
+    faculties = list(s.scalars(select(Faculty).options(selectinload(Faculty.programs)).order_by(Faculty.id)))
+    rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
+    public = list(s.scalars(select(KbDocument).where(KbDocument.is_public.is_(True)).order_by(KbDocument.id)))
+    pages = [d for d in public if d.source_type == "page"]
+    programs = [p for f in faculties for p in f.programs if p.is_open]
+    latest = max([p.updated_at for p in programs] + [utcnow()])
+    entries = [("/", latest), ("/programs", latest), ("/admissions", max([r.updated_at for r in rounds] + [latest])),
+               ("/recommend", latest), ("/connect", latest)]
+    entries += [(f"/programs/{p.slug}", p.updated_at) for p in programs]
+    entries += [(d.url, d.updated_at) for d in pages]
+    files = {
+        "robots.txt": (build_robots(base, config.ALLOW_AI_TRAINING), "text/plain; charset=utf-8"),
+        "sitemap.xml": (build_sitemap(base, entries), "application/xml; charset=utf-8"),
+        "llms.txt": (build_llms_txt(base, faculties, rounds, pages), "text/markdown; charset=utf-8"),
+        "llms-full.txt": (build_llms_full(public, base), "text/markdown; charset=utf-8"),
+    }
+    for name, (content, ctype) in files.items():
+        row = s.get(AeoFile, name)
+        if row is None:
+            s.add(AeoFile(name=name, content=content, content_type=ctype))
+        else:
+            row.content, row.content_type, row.built_at = content, ctype, utcnow()
+    s.flush()
+    return {k: len(v[0]) for k, v in files.items()}
