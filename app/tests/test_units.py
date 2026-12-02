@@ -1,0 +1,123 @@
+"""Unit tests that need no database: embedding, chunking, recommendation, AEO builders, security, URL guard."""
+import socket
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from spu import aeo
+from spu.embedding import cosine, embed, trigram_overlap
+from spu.ingest import IngestError, check_url, html_to_text
+from spu.knowledge import chunk_text
+from spu.recommend import ProgramProfile, recommend
+from spu.security import RateLimiter, password_problem, token_hash, verify_or_dummy, hash_password
+from spu.services import RuleError, clean_form
+from spu.web.common import safe_next
+
+
+def test_embedding_is_normalised_and_similar_for_related_thai_text():
+    a, b, c = embed("ค่าเล่าเรียนวิศวกรรมคอมพิวเตอร์"), embed("ค่าเทอมวิศวกรรมคอมพิวเตอร์"), embed("ทุนนักกีฬา")
+    assert abs(cosine(a, a) - 1) < 1e-9
+    assert cosine(a, b) > cosine(a, c)
+    assert trigram_overlap("เขียนโปรแกรม", "เขียนโปรแกรม") == 1.0
+
+
+def test_chunk_text_respects_size():
+    text = "\n".join(["ย่อหน้า " + "ก" * 200] * 10)
+    chunks = chunk_text(text, size=600)
+    assert all(len(c) <= 600 for c in chunks) and len(chunks) >= 3
+
+
+PROGS = [
+    ProgramProfile(1, "computer-engineering", "วิศวกรรมคอมพิวเตอร์", "IT", ["เขียนโปรแกรม", "programming", "IoT"],
+                   "ฮาร์ดแวร์และซอฟต์แวร์", "วิศวกรซอฟต์แวร์, Backend Developer"),
+    ProgramProfile(2, "game-animation", "เกมและแอนิเมชัน", "DM", ["เกม", "game development", "วาดรูป"], "ออกแบบเกม",
+                   "Game Designer"),
+    ProgramProfile(3, "accounting", "การบัญชี", "ACC", ["คณิตศาสตร์", "การเงิน"], "บัญชี", "นักบัญชี"),
+    ProgramProfile(4, "closed", "หลักสูตรปิด", "X", ["เกม"], "", "", is_open=False),
+]
+
+
+def test_recommend_ranks_matching_programs_and_explains():
+    recs = recommend(PROGS, ["เกม"], ["เขียนโปรแกรม"], None, 5)
+    slugs = [r.slug for r in recs]
+    assert slugs[:2] == ["game-animation", "computer-engineering"] or slugs[:2] == ["computer-engineering", "game-animation"]
+    assert "closed" not in slugs
+    assert all(r.reasons for r in recs[:2])
+    assert len(recs) <= 5
+
+
+def test_recommend_uses_synonyms():
+    recs = recommend(PROGS, [], ["coding"], None, 3)
+    assert recs and recs[0].slug == "computer-engineering"
+
+
+def test_robots_blocks_private_paths_and_training_by_default():
+    txt = aeo.build_robots("https://x.test", allow_training=False)
+    assert "User-agent: OAI-SearchBot" in txt and "Disallow: /admin/" in txt
+    training = txt.split("# AI training crawlers")[1]
+    assert "Disallow: /\n" in training
+    assert txt.strip().endswith("Sitemap: https://x.test/sitemap.xml")
+
+
+def test_sitemap_escapes_and_lists_urls():
+    xml = aeo.build_sitemap("https://x.test", [("/a?b=1&c=2", datetime(2027, 1, 5, tzinfo=timezone.utc))])
+    assert "&amp;" in xml and "<lastmod>2027-01-05</lastmod>" in xml
+
+
+def test_jsonld_script_cannot_close_tag():
+    s = aeo.jsonld_script({"name": "</script><script>alert(1)</script>"})
+    assert "</script>" not in s
+
+
+def test_program_jsonld_fields():
+    p = SimpleNamespace(name_th="วิศวกรรมคอมพิวเตอร์", name_en="CE", summary="s", slug="ce", degree="วศ.บ.", years=4,
+                        careers="a, b", tuition_per_term=42000, updated_at=None, faculty=SimpleNamespace(name_th="IT"))
+    d = aeo.program_jsonld(p, "https://x.test")
+    assert d["@type"] == "EducationalOccupationalProgram" and d["timeToComplete"] == "P4Y"
+    assert d["offers"]["priceCurrency"] == "THB" and d["url"] == "https://x.test/programs/ce"
+
+
+def test_passwords_and_tokens():
+    assert password_problem("short")
+    assert password_problem("ก" * 30)  # 90 bytes > 72
+    h = hash_password("a-long-password")
+    assert verify_or_dummy("a-long-password", h) and not verify_or_dummy("wrong-password", h)
+    assert not verify_or_dummy("anything", None)
+    assert len(token_hash("spu_x")) == 64
+
+
+def test_rate_limiter_memory_fallback():
+    rl = RateLimiter(None)
+    assert all(rl.hit("k", 3, 60) for _ in range(3))
+    assert not rl.hit("k", 3, 60)
+
+
+def test_clean_form_validates_gpa_and_drops_unknown_fields():
+    assert clean_form({"gpa": "3.5", "evil": "x"}) == {"gpa": "3.50"}
+    with pytest.raises(RuleError):
+        clean_form({"gpa": "5"})
+
+
+def test_safe_next_blocks_open_redirect():
+    assert safe_next("//evil.test") == "/me" and safe_next("https://evil.test") == "/me"
+    assert safe_next("/admin") == "/admin"
+
+
+def _resolver(ip):
+    return lambda host, port, proto=0: [(socket.AF_INET, socket.SOCK_STREAM, proto, "", (ip, port))]
+
+
+def test_check_url_ssrf_guard():
+    ok = check_url("https://www.spu.ac.th/x", {"www.spu.ac.th"}, _resolver("8.8.8.9"))
+    assert ok.startswith("https://")
+    for bad in ["http://www.spu.ac.th/", "https://evil.test/", "https://user@www.spu.ac.th/", "https://www.spu.ac.th:8443/"]:
+        with pytest.raises(IngestError):
+            check_url(bad, {"www.spu.ac.th"}, _resolver("8.8.8.8"))
+    with pytest.raises(IngestError):
+        check_url("https://www.spu.ac.th/", {"www.spu.ac.th"}, _resolver("169.254.169.254"))
+
+
+def test_html_to_text_strips_scripts():
+    title, text = html_to_text("<title>T</title><script>bad()</script><p>หนึ่ง</p><p>สอง</p>")
+    assert title == "T" and "bad" not in text and "หนึ่ง" in text and "สอง" in text
