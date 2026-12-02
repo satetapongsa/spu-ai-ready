@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,7 +16,16 @@ from .common import BASE, CSP, templates
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("spu")
 
-app = FastAPI(title="SPU AI Ready Platform", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if config.EMBEDDED_WORKER:
+        from .. import worker
+
+        worker.start_in_thread()
+    yield
+
+
+app = FastAPI(title="SPU AI Ready Platform", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cookie="spu_session",
                    max_age=8 * 3600, same_site="lax", https_only=config.COOKIE_SECURE)
 

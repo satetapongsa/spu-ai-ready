@@ -40,7 +40,7 @@ log = logging.getLogger("spu.mcp")
 
 MODE = os.getenv("MCP_MODE", "public").strip().lower()
 APPLICANT = MODE == "applicant"
-PORT = int(os.getenv("MCP_PORT", "8302" if APPLICANT else "8301"))
+PORT = int(os.getenv("MCP_PORT") or os.getenv("PORT") or ("8302" if APPLICANT else "8301"))
 _kwargs: dict[str, Any] = {"host": "0.0.0.0", "port": PORT, "stateless_http": True, "json_response": True}
 try:  # behind docker port mapping the Host header varies; enable allowed_hosts when deployed behind a domain
     from mcp.server.transport_security import TransportSecuritySettings

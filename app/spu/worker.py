@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import signal
+import threading
 import time
 from datetime import timedelta
 
@@ -89,16 +90,10 @@ def retention() -> None:
         s.execute(delete(OAuthCode).where(OAuthCode.expires_at < now - timedelta(hours=1)))
 
 
-def run() -> None:
-    def stop(*_):
-        global _stop
-        _stop = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
+def loop(should_stop=lambda: _stop) -> None:
     log.info("worker started: backend=%s", get_backend().name)
     last_sync = last_retention = 0.0
-    while not _stop:
+    while not should_stop():
         try:
             n = deliver_outbox()
             if n:
@@ -115,6 +110,23 @@ def run() -> None:
             log.exception("worker cycle failed")
         time.sleep(config.WORKER_INTERVAL_S)
     log.info("worker stopped")
+
+
+def start_in_thread() -> threading.Thread:
+    """For EMBEDDED_WORKER: safe with several web processes because rows are claimed with SKIP LOCKED."""
+    t = threading.Thread(target=loop, name="spu-worker", daemon=True)
+    t.start()
+    return t
+
+
+def run() -> None:
+    def stop(*_):
+        global _stop
+        _stop = True
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    loop()
 
 
 if __name__ == "__main__":

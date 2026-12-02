@@ -12,7 +12,25 @@ def _bool(name: str, default: bool = False) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://spu:spu@localhost:5433/spu")
+def _db_url(url: str) -> str:
+    """Hosting platforms give postgres:// or postgresql:// URLs; SQLAlchemy needs the psycopg 3 driver name."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+def _host_url(url_var: str, host_var: str, default: str, path: str = "") -> str:
+    """Full URL from env, or https://<host> when the platform only gives a host name (Render fromService)."""
+    url, host = os.getenv(url_var, "").strip(), os.getenv(host_var, "").strip()
+    if url:
+        return url.rstrip("/")
+    if host:
+        return f"https://{host}{path}"
+    return default
+
+
+DATABASE_URL = _db_url(os.getenv("DATABASE_URL", "postgresql+psycopg://spu:spu@localhost:5433/spu"))
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6380/0")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
@@ -20,8 +38,8 @@ if len(SECRET_KEY) < 32:
     log.warning("SECRET_KEY missing or shorter than 32 chars: using a random key, sessions reset on restart")
     SECRET_KEY = secrets.token_urlsafe(48)
 
-PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8300").rstrip("/")
-MCP_PUBLIC_URL = os.getenv("MCP_PUBLIC_URL", "http://localhost:8301/mcp")
+PUBLIC_BASE_URL = _host_url("PUBLIC_BASE_URL", "PUBLIC_HOST", "http://localhost:8300")
+MCP_PUBLIC_URL = _host_url("MCP_PUBLIC_URL", "MCP_PUBLIC_HOST", "http://localhost:8301/mcp", "/mcp")
 COOKIE_SECURE = _bool("COOKIE_SECURE")
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP. Only when the ports are reachable solely through
 # a proxy you control (Cloudflare Tunnel, BIND_ADDR=127.0.0.1); otherwise clients could fake their IP.
@@ -48,7 +66,7 @@ UNIVERSITY_NAME_EN = "Sripatum University"
 SAMPLE_DATA_NOTE = "ข้อมูลในระบบนี้เป็นข้อมูลตัวอย่างสำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย"
 
 # MCP endpoints: public tools without sign-in, applicant tools behind OAuth 2.1 / personal token
-MCP_APPLICANT_URL = os.getenv("MCP_APPLICANT_URL", "http://localhost:8302/mcp")
+MCP_APPLICANT_URL = _host_url("MCP_APPLICANT_URL", "MCP_APPLICANT_HOST", "http://localhost:8302/mcp", "/mcp")
 OAUTH_ACCESS_MINUTES = int(os.getenv("OAUTH_ACCESS_MINUTES", "60"))
 OAUTH_REFRESH_DAYS = int(os.getenv("OAUTH_REFRESH_DAYS", "30"))
 OAUTH_SCOPE = "applications"
@@ -71,3 +89,5 @@ STATUS_SYNC_S = int(os.getenv("STATUS_SYNC_S", "300"))
 DRAFT_RETENTION_DAYS = int(os.getenv("DRAFT_RETENTION_DAYS", "30"))
 OUTBOX_MAX_ATTEMPTS = int(os.getenv("OUTBOX_MAX_ATTEMPTS", "8"))
 WEB_WORKERS = int(os.getenv("WEB_WORKERS", "2"))
+# Run the worker loop inside the web process (hosting plans without a separate background worker)
+EMBEDDED_WORKER = _bool("EMBEDDED_WORKER")

@@ -90,3 +90,15 @@ def test_ngram_embedder_dimensions():
     e = NgramEmbedder()
     vecs = e.embed(["ค่าเล่าเรียน", "scholarship"])
     assert len(vecs) == 2 and all(len(v) == 384 for v in vecs) and e.model_id == "ngram-v1"
+
+
+def test_platform_urls_are_normalised(monkeypatch):
+    from spu import config
+    assert config._db_url("postgres://u:p@h:5432/d") == "postgresql+psycopg://u:p@h:5432/d"
+    assert config._db_url("postgresql://u:p@h/d") == "postgresql+psycopg://u:p@h/d"
+    assert config._db_url("postgresql+psycopg://u@h/d") == "postgresql+psycopg://u@h/d"
+    monkeypatch.delenv("X_URL", raising=False)
+    monkeypatch.setenv("X_HOST", "spu-mcp-abc.onrender.com")
+    assert config._host_url("X_URL", "X_HOST", "d", "/mcp") == "https://spu-mcp-abc.onrender.com/mcp"
+    monkeypatch.setenv("X_URL", "https://custom.example/")
+    assert config._host_url("X_URL", "X_HOST", "d") == "https://custom.example"
