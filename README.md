@@ -17,20 +17,53 @@ docker compose up -d --build
 
 | บริการ | URL |
 |---|---|
-| เว็บ (หน้าสาธารณะ, ผู้สมัคร, ผู้ดูแล `/admin`) | http://localhost:8300 |
-| MCP Server (Streamable HTTP) | http://localhost:8301/mcp |
+| เว็บ (หน้าสาธารณะ, ผู้สมัคร `/me`, เจ้าหน้าที่ `/staff/applications`, ผู้ดูแล `/admin`) | http://localhost:8300 |
+| MCP สาธารณะ (5 tools ไม่ต้องเข้าสู่ระบบ) | http://localhost:8301/mcp |
+| MCP ผู้สมัคร (7 tools, OAuth 2.1 หรือ token ส่วนตัว) | http://localhost:8302/mcp |
+| ระบบรับสมัครจำลอง (แทนระบบจริงตอนพัฒนา) | http://localhost:8310 |
 | PostgreSQL 16 + pgvector | localhost:5433 (เฉพาะเครื่องนี้) |
 | Redis 7 | localhost:6380 (เฉพาะเครื่องนี้) |
 
+service อื่นที่ไม่มีหน้าเว็บ: `migrate` (รัน migration + ข้อมูลตัวอย่างแล้วจบ), `worker` (ส่งใบสมัครไประบบรับสมัคร
+ดึงสถานะกลับ ลบฉบับร่างเก่า)
+
 บัญชีผู้ดูแลสร้างตอนเริ่มระบบจาก `ADMIN_EMAIL` / `ADMIN_PASSWORD` ใน `.env`
 ล้างข้อมูลทั้งหมดแล้วโหลดข้อมูลตัวอย่างใหม่: `docker compose down -v` แล้ว `up -d`
+
+### ลองใช้ตามบทบาท
+
+| บทบาท | ทำอย่างไร |
+|---|---|
+| ผู้สมัคร | สร้างบัญชีที่ `/register` > ยินยอม PDPA > สร้างใบสมัครฉบับร่าง > กดยืนยัน > ดูสถานะที่ `/me` |
+| ผู้ดูแล | เข้าสู่ระบบด้วยบัญชีจาก `.env` > `/admin` |
+| เจ้าหน้าที่ | ผู้ดูแลเปลี่ยนสิทธิ์บัญชีเป็น `staff` ที่ `/admin/users` หรือ `docker compose exec web python -m spu.manage set-role <อีเมล> staff` |
+
+จำลองเจ้าหน้าที่รับสมัครเปลี่ยนสถานะในระบบจริง (worker ดึงกลับมาภายใน `STATUS_SYNC_S` วินาที):
+
+```powershell
+docker compose exec web python -c "import httpx,os;print(httpx.post('http://mock-admissions:8310/applications/ADM-2027-000001/status',json={'status':'accepted','note':'ยินดีด้วย'},headers={'Authorization':'Bearer '+os.environ['MOCK_ADMISSIONS_KEY']}).json())"
+```
+
+### คำสั่งดูแลระบบ
+
+```powershell
+docker compose exec web python -m spu.manage migrate          # migration ใหม่
+docker compose exec web python -m spu.manage reindex          # หลังเปลี่ยน EMBEDDING_PROVIDER
+docker compose exec web python -m spu.manage import-catalog /path/catalog.json
+docker compose exec web alembic revision --autogenerate -m "อธิบายการเปลี่ยนแปลง"
+```
+
+### Deploy
+
+ใช้ Cloudflare Tunnel: `docker compose --profile cloudflare up -d --build` ดูขั้นตอนเต็มที่ [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md)
+สัญญา API กับระบบรับสมัครจริงอยู่ที่ [docs/integration.md](docs/integration.md)
 
 ใช้พอร์ตไม่ชนกับระบบ MES เดิม (1521, 5080, 8100, 8000, 3000) จึงเปิดพร้อมกันได้
 
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps web python -m pytest -q tests      # unit tests
+docker compose run --rm --no-deps mcp python -m pytest -q tests      # unit tests
 docker compose run --rm --no-deps mcp python scripts/smoke.py         # ทดสอบทั้งระบบ (ต้องเปิด stack ก่อน)
 ```
 
@@ -40,7 +73,10 @@ docker compose run --rm --no-deps mcp python scripts/smoke.py         # ทด�
 
 ```
 spu-ai-ready/
-  docker-compose.yml      db (pgvector), redis, web, mcp
+  docker-compose.yml      db, redis, migrate, web, mcp, mcp-applicant, worker, mock-admissions, cloudflared
+  docs/                   integration.md (สัญญา API ระบบรับสมัคร), deploy-cloudflare.md
+  .github/workflows/      CI: unit tests + smoke test + pip-audit
+  app/alembic.ini, app/migrations/   database migrations
   app/spu/
     config.py             ค่าจาก environment
     models.py             ตาราง 3 กลุ่ม: ข้อมูลมหาวิทยาลัย, ฐานความรู้, ข้อมูลบุคคลและ log
@@ -50,8 +86,13 @@ spu-ai-ready/
     aeo.py                AEO Builder
     services.py           กติกาใบสมัคร, PDPA consent, token, audit
     ingest.py             นำเข้าหน้าเว็บ (กัน SSRF)
-    mcp_server.py         SPU MCP Server, 7 tools
-    web/                  FastAPI + Jinja2 (public, account, admin)
+    mcp_server.py         SPU MCP Server (MCP_MODE=public 5 tools | applicant 7 tools + OAuth)
+    oauth.py              OAuth 2.1 authorization server (PKCE S256, DCR, refresh rotation)
+    integrations/         adapters: admissions (local | http), embeddings (ngram | openai-compatible)
+    worker.py             outbox -> ระบบรับสมัคร, sync สถานะ, retention
+    mock_admissions.py    ระบบรับสมัครจำลอง
+    manage.py             CLI: migrate, init, reindex, set-role, import-catalog
+    web/                  FastAPI + Jinja2 (public, account, oauth, staff, admin)
   app/tests/              unit tests
   app/scripts/smoke.py    ทดสอบปลายทางถึงปลายทาง
 ```
@@ -65,8 +106,8 @@ spu-ai-ready/
 | `get_program_detail` | สาธารณะ | รายละเอียดหลักสูตร |
 | `get_admission_rounds` | สาธารณะ | รอบรับสมัคร |
 | `recommend_programs` | สาธารณะ | แนะนำ 3-5 สาขาพร้อมเหตุผล |
-| `start_application` | token | สร้างฉบับร่าง + ลิงก์ยืนยัน 30 นาที |
-| `get_application_status` | token | สถานะใบสมัครของตนเอง |
+| `start_application` | ผู้สมัคร (8302) | สร้างฉบับร่าง + ลิงก์ยืนยัน 30 นาที |
+| `get_application_status` | ผู้สมัคร (8302) | สถานะใบสมัครของตนเอง พร้อมหมายเหตุและเลขอ้างอิง |
 
 ไม่มี tool ที่ส่งใบสมัครได้ ผู้ใช้ต้องเปิดลิงก์และกดยืนยันบนเว็บเอง
 
@@ -79,13 +120,17 @@ spu-ai-ready/
 - `tool_calls`, `audit_logs`, `consents` แก้หรือลบไม่ได้ (trigger ในฐานข้อมูล) ผู้เรียก tool เก็บเป็น HMAC hash
 - เอกสารภายใน (`is_public = false`) ไม่ถูกค้นหา ไม่อยู่ใน llms.txt หรือ sitemap
 - นำเข้าหน้าเว็บ: https เท่านั้น, โดเมนตาม allowlist, ปฏิเสธที่อยู่ภายใน, ไม่ตาม redirect, จำกัดขนาดและเวลา
-- CSP `default-src 'self'`, X-Frame-Options, nosniff, หน้า `/me` `/admin` ไม่ cache และ noindex
+- CSP `default-src 'self'`, X-Frame-Options, nosniff, หน้า `/me` `/admin` `/staff` `/oauth` ไม่ cache และ noindex
+- OAuth 2.1: PKCE S256 บังคับ, code ใช้ครั้งเดียว 10 นาที, refresh token หมุนทุกครั้ง ใช้ซ้ำแล้วยกเลิกทั้งชุด,
+  redirect URI ต้องเป็น https (http เฉพาะ localhost), หน้าอนุญาตมี CSRF และบอกว่าแอปทำอะไรได้/ไม่ได้
+- สิทธิ์ 3 ระดับ applicant / staff / admin ตรวจที่ server ทุกหน้า เจ้าหน้าที่เปิดดูใบสมัครแล้วบันทึกใน audit log
+- ลบบัญชีตาม PDPA (ยืนยันด้วยรหัสผ่าน): ลบชื่อ อีเมล ข้อมูลในใบสมัคร ยกเลิก token ทุกตัว
+- ข้อมูลส่วนบุคคลใน outbox ถูกล้างทันทีหลังส่งสำเร็จ ฉบับร่างเกิน `DRAFT_RETENTION_DAYS` ถูกยกเลิกและล้างข้อมูล
 
 ## งานถัดไป
 
-- OAuth 2.1 สำหรับ MCP (ให้ Claude.ai / ChatGPT ใช้ tools ใบสมัครได้โดยไม่ต้องคัดลอก token)
-- ใช้ embedding model จริงแทน n-gram เมื่อได้ API key ของบริษัท
-- นำเข้าข้อมูลจริงจากเว็บไซต์มหาวิทยาลัย (เมื่อได้รับอนุญาต) และเชื่อมระบบรับสมัครจริง
-- CI/CD (GitHub Actions) และ deploy ขึ้น Cloud
+- ใช้ embedding model จริงแทน n-gram เมื่อได้ API key (`EMBEDDING_PROVIDER=openai` แล้ว `manage reindex`)
+- นำเข้าข้อมูลจริงจากเว็บไซต์มหาวิทยาลัย (เมื่อได้รับอนุญาต) และเปลี่ยน `ADMISSIONS_API_URL` เป็นระบบรับสมัครจริง
+- ยืนยันอีเมลตอนสมัคร และลืมรหัสผ่าน (ต้องมีบริการส่งอีเมล)
 - ชุดคำถามวัดผลก่อน-หลัง กับ ChatGPT, Gemini, Claude
 - ขยาย tools สำหรับนักศึกษา อาจารย์ ผู้บริหาร
