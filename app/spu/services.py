@@ -1,0 +1,168 @@
+"""Business rules shared by the web app and the MCP server: applications, tokens, consent, audit."""
+from __future__ import annotations
+
+from datetime import timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from . import config
+from .models import (AccessToken, AdmissionRound, Application, AuditLog, Consent, Faculty, Program, User,
+                     utcnow)
+from .recommend import ProgramProfile
+from .security import new_token, token_hash
+
+PURPOSE_ADMISSION = "admission"
+
+
+class RuleError(Exception):
+    """A request that breaks a business rule; the message is safe to show to the user."""
+
+
+def audit(s: Session, actor: str, action: str, target: str = "", **detail) -> None:
+    s.add(AuditLog(actor=actor, action=action, target=target, detail=detail))
+
+
+# --- consent ------------------------------------------------------------------
+def has_consent(s: Session, user_id: int) -> bool:
+    last = s.scalar(select(Consent).where(Consent.user_id == user_id, Consent.purpose == PURPOSE_ADMISSION)
+                    .order_by(Consent.id.desc()).limit(1))
+    return bool(last and last.accepted and last.version == config.CONSENT_VERSION)
+
+
+def set_consent(s: Session, user: User, accepted: bool) -> None:
+    s.add(Consent(user_id=user.id, purpose=PURPOSE_ADMISSION, version=config.CONSENT_VERSION, accepted=accepted))
+    audit(s, f"user:{user.id}", "consent.accept" if accepted else "consent.withdraw")
+
+
+# --- connector tokens -----------------------------------------------------------
+def create_access_token(s: Session, user: User, name: str, days: int = 90) -> str:
+    if not has_consent(s, user.id):
+        raise RuleError("ต้องยินยอมให้ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครก่อนสร้าง token")
+    active = s.scalars(select(AccessToken).where(AccessToken.user_id == user.id, AccessToken.revoked_at.is_(None))).all()
+    if len(active) >= 5:
+        raise RuleError("มี token ที่ใช้งานอยู่ครบ 5 อันแล้ว กรุณายกเลิกอันเก่าก่อน")
+    raw = new_token()
+    s.add(AccessToken(user_id=user.id, name=name[:60] or "connector", token_hash=token_hash(raw), prefix=raw[:10],
+                      expires_at=utcnow() + timedelta(days=days)))
+    audit(s, f"user:{user.id}", "token.create", name=name[:60])
+    return raw
+
+
+def user_from_token(s: Session, raw: str | None) -> User | None:
+    if not raw or not raw.startswith("spu_") or len(raw) > 100:
+        return None
+    t = s.scalar(select(AccessToken).where(AccessToken.token_hash == token_hash(raw)))
+    if not t or t.revoked_at or t.expires_at < utcnow():
+        return None
+    t.last_used_at = utcnow()
+    return s.get(User, t.user_id)
+
+
+def revoke_token(s: Session, user: User, token_id: int) -> None:
+    t = s.get(AccessToken, token_id)
+    if not t or t.user_id != user.id:
+        raise RuleError("ไม่พบ token")
+    if not t.revoked_at:
+        t.revoked_at = utcnow()
+        audit(s, f"user:{user.id}", "token.revoke", str(token_id))
+
+
+# --- applications -------------------------------------------------------------
+FORM_FIELDS = {"school": 200, "gpa": 4, "phone": 20, "note": 500}
+
+
+def clean_form(form: dict | None) -> dict:
+    out = {}
+    for k, limit in FORM_FIELDS.items():
+        v = (form or {}).get(k)
+        if v is not None and str(v).strip():
+            out[k] = str(v).strip()[:limit]
+    if "gpa" in out:
+        try:
+            g = float(out["gpa"])
+        except ValueError:
+            raise RuleError("GPA ต้องเป็นตัวเลข 0.00-4.00")
+        if not 0 <= g <= 4:
+            raise RuleError("GPA ต้องอยู่ระหว่าง 0.00-4.00")
+        out["gpa"] = f"{g:.2f}"
+    return out
+
+
+def start_application(s: Session, user: User, program_id: int, round_id: int, form: dict | None = None,
+                      actor: str = "web") -> tuple[Application, str]:
+    """Create a draft and a one-time confirm link. Submitting is only possible by the user on the web."""
+    if not has_consent(s, user.id):
+        raise RuleError("ต้องยินยอมให้ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครก่อน")
+    prog = s.get(Program, program_id)
+    if not prog or not prog.is_open:
+        raise RuleError("ไม่พบหลักสูตรนี้ หรือหลักสูตรปิดรับสมัคร")
+    rnd = s.get(AdmissionRound, round_id)
+    now = utcnow()
+    if not rnd or not (rnd.open_at <= now <= rnd.close_at):
+        raise RuleError("รอบรับสมัครนี้ยังไม่เปิดหรือปิดไปแล้ว")
+    data = clean_form(form)
+    app = s.scalar(select(Application).where(Application.user_id == user.id, Application.program_id == program_id,
+                                             Application.round_id == round_id))
+    if app and app.status == "submitted":
+        raise RuleError("ส่งใบสมัครหลักสูตรนี้ในรอบนี้ไปแล้ว")
+    if app is None:
+        app = Application(user_id=user.id, program_id=program_id, round_id=round_id, status="draft", form=data)
+        s.add(app)
+    else:
+        app.status, app.form = "draft", data or app.form
+    raw = new_token("cf_")
+    app.confirm_token_hash = token_hash(raw)
+    app.confirm_expires_at = now + timedelta(minutes=config.CONFIRM_LINK_MINUTES)
+    s.flush()
+    audit(s, f"user:{user.id}", "application.draft", str(app.id), via=actor)
+    return app, f"{config.PUBLIC_BASE_URL}/applications/confirm/{raw}"
+
+
+def find_by_confirm_token(s: Session, user: User, raw: str) -> Application:
+    app = s.scalar(select(Application).where(Application.confirm_token_hash == token_hash(raw or "")))
+    if not app or app.user_id != user.id:
+        raise RuleError("ลิงก์ยืนยันไม่ถูกต้อง")
+    if app.status != "draft" or not app.confirm_expires_at or app.confirm_expires_at < utcnow():
+        raise RuleError("ลิงก์ยืนยันหมดอายุหรือใช้ไปแล้ว กรุณาสร้างใบสมัครฉบับร่างใหม่")
+    return app
+
+
+def confirm_application(s: Session, user: User, raw: str) -> Application:
+    app = find_by_confirm_token(s, user, raw)
+    app.status, app.submitted_at = "submitted", utcnow()
+    app.confirm_token_hash, app.confirm_expires_at = None, None
+    audit(s, f"user:{user.id}", "application.submit", str(app.id))
+    return app
+
+
+def my_applications(s: Session, user: User) -> list[Application]:
+    return list(s.scalars(select(Application).where(Application.user_id == user.id)
+                          .options(selectinload(Application.program), selectinload(Application.round))
+                          .order_by(Application.id.desc())))
+
+
+# --- read helpers ---------------------------------------------------------------
+def program_profiles(s: Session) -> list[ProgramProfile]:
+    progs = s.scalars(select(Program).options(selectinload(Program.skills), selectinload(Program.faculty)))
+    return [ProgramProfile(p.id, p.slug, p.name_th, p.faculty.name_th, [k.skill for k in p.skills], p.summary,
+                           p.careers, p.is_open) for p in progs]
+
+
+def faculties_with_programs(s: Session) -> list[Faculty]:
+    return list(s.scalars(select(Faculty).options(selectinload(Faculty.programs).selectinload(Program.skills))
+                          .order_by(Faculty.id)))
+
+
+def program_dict(p: Program) -> dict:
+    return {"id": p.id, "slug": p.slug, "name_th": p.name_th, "name_en": p.name_en, "faculty": p.faculty.name_th,
+            "degree": p.degree, "years": p.years, "tuition_per_term_thb": float(p.tuition_per_term),
+            "summary": p.summary, "careers": p.careers, "skills": [k.skill for k in p.skills],
+            "is_open": p.is_open, "url": f"{config.PUBLIC_BASE_URL}/programs/{p.slug}"}
+
+
+def round_dict(r: AdmissionRound) -> dict:
+    now = utcnow()
+    state = "open" if r.open_at <= now <= r.close_at else ("upcoming" if now < r.open_at else "closed")
+    return {"id": r.id, "name": r.name, "year": r.year, "open_at": r.open_at.isoformat().replace("+00:00", "Z"),
+            "close_at": r.close_at.isoformat().replace("+00:00", "Z"), "state": state, "requirements": r.requirements}
