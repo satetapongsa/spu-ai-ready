@@ -1,0 +1,5 @@
+{% if pages > 1 %}<nav class="pager" aria-label="หน้า">
+  {% if page > 1 %}<a href="?{{ query }}page={{ page - 1 }}">ก่อนหน้า</a>{% endif %}
+  <span class="muted">หน้า {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a href="?{{ query }}page={{ page + 1 }}">ถัดไป</a>{% endif %}
+</nav>{% endif %}

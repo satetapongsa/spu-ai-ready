@@ -21,6 +21,7 @@
       <a href="/recommend">แนะนำสาขา</a>
       <a href="/search">ค้นหา</a>
       <a href="/connect">เชื่อมต่อ AI</a>
+      {% if user and user.role == 'staff' %}<a href="/staff/applications">ใบสมัคร (เจ้าหน้าที่)</a>{% endif %}
       {% if user and user.role == 'admin' %}<a href="/admin">ผู้ดูแล</a>{% endif %}
     </nav>
     <div class="acct">

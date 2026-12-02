@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}เชื่อมต่อระบบรับสมัคร{% endblock %}
+{% block content %}
+<h1>เชื่อมต่อระบบรับสมัคร</h1>
+{% include "admin/_nav.html" %}
+<p>ปลายทางตอนนี้: <b>{{ backend }}</b>
+  <span class="small muted">({{ 'เก็บและพิจารณาใบสมัครในระบบนี้' if backend == 'local' else 'ส่งใบสมัครไประบบรับสมัครของมหาวิทยาลัยผ่าน API' }})</span></p>
+<div class="facts">
+  <div><span class="small muted">รอส่ง</span><b>{{ counts.get('pending', 0) }}</b></div>
+  <div><span class="small muted">ส่งแล้ว</span><b>{{ counts.get('sent', 0) }}</b></div>
+  <div><span class="small muted">ส่งไม่สำเร็จ</span><b>{{ counts.get('failed', 0) }}</b></div>
+  <div><span class="small muted">รวม</span><b>{{ counts.values() | sum }}</b></div>
+</div>
+<h2>รายการที่มีปัญหา</h2>
+<table><thead><tr><th>#</th><th>ใบสมัคร</th><th>สถานะ</th><th>ครั้งที่ลอง</th><th>ข้อผิดพลาดล่าสุด</th><th></th></tr></thead>
+  <tbody>{% for e in problems %}<tr><td>{{ e.id }}</td><td><a href="/staff/applications/{{ e.aggregate_id }}">#{{ e.aggregate_id }}</a></td>
+    <td>{{ e.status }}</td><td>{{ e.attempts }}</td><td class="small">{{ e.last_error }}</td>
+    <td>{% if e.status == 'failed' %}<form method="post" action="/admin/integration/{{ e.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn link">ส่งซ้ำ</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">ไม่มี</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

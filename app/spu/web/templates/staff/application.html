@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}ใบสมัคร #{{ app.id }}{% endblock %}
+{% block content %}
+<p><a href="/staff/applications">กลับไปรายการใบสมัคร</a></p>
+<h1>ใบสมัคร #{{ app.id }}</h1>
+<p class="lead"><span class="status-{{ app.status }}">{{ status_th[app.status] }}</span>
+  {% if app.external_ref %}&nbsp; เลขอ้างอิง <code>{{ app.external_ref }}</code>{% endif %}</p>
+<div class="grid2">
+  <section class="panel">
+    <h2>ผู้สมัคร</h2>
+    <table>
+      <tr><th>ชื่อ</th><td>{{ applicant.full_name }}</td></tr>
+      <tr><th>อีเมล</th><td>{{ applicant.email }}</td></tr>
+      <tr><th>โรงเรียน</th><td>{{ app.form.get('school', '-') }}</td></tr>
+      <tr><th>ผลการเรียน</th><td>{{ app.form.get('gpa', '-') }}</td></tr>
+      <tr><th>เบอร์โทร</th><td>{{ app.form.get('phone', '-') }}</td></tr>
+    </table>
+    <p class="small muted">การเปิดดูหน้านี้ถูกบันทึกใน audit log</p>
+  </section>
+  <section class="panel">
+    <h2>หลักสูตร</h2>
+    <p>{{ app.program.name_th }}<br><span class="muted">{{ app.round.name }}</span></p>
+    <p class="small muted">ส่งเมื่อ {{ app.submitted_at | thdatetime }}</p>
+    {% if app.status_note %}<p><b>หมายเหตุ:</b> {{ app.status_note }}</p>{% endif %}
+    {% if reviews_here and next_statuses %}
+    <form method="post" action="/staff/applications/{{ app.id }}/review">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="st">เปลี่ยนสถานะเป็น</label>
+      <select id="st" name="status">{% for st in next_statuses %}<option value="{{ st }}">{{ status_th[st] }}</option>{% endfor %}</select>
+      <label for="note">หมายเหตุถึงผู้สมัคร (ไม่บังคับ)</label>
+      <textarea id="note" name="note" maxlength="500"></textarea>
+      <p><button class="btn">บันทึกสถานะ</button></p>
+    </form>
+    {% elif not reviews_here %}<p class="muted">สถานะเปลี่ยนที่ระบบรับสมัครของมหาวิทยาลัย</p>{% endif %}
+  </section>
+</div>
+<h2>ประวัติ</h2>
+<table><thead><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>รายละเอียด</th></tr></thead>
+  <tbody>{% for h in history %}<tr><td>{{ h.created_at | thdatetime }}</td><td>{{ h.actor }}</td><td>{{ h.action }}</td>
+    <td>{% if h.detail.get('new') %}{{ status_th.get(h.detail.old, h.detail.old) }} &rarr; {{ status_th.get(h.detail.new, h.detail.new) }}{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+{% endblock %}

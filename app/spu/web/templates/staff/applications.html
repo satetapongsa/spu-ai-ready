@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}ใบสมัคร (เจ้าหน้าที่){% endblock %}
+{% block content %}
+<h1>ใบสมัครทั้งหมด</h1>
+{% if user.role == 'admin' %}{% include "admin/_nav.html" %}{% endif %}
+{% if not reviews_here %}<p class="panel warn">ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัยอยู่ หน้านี้ดูได้อย่างเดียว สถานะอัปเดตจากระบบนั้นอัตโนมัติ</p>{% endif %}
+<div class="facts">
+  {% for st in ['received', 'under_review', 'accepted', 'waitlisted'] %}
+  <div><span class="small muted">{{ status_th[st] }}</span><b>{{ counts.get(st, 0) }}</b></div>
+  {% endfor %}
+</div>
+<form method="get" class="filters">
+  <div><label for="status">สถานะ</label>
+    <select id="status" name="status"><option value="">ทั้งหมด</option>
+      {% for k, v in status_th.items() if k != 'draft' %}<option value="{{ k }}" {{ 'selected' if k == status }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label for="program">หลักสูตร</label>
+    <select id="program" name="program"><option value="">ทั้งหมด</option>
+      {% for p in programs %}<option value="{{ p.id }}" {{ 'selected' if p.id|string == program }}>{{ p.name_th }}</option>{% endfor %}</select></div>
+  <div><button class="btn">กรอง</button></div>
+</form>
+<p class="small muted">พบ {{ total }} ใบ</p>
+<table>
+  <thead><tr><th>เลขที่</th><th>หลักสูตร</th><th>รอบ</th><th>สถานะ</th><th>ส่งเมื่อ</th><th>เลขอ้างอิงระบบรับสมัคร</th></tr></thead>
+  <tbody>{% for a in apps %}
+    <tr><td><a href="/staff/applications/{{ a.id }}">#{{ a.id }}</a></td><td>{{ a.program.name_th }}</td><td>{{ a.round.name }}</td>
+      <td class="status-{{ a.status }}">{{ status_th[a.status] }}</td><td>{{ a.submitted_at | thdatetime }}</td>
+      <td>{{ a.external_ref or '-' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">ไม่มีใบสมัครตามเงื่อนไขนี้</td></tr>{% endfor %}</tbody>
+</table>
+{% set query = 'status=' ~ status ~ '&program=' ~ program ~ '&' %}
+{% include "staff/_pager.html" %}
+{% endblock %}

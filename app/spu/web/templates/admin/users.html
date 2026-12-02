@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}ผู้ใช้และสิทธิ์{% endblock %}
+{% block content %}
+<h1>ผู้ใช้และสิทธิ์</h1>
+{% include "admin/_nav.html" %}
+<p class="small muted">applicant = ผู้สมัคร, staff = เจ้าหน้าที่รับสมัคร (ดูและพิจารณาใบสมัคร), admin = ผู้ดูแลระบบ</p>
+<form method="get" class="search">
+  <label for="q" class="sr-only">ค้นหาผู้ใช้</label>
+  <input id="q" type="text" name="q" value="{{ q }}" placeholder="อีเมลหรือชื่อ" maxlength="100">
+  <button class="btn">ค้นหา</button>
+</form>
+<table>
+  <thead><tr><th>อีเมล</th><th>ชื่อ</th><th>สมัครเมื่อ</th><th>สิทธิ์</th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr><td>{{ u.email }}</td><td>{{ u.full_name }}</td><td>{{ u.created_at | thdate }}</td>
+      <td>{% if u.id == user.id %}{{ u.role }} <span class="muted">(คุณ)</span>{% else %}
+        <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label for="r{{ u.id }}" class="sr-only">สิทธิ์ของ {{ u.email }}</label>
+          <select id="r{{ u.id }}" name="role">{% for r in roles %}<option {{ 'selected' if r == u.role }}>{{ r }}</option>{% endfor %}</select>
+          <button class="btn ghost">บันทึก</button>
+        </form>{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% set query = 'q=' ~ (q | urlencode) ~ '&' %}
+{% include "staff/_pager.html" %}
+{% endblock %}

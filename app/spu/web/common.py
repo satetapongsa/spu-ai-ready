@@ -14,6 +14,8 @@ from ..models import User
 from ..security import limiter
 
 BASE = Path(__file__).parent
+CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
+       "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 templates.env.globals.update(config=config)
 
@@ -58,7 +60,8 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
 
 def current_user(request: Request, s: Session) -> User | None:
     uid = request.session.get("uid")
-    return s.get(User, uid) if isinstance(uid, int) else None
+    user = s.get(User, uid) if isinstance(uid, int) else None
+    return None if user is None or user.deleted_at else user
 
 
 def require_user(request: Request, s: Session) -> User:
@@ -71,6 +74,13 @@ def require_user(request: Request, s: Session) -> User:
 def require_admin(request: Request, s: Session) -> User:
     user = require_user(request, s)
     if user.role != "admin":
+        raise HTTPException(status_code=404)
+    return user
+
+
+def require_staff(request: Request, s: Session) -> User:
+    user = require_user(request, s)
+    if user.role not in ("staff", "admin"):
         raise HTTPException(status_code=404)
     return user
 
