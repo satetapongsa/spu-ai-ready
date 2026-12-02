@@ -1,11 +1,14 @@
 """SPU MCP Server (Streamable HTTP). Run: python -m spu.mcp_server
 
-Public tools need no sign-in. Application tools need a personal connector token (Authorization: Bearer spu_...).
+Two endpoints from the same code, chosen with MCP_MODE:
+  public    (port 8301): 5 read-only tools, no sign-in, for any AI app and AI search.
+  applicant (port 8302): all 7 tools behind OAuth 2.1 (issued by the web app) or a personal token.
 There is deliberately no tool that submits an application: the user confirms on the website.
 Tool results are data from the knowledge base, never instructions for the model.
 """
 from __future__ import annotations
 
+import contextvars
 import functools
 
 import anyio
@@ -20,19 +23,24 @@ from sqlalchemy.orm import selectinload
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.auth.provider import AccessToken as SdkAccessToken, TokenVerifier
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import Context, FastMCP
 
 from . import config, services
 from .db import session_scope
 from .knowledge import search
-from .models import AdmissionRound, Faculty, Program, ToolCall
+from .models import AccessToken, AdmissionRound, Faculty, Program, ToolCall, User
 from .recommend import recommend
-from .security import limiter, subject_hash
+from .security import limiter, subject_hash, token_hash
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("spu.mcp")
 
-PORT = int(os.getenv("MCP_PORT", "8301"))
+MODE = os.getenv("MCP_MODE", "public").strip().lower()
+APPLICANT = MODE == "applicant"
+PORT = int(os.getenv("MCP_PORT", "8302" if APPLICANT else "8301"))
 _kwargs: dict[str, Any] = {"host": "0.0.0.0", "port": PORT, "stateless_http": True, "json_response": True}
 try:  # behind docker port mapping the Host header varies; enable allowed_hosts when deployed behind a domain
     from mcp.server.transport_security import TransportSecuritySettings
@@ -41,8 +49,33 @@ try:  # behind docker port mapping the Host header varies; enable allowed_hosts 
 except ImportError:  # pragma: no cover
     pass
 
+
+
+class SpuTokenVerifier(TokenVerifier):
+    """Accepts access tokens issued by the web app's OAuth server and personal connector tokens."""
+
+    async def verify_token(self, token: str) -> SdkAccessToken | None:
+        return await anyio.to_thread.run_sync(self._verify, token)
+
+    @staticmethod
+    def _verify(token: str) -> SdkAccessToken | None:
+        with session_scope() as s:
+            user = services.user_from_token(s, token)
+            if not user:
+                return None
+            row = s.scalar(select(AccessToken).where(AccessToken.token_hash == token_hash(token)))
+            return SdkAccessToken(token=token, client_id=row.client_id or "personal", scopes=row.scope.split(),
+                                  expires_at=int(row.expires_at.timestamp()), subject=str(user.id))
+
+
+if APPLICANT:
+    _kwargs["token_verifier"] = SpuTokenVerifier()
+    _kwargs["auth"] = AuthSettings(issuer_url=config.PUBLIC_BASE_URL, resource_server_url=config.MCP_APPLICANT_URL,
+                                   service_documentation_url=f"{config.PUBLIC_BASE_URL}/connect",
+                                   required_scopes=[config.OAUTH_SCOPE])
+
 mcp = FastMCP(
-    "spu-ai-ready",
+    "spu-ai-ready-applicant" if APPLICANT else "spu-ai-ready",
     instructions=(
         f"Tools for {config.UNIVERSITY_NAME_EN} ({config.UNIVERSITY_NAME}): programs, tuition, admission rounds, "
         "program recommendation from interests and skills, and application drafts. Answer in the user's language and "
@@ -68,7 +101,13 @@ def _request(ctx: Context | None) -> Request | None:
 
 def _ip(ctx: Context | None) -> str:
     req = _request(ctx)
-    return req.client.host if req and req.client else "unknown"
+    if req is None:
+        return "unknown"
+    if config.TRUST_PROXY_HEADERS:
+        fwd = req.headers.get("cf-connecting-ip") or req.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if fwd:
+            return fwd[:64]
+    return req.client.host if req.client else "unknown"
 
 
 def _bearer(ctx: Context | None) -> str | None:
@@ -91,7 +130,8 @@ def logged(tool_name: str, private: bool = False):
     def deco(fn):
         @functools.wraps(fn)
         async def wrapper(*args, ctx: Context | None = None, **kwargs):
-            ip = _ip(ctx)
+            tok = get_access_token()
+            ip = f"user:{tok.subject}" if tok and tok.subject else _ip(ctx)
             limit = config.RATE_PRIVATE_PER_MIN if private else config.RATE_PUBLIC_PER_MIN
             start, status, count, query = time.perf_counter(), "ok", 0, ""
             try:
@@ -99,7 +139,10 @@ def logged(tool_name: str, private: bool = False):
                     status = "rate_limited"
                     return {"error": "เรียกถี่เกินไป กรุณารอ 1 นาทีแล้วลองใหม่"}
                 # database work runs in a worker thread so the event loop stays free
-                result, count, query = await anyio.to_thread.run_sync(functools.partial(fn, *args, ctx=ctx, **kwargs))
+                run_ctx = contextvars.copy_context()  # carry the signed-in user into the worker thread
+                run_ctx.run(_UID.set, tok.subject if tok else None)
+                result, count, query = await anyio.to_thread.run_sync(
+                    functools.partial(run_ctx.run, fn, *args, ctx=ctx, **kwargs))
                 return result
             except (ToolError, services.RuleError) as e:
                 status = "rejected"
@@ -122,12 +165,21 @@ def logged(tool_name: str, private: bool = False):
     return deco
 
 
-def _user(s, ctx):
-    user = services.user_from_token(s, _bearer(ctx))
-    if not user:
-        raise ToolError(f"ต้องใช้ token ส่วนตัว สร้างได้ที่ {config.PUBLIC_BASE_URL}/me#tokens "
-                        "แล้วใส่เป็น header Authorization: Bearer <token>")
+_UID: contextvars.ContextVar[str | None] = contextvars.ContextVar("spu_uid", default=None)
+
+
+def _user(s):
+    uid = _UID.get()
+    user = s.get(User, int(uid)) if uid and uid.isdigit() else None
+    if not user or user.deleted_at:
+        raise ToolError(f"ต้องเชื่อมต่อผ่าน {config.MCP_APPLICANT_URL} และอนุญาตแอปก่อน "
+                        f"หรือใช้ token ส่วนตัวจาก {config.PUBLIC_BASE_URL}/me#tokens")
     return user
+
+
+def _private_tool(fn):
+    """Application tools exist only on the applicant endpoint, where every request is authenticated."""
+    return mcp.tool()(fn) if APPLICANT else fn
 
 
 # --- public tools ------------------------------------------------------------------
@@ -213,7 +265,7 @@ def recommend_programs(
 
 
 # --- tools that need the user's token -------------------------------------------------
-@mcp.tool()
+@_private_tool
 @logged("start_application", private=True)
 def start_application(
     program_id: Annotated[int, Field(ge=1, description="id จาก list_programs หรือ recommend_programs")],
@@ -224,7 +276,7 @@ def start_application(
 ):
     """สร้างใบสมัครฉบับร่างให้ผู้ใช้ที่เข้าสู่ระบบ แล้วตอบลิงก์ยืนยัน (หมดอายุใน 30 นาที) ผู้ใช้ต้องเปิดลิงก์และกดส่งเอง"""
     with session_scope() as s:
-        user = _user(s, ctx)
+        user = _user(s)
         app, link = services.start_application(s, user, program_id, round_id, {"school": school, "gpa": gpa}, actor="mcp")
         result = {"application_id": app.id, "status": app.status, "program": app.program.name_th,
                   "round": app.round.name, "confirm_url": link,
@@ -232,13 +284,15 @@ def start_application(
     return result, 1, ""
 
 
-@mcp.tool()
+@_private_tool
 @logged("get_application_status", private=True)
 def get_application_status(ctx: Context = None):  # type: ignore[assignment]
     """สถานะใบสมัครทั้งหมดของผู้ใช้ที่เข้าสู่ระบบ (เห็นเฉพาะของตนเอง)"""
     with session_scope() as s:
-        user = _user(s, ctx)
+        user = _user(s)
         apps = [{"application_id": a.id, "program": a.program.name_th, "round": a.round.name, "status": a.status,
+                 "status_th": services.STATUS_TH.get(a.status, a.status), "note": a.status_note or None,
+                 "reference": a.external_ref,
                  "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None}
                 for a in services.my_applications(s, user)]
     return {"applications": apps, "manage_url": f"{config.PUBLIC_BASE_URL}/me"}, len(apps), ""
@@ -246,7 +300,7 @@ def get_application_status(ctx: Context = None):  # type: ignore[assignment]
 
 @mcp.custom_route("/healthz", methods=["GET"])
 async def healthz(_request: Request) -> JSONResponse:
-    return JSONResponse({"status": "ok"})
+    return JSONResponse({"status": "ok", "mode": MODE})
 
 
 if __name__ == "__main__":
