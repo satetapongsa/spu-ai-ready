@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env for CI
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+          sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+          sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$(openssl rand -hex 12)/" .env
+          KEY=$(openssl rand -hex 24)
+          sed -i "s/^ADMISSIONS_API_KEY=.*/ADMISSIONS_API_KEY=$KEY/" .env
+          sed -i "s/^MOCK_ADMISSIONS_KEY=.*/MOCK_ADMISSIONS_KEY=$KEY/" .env
+          sed -i "s/^STATUS_SYNC_S=.*/STATUS_SYNC_S=10/" .env
+
+      - name: Start stack
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            curl -fs localhost:8300/readyz && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Unit tests
+        run: docker compose run --rm --no-deps mcp python -m pytest -q tests
+
+      - name: End-to-end smoke test
+        run: docker compose run --rm --no-deps mcp python scripts/smoke.py
+
+      - name: Dependency audit
+        run: docker compose run --rm --no-deps mcp sh -c "pip install -q pip-audit && pip-audit -r requirements.txt"
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
