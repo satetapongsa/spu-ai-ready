@@ -7,12 +7,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from . import config
-from .models import (AccessToken, AdmissionRound, Application, AuditLog, Consent, Faculty, Program, User,
-                     utcnow)
+from .integrations.admissions import get_backend
+from .models import (AccessToken, AdmissionRound, Application, AuditLog, Consent, Faculty, OAuthRefreshToken,
+                     OutboxEvent, Program, User, utcnow)
 from .recommend import ProgramProfile
 from .security import new_token, token_hash
 
 PURPOSE_ADMISSION = "admission"
+
+STATUS_TH = {"draft": "ฉบับร่าง รอผู้สมัครยืนยัน", "submitted": "ส่งแล้ว รอส่งต่อระบบรับสมัคร",
+             "received": "ระบบรับสมัครได้รับแล้ว", "under_review": "กำลังพิจารณา", "accepted": "ผ่านการคัดเลือก",
+             "rejected": "ไม่ผ่านการคัดเลือก", "waitlisted": "สำรอง", "cancelled": "ยกเลิก"}
+# statuses staff may set, from each status (only when applications are reviewed in this platform)
+REVIEW_FLOW = {"received": {"under_review", "rejected"}, "under_review": {"accepted", "rejected", "waitlisted"},
+               "waitlisted": {"accepted", "rejected"}}
 
 
 class RuleError(Exception):
@@ -55,8 +63,11 @@ def user_from_token(s: Session, raw: str | None) -> User | None:
     t = s.scalar(select(AccessToken).where(AccessToken.token_hash == token_hash(raw)))
     if not t or t.revoked_at or t.expires_at < utcnow():
         return None
+    user = s.get(User, t.user_id)
+    if not user or user.deleted_at:
+        return None
     t.last_used_at = utcnow()
-    return s.get(User, t.user_id)
+    return user
 
 
 def revoke_token(s: Session, user: User, token_id: int) -> None:
@@ -104,7 +115,7 @@ def start_application(s: Session, user: User, program_id: int, round_id: int, fo
     data = clean_form(form)
     app = s.scalar(select(Application).where(Application.user_id == user.id, Application.program_id == program_id,
                                              Application.round_id == round_id))
-    if app and app.status == "submitted":
+    if app and app.status not in ("draft", "cancelled"):
         raise RuleError("ส่งใบสมัครหลักสูตรนี้ในรอบนี้ไปแล้ว")
     if app is None:
         app = Application(user_id=user.id, program_id=program_id, round_id=round_id, status="draft", form=data)
@@ -129,11 +140,65 @@ def find_by_confirm_token(s: Session, user: User, raw: str) -> Application:
 
 
 def confirm_application(s: Session, user: User, raw: str) -> Application:
+    """The user's own confirmation. The hand-off to the admissions system happens through the outbox,
+    in the same transaction, so a submitted application is never lost if that system is down."""
     app = find_by_confirm_token(s, user, raw)
     app.status, app.submitted_at = "submitted", utcnow()
     app.confirm_token_hash, app.confirm_expires_at = None, None
+    s.add(OutboxEvent(kind="application.submitted", aggregate_id=app.id, payload=submission_payload(user, app)))
     audit(s, f"user:{user.id}", "application.submit", str(app.id))
     return app
+
+
+def submission_payload(user: User, app: Application) -> dict:
+    return {"application_id": app.id, "submitted_at": app.submitted_at.isoformat().replace("+00:00", "Z"),
+            "applicant": {"full_name": user.full_name, "email": user.email, **{k: v for k, v in app.form.items()}},
+            "program": {"code": app.program.slug, "name_th": app.program.name_th},
+            "round": {"id": app.round.id, "name": app.round.name},
+            "consent": {"purpose": PURPOSE_ADMISSION, "version": config.CONSENT_VERSION}}
+
+
+def cancel_draft(s: Session, user: User, app_id: int) -> None:
+    app = s.get(Application, app_id)
+    if not app or app.user_id != user.id:
+        raise RuleError("ไม่พบใบสมัคร")
+    if app.status != "draft":
+        raise RuleError("ยกเลิกได้เฉพาะฉบับร่าง ใบสมัครที่ส่งแล้วกรุณาติดต่อฝ่ายรับสมัคร")
+    app.status, app.confirm_token_hash, app.confirm_expires_at = "cancelled", None, None
+    audit(s, f"user:{user.id}", "application.cancel", str(app.id))
+
+
+def review_application(s: Session, staff: User, app_id: int, status: str, note: str) -> Application:
+    if staff.role not in ("staff", "admin"):
+        raise RuleError("ไม่มีสิทธิ์")
+    if not get_backend().reviews_here:
+        raise RuleError("ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัยอยู่ สถานะต้องเปลี่ยนที่ระบบนั้น")
+    app = s.get(Application, app_id)
+    if not app:
+        raise RuleError("ไม่พบใบสมัคร")
+    if status not in REVIEW_FLOW.get(app.status, set()):
+        raise RuleError(f"เปลี่ยนจาก {STATUS_TH[app.status]} เป็น {STATUS_TH.get(status, status)} ไม่ได้")
+    old, app.status, app.status_note = app.status, status, note.strip()[:500]
+    audit(s, f"user:{staff.id}", "application.review", str(app.id), old=old, new=status)
+    return app
+
+
+def delete_account(s: Session, user: User) -> None:
+    """PDPA erasure: remove personal data, keep anonymous records that other tables point to."""
+    now = utcnow()
+    for t in s.scalars(select(AccessToken).where(AccessToken.user_id == user.id, AccessToken.revoked_at.is_(None))):
+        t.revoked_at = now
+    for r in s.scalars(select(OAuthRefreshToken).where(OAuthRefreshToken.user_id == user.id,
+                                                       OAuthRefreshToken.revoked_at.is_(None))):
+        r.revoked_at = now
+    for a in s.scalars(select(Application).where(Application.user_id == user.id)):
+        if a.status == "draft":
+            a.status = "cancelled"
+        a.form, a.confirm_token_hash, a.confirm_expires_at = {}, None, None
+    s.add(Consent(user_id=user.id, purpose=PURPOSE_ADMISSION, version=config.CONSENT_VERSION, accepted=False))
+    user.email = f"deleted-{user.id}@invalid"
+    user.full_name, user.password_hash, user.deleted_at = "บัญชีที่ลบแล้ว", "!", now
+    audit(s, f"user:{user.id}", "user.delete")
 
 
 def my_applications(s: Session, user: User) -> list[Application]:

@@ -92,6 +92,7 @@ class KbChunk(Base):
     chunk_no: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
     embedding = mapped_column(Vector(DIM))
+    embed_model: Mapped[str] = mapped_column(String(80), default="ngram-v1")
 
 
 class AeoFile(Base):
@@ -109,8 +110,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(100))
     full_name: Mapped[str] = mapped_column(String(200))
-    role: Mapped[str] = mapped_column(String(20), default="applicant")  # applicant | admin
+    role: Mapped[str] = mapped_column(String(20), default="applicant")  # applicant | staff | admin
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)  # personal data erased (PDPA)
 
 
 class Consent(Base):
@@ -125,7 +127,7 @@ class Consent(Base):
 
 
 class AccessToken(Base):
-    """Personal connector token for MCP tools that need sign-in. Only the SHA-256 hash is stored."""
+    """Bearer token for the applicant MCP endpoint: a personal token or an OAuth access token. Hash only."""
     __tablename__ = "access_tokens"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
@@ -136,6 +138,9 @@ class AccessToken(Base):
     expires_at: Mapped[datetime] = mapped_column(TS)
     last_used_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
     revoked_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
+    kind: Mapped[str] = mapped_column(String(10), default="personal")  # personal | oauth
+    client_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    scope: Mapped[str] = mapped_column(String(100), default="applications")
 
 
 class Application(Base):
@@ -145,12 +150,17 @@ class Application(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     program_id: Mapped[int] = mapped_column(ForeignKey("programs.id"))
     round_id: Mapped[int] = mapped_column(ForeignKey("admission_rounds.id"))
-    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | submitted | cancelled
+    # draft -> submitted (user confirmed) -> received (admissions system accepted it) -> under_review
+    #   -> accepted | rejected | waitlisted ;  cancelled at any point before review
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)
     form: Mapped[dict] = mapped_column(JSON, default=dict)
     confirm_token_hash: Mapped[Optional[str]] = mapped_column(String(64), unique=True, nullable=True)
     confirm_expires_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
     submitted_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(TS, default=utcnow, onupdate=utcnow)
+    external_ref: Mapped[Optional[str]] = mapped_column(String(80), nullable=True, index=True)
+    status_note: Mapped[str] = mapped_column(String(500), default="")
     program: Mapped[Program] = relationship()
     round: Mapped[AdmissionRound] = relationship()
 
@@ -176,3 +186,56 @@ class AuditLog(Base):
     target: Mapped[str] = mapped_column(String(120), default="")
     detail: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow, index=True)
+
+
+# --- 4. integration and OAuth --------------------------------------------------------
+class OutboxEvent(Base):
+    """Transactional outbox: written in the same transaction as the change, delivered later by the worker."""
+    __tablename__ = "outbox_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(60))
+    aggregate_id: Mapped[int] = mapped_column(Integer, index=True)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)  # pending | sent | failed
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime] = mapped_column(TS, default=utcnow, index=True)
+    last_error: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
+
+
+class OAuthClient(Base):
+    """Public OAuth client created by dynamic client registration (RFC 7591). No client secret."""
+    __tablename__ = "oauth_clients"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), unique=True)
+    client_name: Mapped[str] = mapped_column(String(120))
+    redirect_uris: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
+class OAuthCode(Base):
+    __tablename__ = "oauth_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    client_id: Mapped[str] = mapped_column(String(64))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    redirect_uri: Mapped[str] = mapped_column(String(500))
+    code_challenge: Mapped[str] = mapped_column(String(128))
+    scope: Mapped[str] = mapped_column(String(100))
+    resource: Mapped[str] = mapped_column(String(300), default="")
+    expires_at: Mapped[datetime] = mapped_column(TS)
+    used_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
+
+
+class OAuthRefreshToken(Base):
+    __tablename__ = "oauth_refresh_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    client_id: Mapped[str] = mapped_column(String(64))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    scope: Mapped[str] = mapped_column(String(100))
+    resource: Mapped[str] = mapped_column(String(300), default="")
+    expires_at: Mapped[datetime] = mapped_column(TS)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
