@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}SPU AI Ready{% endblock %} | SPU AI Ready Platform</title>
 <meta name="description" content="{% block desc %}ข้อมูลหลักสูตร การรับสมัคร และทุนของ{{ config.UNIVERSITY_NAME }} พร้อมเชื่อมต่อผู้ช่วย AI{% endblock %}">
+<meta name="theme-color" content="#c2186b">
+<script src="/static/theme.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 {% block head %}{% endblock %}
@@ -22,6 +24,7 @@
       {% if user and user.role == 'admin' %}<a href="/admin">ผู้ดูแล</a>{% endif %}
     </nav>
     <div class="acct">
+      <button type="button" id="theme-toggle" class="theme-toggle" hidden>โหมดมืด</button>
       {% if user %}
         <a href="/me">{{ user.full_name }}</a>
         <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn link">ออกจากระบบ</button></form>
