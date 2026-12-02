@@ -1,5 +1,17 @@
 name: spu-ai-ready
 
+# Local:       docker compose up -d --build
+# Cloudflare:  docker compose --profile cloudflare up -d --build   (see docs/deploy-cloudflare.md)
+
+x-app: &app
+  build: ./app
+  image: spu-ai-ready-app
+  env_file: .env
+  environment: &app-env
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu
+    REDIS_URL: redis://redis:6379/0
+  restart: unless-stopped
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -17,6 +29,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -28,37 +41,84 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+    restart: unless-stopped
 
-  web:
-    build: ./app
-    container_name: spu-web
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu
-      REDIS_URL: redis://redis:6379/0
-    ports:
-      - "8300:8300"
+  # one-shot: migrations, sample data (only when empty), admin account, AEO files
+  migrate:
+    <<: *app
+    container_name: spu-migrate
+    command: ["python", "-m", "spu.manage", "init"]
+    restart: "no"
     depends_on:
       db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    container_name: spu-web
+    # FORWARDED_ALLOW_IPS=* trusts X-Forwarded-For: safe only because the port is bound to localhost / the tunnel
+    command: ["sh", "-c", "exec uvicorn spu.web.main:app --host 0.0.0.0 --port 8300 --proxy-headers --forwarded-allow-ips='*' --workers ${WEB_WORKERS:-2}"]
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8300:8300"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8300/healthz')"]
-      interval: 5s
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8300/readyz')"]
+      interval: 10s
       timeout: 3s
-      retries: 40
+      retries: 30
 
   mcp:
-    build: ./app
+    <<: *app
     container_name: spu-mcp
     command: ["python", "-m", "spu.mcp_server"]
-    env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu
-      REDIS_URL: redis://redis:6379/0
+      <<: *app-env
+      MCP_MODE: public
     ports:
-      - "8301:8301"
+      - "${BIND_ADDR:-127.0.0.1}:8301:8301"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  mcp-applicant:
+    <<: *app
+    container_name: spu-mcp-applicant
+    command: ["python", "-m", "spu.mcp_server"]
+    environment:
+      <<: *app-env
+      MCP_MODE: applicant
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8302:8302"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    container_name: spu-worker
+    command: ["python", "-m", "spu.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # stand-in for the university admissions system; remove when ADMISSIONS_API_URL points to the real one
+  mock-admissions:
+    <<: *app
+    container_name: spu-mock-admissions
+    command: ["uvicorn", "spu.mock_admissions:app", "--host", "0.0.0.0", "--port", "8310"]
+    ports:
+      - "127.0.0.1:8310:8310"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: spu-cloudflared
+    profiles: ["cloudflare"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       web: { condition: service_healthy }
+    restart: unless-stopped
 
 volumes:
   spu-pg:
