@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import selectinload
 
 from .. import aeo, config, services
@@ -11,6 +11,7 @@ from ..db import session_scope
 from ..knowledge import search
 from ..models import AdmissionRound, AeoFile, KbDocument, Program
 from ..recommend import recommend
+from ..security import limiter
 from .common import check_csrf, current_user, rate_limit, render
 
 router = APIRouter()
@@ -153,3 +154,18 @@ def api_search(request: Request, q: str = ""):
 @router.get("/healthz", include_in_schema=False)
 def healthz():
     return {"status": "ok"}
+
+
+@router.get("/readyz", include_in_schema=False)
+def readyz():
+    """Ready to take traffic: database reachable and migrated, Redis reachable (if configured)."""
+    checks = {}
+    try:
+        with session_scope() as s:
+            s.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+        checks["database"] = "ok"
+    except Exception:
+        checks["database"] = "fail"
+    checks["redis"] = "ok" if limiter.healthy() else "fail"
+    ok = all(v == "ok" for v in checks.values())
+    return JSONResponse({"status": "ok" if ok else "fail", **checks}, status_code=200 if ok else 503)

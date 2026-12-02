@@ -2,32 +2,20 @@
 from __future__ import annotations
 
 import logging
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from .. import bootstrap, config
-from . import account, admin, public
-from .common import BASE, templates
+from .. import config
+from . import account, admin, oauth_routes, public, staff
+from .common import BASE, CSP, templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("spu")
 
-CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
-       "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    bootstrap.run()
-    yield
-
-
-app = FastAPI(title="SPU AI Ready Platform", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="SPU AI Ready Platform", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cookie="spu_session",
                    max_age=8 * 3600, same_site="lax", https_only=config.COOKIE_SECURE)
 
@@ -41,7 +29,7 @@ async def security_headers(request: Request, call_next):
     resp.headers["X-Frame-Options"] = "DENY"
     if config.COOKIE_SECURE:
         resp.headers["Strict-Transport-Security"] = "max-age=31536000"
-    if request.url.path.startswith(("/me", "/admin", "/applications")):
+    if request.url.path.startswith(("/me", "/admin", "/staff", "/applications", "/oauth")):
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex"
     return resp
@@ -51,6 +39,8 @@ app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 app.include_router(public.router)
 app.include_router(account.router)
 app.include_router(admin.router)
+app.include_router(staff.router)
+app.include_router(oauth_routes.router)
 
 
 @app.exception_handler(HTTPException)

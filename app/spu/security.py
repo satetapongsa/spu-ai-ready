@@ -94,4 +94,14 @@ class RateLimiter:
             return count + 1 <= limit
 
 
+    def healthy(self) -> bool:
+        """True when the shared store works (or none is configured, e.g. in tests)."""
+        if self._redis is None:
+            return True
+        try:
+            return bool(self._redis.ping())
+        except Exception:
+            return False
+
+
 limiter = RateLimiter(config.REDIS_URL)
