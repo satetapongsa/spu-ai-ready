@@ -23,6 +23,9 @@ if len(SECRET_KEY) < 32:
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8300").rstrip("/")
 MCP_PUBLIC_URL = os.getenv("MCP_PUBLIC_URL", "http://localhost:8301/mcp")
 COOKIE_SECURE = _bool("COOKIE_SECURE")
+# Trust CF-Connecting-IP / X-Forwarded-For for the client IP. Only when the ports are reachable solely through
+# a proxy you control (Cloudflare Tunnel, BIND_ADDR=127.0.0.1); otherwise clients could fake their IP.
+TRUST_PROXY_HEADERS = _bool("TRUST_PROXY_HEADERS")
 
 # The first admin account is created from these on startup (only if both are set).
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
@@ -43,3 +46,28 @@ CONSENT_VERSION = "2027-01"
 UNIVERSITY_NAME = "มหาวิทยาลัยศรีปทุม"
 UNIVERSITY_NAME_EN = "Sripatum University"
 SAMPLE_DATA_NOTE = "ข้อมูลในระบบนี้เป็นข้อมูลตัวอย่างสำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย"
+
+# MCP endpoints: public tools without sign-in, applicant tools behind OAuth 2.1 / personal token
+MCP_APPLICANT_URL = os.getenv("MCP_APPLICANT_URL", "http://localhost:8302/mcp")
+OAUTH_ACCESS_MINUTES = int(os.getenv("OAUTH_ACCESS_MINUTES", "60"))
+OAUTH_REFRESH_DAYS = int(os.getenv("OAUTH_REFRESH_DAYS", "30"))
+OAUTH_SCOPE = "applications"
+
+# Admissions system integration: "local" keeps applications here, "http" sends them to the real system
+ADMISSIONS_BACKEND = os.getenv("ADMISSIONS_BACKEND", "local").strip().lower()
+ADMISSIONS_API_URL = os.getenv("ADMISSIONS_API_URL", "").rstrip("/")
+ADMISSIONS_API_KEY = os.getenv("ADMISSIONS_API_KEY", "")
+ADMISSIONS_TIMEOUT_S = float(os.getenv("ADMISSIONS_TIMEOUT_S", "10"))
+
+# Embeddings: "ngram" works offline; "openai" calls any OpenAI-compatible /embeddings endpoint
+EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "ngram").strip().lower()
+EMBEDDING_API_URL = os.getenv("EMBEDDING_API_URL", "https://api.openai.com/v1").rstrip("/")
+EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", "")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
+
+# Background worker
+WORKER_INTERVAL_S = float(os.getenv("WORKER_INTERVAL_S", "5"))
+STATUS_SYNC_S = int(os.getenv("STATUS_SYNC_S", "300"))
+DRAFT_RETENTION_DAYS = int(os.getenv("DRAFT_RETENTION_DAYS", "30"))
+OUTBOX_MAX_ATTEMPTS = int(os.getenv("OUTBOX_MAX_ATTEMPTS", "8"))
+WEB_WORKERS = int(os.getenv("WEB_WORKERS", "2"))

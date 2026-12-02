@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .embedding import embed
+from .integrations.embeddings import EmbeddingError, get_embedder
 from .models import KbChunk, KbDocument, Program, utcnow
 
 CHUNK_CHARS = 600
 MIN_SCORE = 0.12
+log = logging.getLogger("spu")
 
 
 def chunk_text(text: str, size: int = CHUNK_CHARS) -> list[str]:
@@ -48,8 +50,11 @@ def upsert_document(s: Session, *, url: str, title: str, content: str, source_ty
         doc.title, doc.content, doc.is_public, doc.content_hash = title, content, is_public, h
         doc.fetched_at = utcnow()
         doc.chunks.clear()
-    for i, part in enumerate(chunk_text(content)):
-        doc.chunks.append(KbChunk(chunk_no=i, text=part, embedding=embed(f"{title}\n{part}")))
+    parts = chunk_text(content)
+    emb = get_embedder()
+    vectors = emb.embed([f"{title}\n{p}" for p in parts]) if parts else []
+    for i, (part, vec) in enumerate(zip(parts, vectors)):
+        doc.chunks.append(KbChunk(chunk_no=i, text=part, embedding=vec, embed_model=emb.model_id))
     s.flush()
     return doc
 
@@ -79,9 +84,13 @@ def search(s: Session, query: str, top_k: int = 5) -> list[Hit]:
     query = (query or "").strip()[:300]
     if not query:
         return []
-    vscore = 1 - KbChunk.embedding.cosine_distance(embed(query))
     tscore = func.word_similarity(query, KbChunk.text)
-    score = (0.6 * vscore + 0.4 * tscore).label("score")
+    try:
+        qvec = get_embedder().embed([query])[0]
+        score = (0.6 * (1 - KbChunk.embedding.cosine_distance(qvec)) + 0.4 * tscore).label("score")
+    except EmbeddingError:
+        log.warning("embedding provider unavailable: keyword-only search")
+        score = tscore.label("score")
     rows = s.execute(
         select(KbDocument.title, KbDocument.url, KbChunk.text, score)
         .join(KbDocument, KbDocument.id == KbChunk.doc_id)
@@ -98,3 +107,16 @@ def search(s: Session, query: str, top_k: int = 5) -> list[Hit]:
         if len(hits) == top_k:
             break
     return hits
+
+
+def reindex_all(s: Session) -> int:
+    """Re-embed every chunk with the current provider (after changing EMBEDDING_PROVIDER)."""
+    emb, n = get_embedder(), 0
+    docs = s.scalars(select(KbDocument)).all()
+    for d in docs:
+        chunks = list(d.chunks)
+        for c, vec in zip(chunks, emb.embed([f"{d.title}\n{c.text}" for c in chunks])):
+            c.embedding, c.embed_model = vec, emb.model_id
+            n += 1
+        s.flush()
+    return n
