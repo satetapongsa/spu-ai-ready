@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}อนุญาตให้แอป AI เชื่อมต่อ{% endblock %}
+{% block content %}
+<div class="formbox">
+  <h1>อนุญาตให้ {{ client_name }} เข้าถึงใบสมัครของคุณ</h1>
+  <p class="lead">แอปนี้จะส่งคุณกลับไปที่ <b>{{ redirect_host }}</b></p>
+  <div class="panel">
+    <p><b>แอปจะทำได้</b></p>
+    <ul>
+      <li>สร้างใบสมัครฉบับร่างให้คุณ (คุณต้องเปิดลิงก์และกดส่งบนเว็บนี้เอง)</li>
+      <li>ดูสถานะใบสมัครของคุณ</li>
+    </ul>
+    <p><b>แอปทำไม่ได้</b></p>
+    <ul>
+      <li>ส่งใบสมัครแทนคุณ เปลี่ยนรหัสผ่าน หรือดูข้อมูลของคนอื่น</li>
+    </ul>
+    <p class="small muted">สิทธิ์ใช้ได้ครั้งละ {{ access_minutes }} นาทีและต่ออายุอัตโนมัติ ยกเลิกได้ทุกเมื่อที่หน้า <a href="/me#tokens">บัญชีของฉัน</a></p>
+  </div>
+  <form method="post" action="/oauth/authorize">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for k in ['client_id', 'redirect_uri', 'state', 'code_challenge', 'resource', 'scope'] %}
+    <input type="hidden" name="{{ k }}" value="{{ params[k] }}">
+    {% endfor %}
+    {% if not has_consent %}
+    <div class="panel warn">
+      <p>ต้องยินยอมตาม PDPA ก่อน: ข้อมูลที่ใช้คือชื่อ อีเมล โรงเรียน ผลการเรียน และเบอร์โทร เพื่อพิจารณาการรับเข้าศึกษาเท่านั้น
+        ถอนความยินยอมได้ทุกเมื่อ</p>
+      <label class="inline"><input type="checkbox" name="consent" value="yes" required> ฉันยินยอม (ฉบับ {{ config.CONSENT_VERSION }})</label>
+    </div>
+    {% endif %}
+    <p>
+      <button class="btn" name="decision" value="allow">อนุญาต</button>
+      <button class="btn ghost" name="decision" value="deny" formnovalidate>ไม่อนุญาต</button>
+    </p>
+  </form>
+</div>
+{% endblock %}
