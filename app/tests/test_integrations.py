@@ -1,0 +1,92 @@
+"""Unit tests for the upgrade: OAuth checks, admissions adapter error handling, review flow, embedder."""
+import base64
+import hashlib
+
+import httpx
+import pytest
+
+from spu import oauth
+from spu.integrations import admissions
+from spu.integrations.embeddings import NgramEmbedder
+from spu.services import REVIEW_FLOW, STATUS_TH
+
+
+@pytest.mark.parametrize("uri,good", [
+    ("https://claude.ai/api/mcp/auth_callback", True),
+    ("http://localhost:6274/oauth/callback", True),
+    ("http://127.0.0.1:9999/cb", True),
+    ("http://evil.example/cb", False),       # plain http only for local clients
+    ("https://app.example/cb#frag", False),  # fragments are not allowed
+    ("javascript:alert(1)", False),
+    ("https:///nohost", False),
+])
+def test_redirect_uri_rules(uri, good):
+    assert oauth.valid_redirect_uri(uri) is good
+
+
+def test_pkce_s256_is_unpadded_base64url_sha256():
+    verifier = "dBjftJeZ4CVP-mJ92K9-yRYiMzb9ExfLw2l7KNUObcE"
+    expected = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).decode().rstrip("=")
+    assert oauth._s256(verifier) == expected and len(expected) == 43
+    assert oauth.CHALLENGE.match(expected) and oauth.VERIFIER.match(verifier)
+    assert not oauth.VERIFIER.match("too-short")
+
+
+def test_register_client_rejects_bad_metadata():
+    with pytest.raises(oauth.OAuthError):
+        oauth.register_client(None, {"redirect_uris": []})
+    with pytest.raises(oauth.OAuthError):
+        oauth.register_client(None, {"redirect_uris": ["https://ok.example/cb"], "grant_types": ["client_credentials"]})
+
+
+def _backend(monkeypatch, handler):
+    def fake_request(method, url, headers=None, **kw):
+        return handler(method, url, headers or {}, kw)
+    monkeypatch.setattr(admissions.httpx, "request", fake_request)
+    return admissions.HttpBackend("https://adm.example", "secret-key", 2)
+
+
+def test_http_backend_submit_sends_key_and_idempotency(monkeypatch):
+    seen = {}
+
+    def handler(method, url, headers, kw):
+        seen.update(method=method, url=url, headers=headers)
+        return httpx.Response(201, json={"reference": "ADM-1", "status": "received"})
+
+    ref = _backend(monkeypatch, handler).submit({"application_id": 7})
+    assert ref == "ADM-1"
+    assert seen["headers"]["Authorization"] == "Bearer secret-key"
+    assert seen["headers"]["Idempotency-Key"] == "spu-app-7"
+
+
+@pytest.mark.parametrize("code,err", [(429, admissions.TransientError), (503, admissions.TransientError),
+                                      (400, admissions.PermanentError), (401, admissions.PermanentError)])
+def test_http_backend_classifies_errors(monkeypatch, code, err):
+    b = _backend(monkeypatch, lambda *a: httpx.Response(code, json={"detail": "x"}))
+    with pytest.raises(err):
+        b.submit({"application_id": 1})
+
+
+def test_http_backend_network_error_is_transient(monkeypatch):
+    def boom(*a):
+        raise httpx.ConnectError("down")
+    with pytest.raises(admissions.TransientError):
+        _backend(monkeypatch, boom).submit({"application_id": 1})
+
+
+def test_external_status_is_mapped(monkeypatch):
+    b = _backend(monkeypatch, lambda *a: httpx.Response(200, json={"reference": "ADM-1", "status": "in_review", "note": "n"}))
+    st = b.fetch_status("ADM-1")
+    assert st.status == "under_review" and st.note == "n"
+
+
+def test_review_flow_only_uses_known_statuses():
+    for src, targets in REVIEW_FLOW.items():
+        assert src in STATUS_TH and targets <= set(STATUS_TH)
+    assert "draft" not in REVIEW_FLOW and "accepted" not in REVIEW_FLOW  # final and private states cannot change
+
+
+def test_ngram_embedder_dimensions():
+    e = NgramEmbedder()
+    vecs = e.embed(["ค่าเล่าเรียน", "scholarship"])
+    assert len(vecs) == 2 and all(len(v) == 384 for v in vecs) and e.model_id == "ngram-v1"

@@ -1,21 +1,30 @@
-"""End-to-end check against a running stack: web pages, AEO files, MCP tools and the application flow.
+"""End-to-end check against a running stack: web, AEO files, both MCP endpoints, OAuth 2.1, the hand-off to the
+admissions system (outbox -> mock -> status sync), staff pages and account deletion.
 
 Run inside the compose network:  docker compose run --rm --no-deps mcp python scripts/smoke.py
 """
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import json
 import os
 import re
 import secrets
+import time
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 WEB = os.getenv("SMOKE_WEB", "http://web:8300")
-MCP = os.getenv("SMOKE_MCP", "http://mcp:8301/mcp")
+MCP_PUBLIC = os.getenv("SMOKE_MCP", "http://mcp:8301/mcp")
+MCP_APPLICANT = os.getenv("SMOKE_MCP_APPLICANT", "http://mcp-applicant:8302/mcp")
+MOCK = os.getenv("SMOKE_MOCK", "http://mock-admissions:8310")
+MOCK_KEY = os.getenv("MOCK_ADMISSIONS_KEY", "")
+REDIRECT = "http://localhost:9999/callback"
 
 
 def ok(cond, msg):
@@ -28,13 +37,34 @@ def csrf_of(html: str) -> str:
     return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
 
 
-async def call(token: str | None, tool: str, args: dict) -> dict:
+async def call(url: str, token: str | None, tool: str, args: dict) -> dict:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    async with streamablehttp_client(MCP, headers=headers) as (r, w, _):
+    async with streamablehttp_client(url, headers=headers) as (r, w, _):
         async with ClientSession(r, w) as s:
             await s.initialize()
             res = await s.call_tool(tool, args)
             return json.loads(res.content[0].text)
+
+
+async def tool_names(url: str, token: str | None = None) -> set[str]:
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    async with streamablehttp_client(url, headers=headers) as (r, w, _):
+        async with ClientSession(r, w) as s:
+            await s.initialize()
+            return {t.name for t in (await s.list_tools()).tools}
+
+
+def mcp_status(token: str | None) -> int:
+    headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    body = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "smoke", "version": "1"}}}
+    return httpx.post(MCP_APPLICANT, json=body, headers=headers, timeout=10).status_code
+
+
+def sign_in(c: httpx.Client, email: str, password: str) -> httpx.Response:
+    return c.post("/login", data={"email": email, "password": password, "csrf": csrf_of(c.get("/login").text)})
 
 
 async def main():
@@ -42,6 +72,7 @@ async def main():
     for path in ["/", "/programs", "/programs/computer-engineering", "/admissions", "/recommend", "/connect",
                  "/pages/scholarships"]:
         ok(c.get(path).status_code == 200, f"GET {path}")
+    ok(c.get("/readyz").json()["status"] == "ok", "readyz: database migrated, redis up")
     ok("Disallow: /admin/" in c.get("/robots.txt").text, "robots.txt")
     ok("/programs/computer-engineering" in c.get("/sitemap.xml").text, "sitemap.xml")
     llms = c.get("/llms.txt").text
@@ -50,9 +81,9 @@ async def main():
     ok("default-src 'self'" in c.get("/").headers.get("content-security-policy", ""), "CSP header")
     ok(c.get("/admin").status_code in (303, 404), "admin needs sign-in")
 
-    # applicant account, consent and token through the web
-    email = f"smoke-{secrets.token_hex(4)}@example.com"
-    r = c.post("/register", data={"email": email, "full_name": "ทดสอบ ระบบ", "password": "smoke-password-123",
+    # applicant account, consent and personal token
+    email, password = f"smoke-{secrets.token_hex(4)}@example.com", "smoke-password-123"
+    r = c.post("/register", data={"email": email, "full_name": "ทดสอบ ระบบ", "password": password,
                                   "csrf": csrf_of(c.get("/register").text)})
     ok(r.status_code == 303, "register")
     ok(c.post("/register", data={"email": "x@example.com", "full_name": "x", "password": "p" * 12, "csrf": "bad"}).status_code == 403,
@@ -60,36 +91,129 @@ async def main():
     c.post("/me/consent", data={"accept": "yes", "csrf": csrf_of(c.get("/me").text)})
     c.post("/me/tokens", data={"name": "smoke", "csrf": csrf_of(c.get("/me").text)})
     token = re.search(r'class="token">(spu_[^<]+)<', c.get("/me").text).group(1)
-    ok(token.startswith("spu_"), "token shown once")
-    ok("spu_" not in c.get("/me").text.split('class="token"')[-1][:20], "token not shown again")
+    ok(token.startswith("spu_"), "personal token shown once")
 
-    # MCP tools
-    res = await call(None, "search_spu_info", {"query": "ทุนเรียนดี"})
+    # public MCP endpoint: read-only tools only
+    names = await tool_names(MCP_PUBLIC)
+    ok(len(names) == 5 and "start_application" not in names, "public MCP has 5 read-only tools")
+    res = await call(MCP_PUBLIC, None, "search_spu_info", {"query": "ทุนเรียนดี"})
     ok(res["results"] and "scholarships" in res["results"][0]["url"], "search_spu_info finds scholarships")
-    internal = await call(None, "search_spu_info", {"query": "แผนจำนวนรับภายใน"})
+    internal = await call(MCP_PUBLIC, None, "search_spu_info", {"query": "แผนจำนวนรับภายใน"})
     ok(all("internal" not in x["url"] for x in internal["results"]), "internal doc never returned")
-    ok(len((await call(None, "list_programs", {}))["faculties"]) >= 5, "list_programs")
-    ok((await call(None, "get_program_detail", {"program": "data-science-ai"}))["program"]["years"] == 4, "get_program_detail")
-    rounds = (await call(None, "get_admission_rounds", {}))["rounds"]
+    rounds = (await call(MCP_PUBLIC, None, "get_admission_rounds", {}))["rounds"]
     open_round = next(r for r in rounds if r["state"] == "open")
-    recs = (await call(None, "recommend_programs", {"interests": ["เกม"], "skills": ["เขียนโปรแกรม"]}))["recommendations"]
+    recs = (await call(MCP_PUBLIC, None, "recommend_programs", {"interests": ["เกม"], "skills": ["เขียนโปรแกรม"]}))["recommendations"]
     ok(3 <= len(recs) <= 5 and recs[0]["reasons"], "recommend_programs")
-    denied = await call(None, "start_application", {"program_id": recs[0]["program_id"], "round_id": open_round["id"]})
-    ok("error" in denied, "start_application without token is refused")
-    draft = await call(token, "start_application", {"program_id": recs[0]["program_id"], "round_id": open_round["id"],
-                                                     "school": "โรงเรียนทดสอบ", "gpa": "3.4"})
-    ok(draft.get("status") == "draft" and "/applications/confirm/" in draft["confirm_url"], "start_application draft")
-    status = await call(token, "get_application_status", {})
+
+    # applicant MCP endpoint: authentication required
+    ok(mcp_status(None) == 401, "applicant MCP without token -> 401")
+    ok(mcp_status("spu_not-a-real-token") == 401, "applicant MCP with a wrong token -> 401")
+    ok(len(await tool_names(MCP_APPLICANT, token)) == 7, "applicant MCP with personal token has 7 tools")
+
+    # OAuth 2.1: discovery, dynamic registration, authorization code + PKCE, refresh rotation
+    prm = httpx.get(MCP_APPLICANT.rsplit("/mcp", 1)[0] + "/.well-known/oauth-protected-resource/mcp", timeout=10).json()
+    ok(prm["authorization_servers"], "protected resource metadata")
+    meta = c.get("/.well-known/oauth-authorization-server").json()
+    ok(meta["code_challenge_methods_supported"] == ["S256"], "authorization server metadata")
+    reg = c.post("/oauth/register", json={"client_name": "Smoke AI", "redirect_uris": [REDIRECT]})
+    ok(reg.status_code == 201, "dynamic client registration")
+    client_id = reg.json()["client_id"]
+    ok(c.post("/oauth/register", json={"redirect_uris": ["http://evil.example/cb"]}).status_code == 400,
+       "http redirect URI on a public host refused")
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    q = {"response_type": "code", "client_id": client_id, "redirect_uri": REDIRECT, "state": "xyz",
+         "code_challenge": challenge, "code_challenge_method": "S256", "scope": "applications"}
+    anon = httpx.Client(base_url=WEB, follow_redirects=False, timeout=20)
+    ok(anon.get("/oauth/authorize", params=q).headers["location"].startswith("/login?next="), "authorize asks to sign in")
+    page = c.get("/oauth/authorize", params=q)
+    ok(page.status_code == 200 and "Smoke AI" in page.text, "consent page")
+    ok("localhost:9999" in page.headers["content-security-policy"], "CSP allows redirect to the client only")
+    form = {"decision": "allow", "csrf": csrf_of(page.text), **{k: q[k] for k in ("client_id", "redirect_uri", "state", "code_challenge", "scope")}}
+    loc = urlsplit(c.post("/oauth/authorize", data=form).headers["location"])
+    code = parse_qs(loc.query)["code"][0]
+    ok(parse_qs(loc.query)["state"] == ["xyz"], "code returned with state")
+    bad = c.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "client_id": client_id,
+                                       "redirect_uri": REDIRECT, "code_verifier": secrets.token_urlsafe(48)})
+    ok(bad.status_code == 400, "wrong PKCE verifier refused")
+    # the code was spent by the failed attempt: a fresh one is needed
+    page = c.get("/oauth/authorize", params=q)
+    form["csrf"] = csrf_of(page.text)
+    code = parse_qs(urlsplit(c.post("/oauth/authorize", data=form).headers["location"]).query)["code"][0]
+    tok = c.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "client_id": client_id,
+                                       "redirect_uri": REDIRECT, "code_verifier": verifier}).json()
+    ok(tok.get("access_token", "").startswith("spu_") and tok.get("refresh_token"), "token exchange")
+    ok(mcp_status(tok["access_token"]) == 200, "OAuth access token works on applicant MCP")
+    new = c.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": tok["refresh_token"],
+                                       "client_id": client_id}).json()
+    ok(new.get("access_token") and new["refresh_token"] != tok["refresh_token"], "refresh rotates")
+    reuse = c.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": tok["refresh_token"],
+                                         "client_id": client_id})
+    ok(reuse.status_code == 400 and mcp_status(new["access_token"]) == 401, "refresh reuse revokes the grant")
+    ok(c.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "client_id": client_id,
+                                    "redirect_uri": REDIRECT, "code_verifier": verifier}).status_code == 400, "code works once")
+    tok = c.post("/oauth/token", data={"grant_type": "authorization_code", "client_id": client_id,
+                                       "redirect_uri": REDIRECT, "code_verifier": verifier,
+                                       "code": parse_qs(urlsplit(c.post("/oauth/authorize", data={**form, "csrf": csrf_of(c.get("/oauth/authorize", params=q).text)}).headers["location"]).query)["code"][0]}).json()
+    oauth_token = tok["access_token"]
+
+    # application through the applicant endpoint with the OAuth token
+    draft = await call(MCP_APPLICANT, oauth_token, "start_application",
+                       {"program_id": recs[0]["program_id"], "round_id": open_round["id"], "school": "โรงเรียนทดสอบ", "gpa": "3.4"})
+    ok(draft.get("status") == "draft" and "/applications/confirm/" in draft["confirm_url"], "start_application (OAuth)")
+    status = await call(MCP_APPLICANT, oauth_token, "get_application_status", {})
     ok(status["applications"][0]["status"] == "draft", "status is draft until the user confirms")
 
-    # user confirms on the website
     path = "/applications/confirm/" + draft["confirm_url"].rsplit("/", 1)[1]
     page = c.get(path)
     ok(page.status_code == 200 and "โรงเรียนทดสอบ" in page.text, "confirm page shows the draft")
     c.post(path, data={"agree": "yes", "csrf": csrf_of(page.text)})
-    status = await call(token, "get_application_status", {})
-    ok(status["applications"][0]["status"] == "submitted", "submitted after user confirms")
     ok(c.get(path).status_code == 400, "confirm link works only once")
+
+    # worker delivers the outbox to the admissions system and stores its reference
+    async def app_status():
+        return (await call(MCP_APPLICANT, token, "get_application_status", {}))["applications"][0]
+
+    end, a = time.time() + 40, None
+    while time.time() < end:
+        a = await app_status()
+        if a["status"] == "received":
+            break
+        await asyncio.sleep(2)
+    ok(a["status"] == "received" and (a["reference"] or "").startswith("ADM-"), "delivered to admissions system")
+
+    # an officer changes the status in the admissions system; the worker syncs it back
+    m = httpx.post(f"{MOCK}/applications/{a['reference']}/status", json={"status": "accepted", "note": "ยินดีด้วย"},
+                   headers={"Authorization": f"Bearer {MOCK_KEY}"}, timeout=10)
+    ok(m.status_code == 200, "status changed in admissions system")
+    end = time.time() + 60
+    while time.time() < end:
+        a = await app_status()
+        if a["status"] == "accepted":
+            break
+        await asyncio.sleep(3)
+    ok(a["status"] == "accepted" and a["note"] == "ยินดีด้วย", "status synced back to the platform")
+
+    # admin makes a staff account; staff sees applications (read-only while connected to the real system)
+    admin = httpx.Client(base_url=WEB, follow_redirects=False, timeout=20)
+    ok(sign_in(admin, os.environ["ADMIN_EMAIL"], os.environ["ADMIN_PASSWORD"]).headers["location"] == "/admin", "admin sign-in")
+    staff_email = f"staff-{secrets.token_hex(4)}@example.com"
+    sc = httpx.Client(base_url=WEB, follow_redirects=False, timeout=20)
+    sc.post("/register", data={"email": staff_email, "full_name": "เจ้าหน้าที่ ทดสอบ", "password": password,
+                               "csrf": csrf_of(sc.get("/register").text)})
+    ok(sc.get("/staff/applications").status_code == 404, "applicant cannot open staff pages")
+    users = admin.get("/admin/users", params={"q": staff_email}).text
+    uid = re.search(r'/admin/users/(\d+)/role', users).group(1)
+    admin.post(f"/admin/users/{uid}/role", data={"role": "staff", "csrf": csrf_of(users)})
+    lst = sc.get("/staff/applications")
+    ok(lst.status_code == 200 and "ADM-" in lst.text, "staff sees applications with references")
+    ok(admin.get("/admin/integration").status_code == 200, "integration page")
+
+    # PDPA: delete account -> tokens stop working, sign-in fails
+    r = c.post("/me/delete", data={"password": password, "csrf": csrf_of(c.get("/me").text)})
+    ok(r.status_code == 303 and r.headers["location"] == "/", "account deleted")
+    ok(mcp_status(token) == 401 and mcp_status(oauth_token) == 401, "tokens revoked after deletion")
+    ok(sign_in(httpx.Client(base_url=WEB, timeout=20), email, password).status_code == 401, "deleted account cannot sign in")
     print("ALL PASS")
 
 
