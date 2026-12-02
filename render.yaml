@@ -1,0 +1,121 @@
+# Render Blueprint: Dashboard > New > Blueprint > pick this repository. See docs/deploy-render.md
+# Creates: PostgreSQL (pgvector), Key Value (Redis), web, public MCP, applicant MCP.
+# All plans are "free" for a demo; change plan to "starter" (services) / "basic-256mb" (database) for real use.
+
+envVarGroups:
+  - name: spu-shared
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY_HEADERS        # Render's proxy is the only way in
+        value: "true"
+      - key: ADMISSIONS_BACKEND         # change to http + ADMISSIONS_API_URL/KEY when the real system is ready
+        value: local
+      - key: EMBEDDING_PROVIDER
+        value: ngram
+      - key: ALLOW_AI_TRAINING
+        value: "false"
+      - key: INGEST_ALLOWED_HOSTS
+        value: www.spu.ac.th,spu.ac.th
+
+services:
+  - type: web
+    name: spu-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./app
+    dockerfilePath: ./app/Dockerfile
+    # migrations + sample data run before the server starts (free plans have no pre-deploy step)
+    dockerCommand: sh -c "python -m spu.manage init && exec uvicorn spu.web.main:app --host 0.0.0.0 --port 8300 --proxy-headers --forwarded-allow-ips='*' --workers 1"
+    healthCheckPath: /readyz
+    autoDeploy: true
+    envVars:
+      - fromGroup: spu-shared
+      - key: PORT
+        value: "8300"
+      - key: EMBEDDED_WORKER            # free plans have no background worker; it runs inside the web process
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase: { name: spu-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: spu-redis, property: connectionString }
+      - key: PUBLIC_HOST
+        fromService: { type: web, name: spu-web, property: host }
+      - key: MCP_PUBLIC_HOST
+        fromService: { type: web, name: spu-mcp, property: host }
+      - key: MCP_APPLICANT_HOST
+        fromService: { type: web, name: spu-mcp-applicant, property: host }
+
+  - type: web
+    name: spu-mcp
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./app
+    dockerfilePath: ./app/Dockerfile
+    dockerCommand: python -m spu.mcp_server
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - fromGroup: spu-shared
+      - key: MCP_MODE
+        value: public
+      - key: PORT
+        value: "8301"
+      - key: DATABASE_URL
+        fromDatabase: { name: spu-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: spu-redis, property: connectionString }
+      - key: PUBLIC_HOST
+        fromService: { type: web, name: spu-web, property: host }
+      - key: MCP_PUBLIC_HOST
+        fromService: { type: web, name: spu-mcp, property: host }
+      - key: MCP_APPLICANT_HOST
+        fromService: { type: web, name: spu-mcp-applicant, property: host }
+
+  - type: web
+    name: spu-mcp-applicant
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./app
+    dockerfilePath: ./app/Dockerfile
+    dockerCommand: python -m spu.mcp_server
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - fromGroup: spu-shared
+      - key: MCP_MODE
+        value: applicant
+      - key: PORT
+        value: "8302"
+      - key: DATABASE_URL
+        fromDatabase: { name: spu-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: spu-redis, property: connectionString }
+      - key: PUBLIC_HOST
+        fromService: { type: web, name: spu-web, property: host }
+      - key: MCP_PUBLIC_HOST
+        fromService: { type: web, name: spu-mcp, property: host }
+      - key: MCP_APPLICANT_HOST
+        fromService: { type: web, name: spu-mcp-applicant, property: host }
+
+  - type: keyvalue
+    name: spu-redis
+    plan: free
+    region: singapore
+    ipAllowList: []          # reachable only from services in this Render account
+
+databases:
+  - name: spu-db
+    plan: free
+    region: singapore
+    databaseName: spu
+    ipAllowList: []          # no access from the internet
