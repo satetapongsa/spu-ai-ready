@@ -1,0 +1,64 @@
+name: spu-ai-ready
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: spu-db
+    environment:
+      POSTGRES_DB: spu
+      POSTGRES_USER: ${POSTGRES_USER:-spu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - spu-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d spu"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: spu-redis
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: ./app
+    container_name: spu-web
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8300:8300"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8300/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  mcp:
+    build: ./app
+    container_name: spu-mcp
+    command: ["python", "-m", "spu.mcp_server"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8301:8301"
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  spu-pg:
