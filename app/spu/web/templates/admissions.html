@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}รอบรับสมัคร{% endblock %}
+{% block content %}
+<h1>รอบรับสมัคร</h1>
+<p class="lead">เลือกรอบที่เปิดรับ สร้างบัญชีผู้สมัคร แล้วเริ่มใบสมัครได้จากหน้า "ใบสมัครของฉัน" หรือผ่าน AI ที่เพิ่ม SPU connector</p>
+<table>
+  <thead><tr><th>รอบ</th><th>เปิด</th><th>ปิด</th><th>คุณสมบัติ</th><th>สถานะ</th></tr></thead>
+  <tbody>{% for r in rounds %}
+  <tr><td>{{ r.name }}</td><td>{{ r.open_at[:10] }}</td><td>{{ r.close_at[:10] }}</td><td>{{ r.requirements }}</td>
+      <td class="state-{{ r.state }}">{{ {'open':'เปิดรับ','upcoming':'ยังไม่เปิด','closed':'ปิดแล้ว'}[r.state] }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+<p><a href="/pages/how-to-apply">ขั้นตอนการสมัคร</a> &nbsp;|&nbsp; <a href="/pages/scholarships">ทุนการศึกษา</a> &nbsp;|&nbsp; <a href="/pages/fees">ค่าใช้จ่าย</a></p>
+{% endblock %}

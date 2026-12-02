@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}ข้อผิดพลาด {{ code }}{% endblock %}
+{% block content %}
+<h1>{{ message }}</h1>
+<p class="muted">รหัส {{ code }} &nbsp; <a href="/">กลับหน้าแรก</a></p>
+{% endblock %}

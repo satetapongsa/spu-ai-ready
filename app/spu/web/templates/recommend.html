@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}แนะนำคณะและสาขา{% endblock %}
+{% block content %}
+<h1>แนะนำคณะและสาขาตามความสนใจ</h1>
+<p class="lead">พิมพ์สิ่งที่ชอบและสิ่งที่ทำได้ดี คั่นด้วยเครื่องหมายจุลภาค ระบบไม่เก็บข้อมูลที่กรอกในหน้านี้</p>
+<div class="grid2">
+  <form method="post" action="/recommend" class="formbox">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="interests">ความสนใจ</label>
+    <input id="interests" type="text" name="interests" value="{{ form.interests or '' }}" placeholder="เช่น เกม, AI, ถ่ายภาพ" maxlength="600">
+    <label for="skills">ทักษะที่มี</label>
+    <input id="skills" type="text" name="skills" value="{{ form.skills or '' }}" placeholder="เช่น เขียนโปรแกรม, คณิตศาสตร์" maxlength="600">
+    <label for="career_goal">อาชีพที่อยากทำ (ไม่บังคับ)</label>
+    <input id="career_goal" type="text" name="career_goal" value="{{ form.career_goal or '' }}" placeholder="เช่น Data Scientist" maxlength="100">
+    <p><button class="btn">แนะนำสาขา</button></p>
+  </form>
+  <div>
+    {% if results is not none %}
+      {% if results %}
+        {% for r in results %}
+        <div class="rec">
+          <div class="n">{{ loop.index }}</div>
+          <div>
+            <a href="/programs/{{ r.slug }}"><b>{{ r.name_th }}</b></a>
+            <div class="small muted">{{ r.faculty }}</div>
+            <ul class="small">{% for why in r.reasons %}<li>{{ why }}</li>{% endfor %}</ul>
+          </div>
+          <div><progress max="1" value="{{ [r.score, 1] | min }}" aria-label="ความเหมาะสม"></progress></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="panel warn">ยังหาสาขาที่ตรงไม่ได้ ลองเพิ่มความสนใจหรือทักษะให้หลากหลายขึ้น</p>
+      {% endif %}
+    {% else %}
+      <div class="panel"><b>ใช้ผ่าน AI ก็ได้</b><p class="muted">AI ที่เพิ่ม SPU connector จะเรียก tool <code>recommend_programs</code> ด้วยหลักเดียวกับหน้านี้</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

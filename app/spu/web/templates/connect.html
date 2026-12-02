@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}เชื่อมต่อ AI{% endblock %}
+{% block content %}
+<h1>เพิ่ม SPU connector ใน AI ของคุณ</h1>
+<p class="lead">SPU MCP Server ให้บริการแบบ Streamable HTTP ที่ <code>{{ config.MCP_PUBLIC_URL }}</code></p>
+
+<h2>tools ที่มีให้</h2>
+<table>
+  <thead><tr><th>tool</th><th>สิทธิ์</th><th>หน้าที่</th></tr></thead>
+  <tbody>
+    <tr><td><code>search_spu_info</code></td><td>สาธารณะ</td><td>ค้นหาข้อมูลมหาวิทยาลัย ตอบพร้อมลิงก์แหล่งที่มา</td></tr>
+    <tr><td><code>list_programs</code></td><td>สาธารณะ</td><td>รายชื่อหลักสูตรตามคณะ</td></tr>
+    <tr><td><code>get_program_detail</code></td><td>สาธารณะ</td><td>ค่าเล่าเรียน ระยะเวลา ทักษะ อาชีพ</td></tr>
+    <tr><td><code>get_admission_rounds</code></td><td>สาธารณะ</td><td>รอบรับสมัครและคุณสมบัติ</td></tr>
+    <tr><td><code>recommend_programs</code></td><td>สาธารณะ</td><td>แนะนำ 3-5 สาขาจากความสนใจและทักษะ ไม่เก็บข้อมูล</td></tr>
+    <tr><td><code>start_application</code></td><td>ต้องใช้ token</td><td>สร้างใบสมัครฉบับร่าง และส่งลิงก์ให้คุณกดยืนยันเองบนเว็บ</td></tr>
+    <tr><td><code>get_application_status</code></td><td>ต้องใช้ token</td><td>สถานะใบสมัครของคุณเท่านั้น</td></tr>
+  </tbody>
+</table>
+
+<h2>วิธีเพิ่ม</h2>
+<h3>Claude Code / เครื่องมือที่ตั้ง header ได้</h3>
+<pre>claude mcp add --transport http spu {{ config.MCP_PUBLIC_URL }} --header "Authorization: Bearer &lt;token ของคุณ&gt;"</pre>
+<h3>MCP Inspector (สำหรับทดสอบ)</h3>
+<pre>npx @modelcontextprotocol/inspector
+# Transport: Streamable HTTP, URL: {{ config.MCP_PUBLIC_URL }}
+# ใส่ header Authorization: Bearer &lt;token&gt; เฉพาะเมื่อต้องการใช้ tools ใบสมัคร</pre>
+<h3>Claude.ai, ChatGPT และแอปที่เพิ่ม connector ด้วย URL</h3>
+<p>ใส่ URL ด้านบนได้เลย tools สาธารณะใช้ได้ทันที ส่วน tools ใบสมัครต้องใช้การเข้าสู่ระบบแบบ OAuth 2.1 ซึ่งอยู่ในแผนงานช่วงถัดไป</p>
+
+<div class="panel warn">
+  <b>token เป็นของคุณคนเดียว</b>
+  <p>สร้างได้ที่ <a href="/me#tokens">ใบสมัครของฉัน</a> หลังยินยอมตาม PDPA ระบบแสดง token ครั้งเดียว เก็บไว้ให้ดี และยกเลิกได้ทุกเมื่อ
+    AI ไม่มี tool ที่ส่งใบสมัครแทนคุณ ขั้นสุดท้ายต้องกดยืนยันบนเว็บนี้เสมอ</p>
+</div>
+{% endblock %}

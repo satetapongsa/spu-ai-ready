@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}หลักสูตรทั้งหมด{% endblock %}
+{% block content %}
+<h1>หลักสูตรทั้งหมด</h1>
+<p class="lead">ค่าเล่าเรียนเป็นแบบเหมาจ่ายต่อภาคการศึกษา กดชื่อหลักสูตรเพื่อดูรายละเอียด ทักษะที่ได้ และอาชีพหลังจบ</p>
+<table>
+  <thead><tr><th>หลักสูตร</th><th>คณะ</th><th>ปริญญา</th><th>ค่าเล่าเรียน/ภาค</th><th>สถานะ</th></tr></thead>
+  <tbody>
+  {% for f in faculties %}{% for p in f.programs %}
+  <tr>
+    <td><a href="/programs/{{ p.slug }}">{{ p.name_th }}</a><div class="small muted">{{ p.name_en }}</div></td>
+    <td>{{ f.name_th }}</td><td>{{ p.degree }}</td><td>{{ p.tuition_per_term | baht }} บาท</td>
+    <td>{% if p.is_open %}<span class="state-open">เปิดรับ</span>{% else %}<span class="state-closed">ปิดรับ</span>{% endif %}</td>
+  </tr>
+  {% endfor %}{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

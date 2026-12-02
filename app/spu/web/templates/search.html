@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}ค้นหา{% endblock %}
+{% block content %}
+<h1>ค้นหาข้อมูลมหาวิทยาลัย</h1>
+<p class="muted">ใช้ตัวค้นหาเดียวกับ tool <code>search_spu_info</code> ที่ AI เรียกผ่าน MCP</p>
+<form class="search" action="/search" method="get" role="search">
+  <label for="q" class="sr-only">คำค้นหา</label>
+  <input id="q" type="text" name="q" value="{{ q }}" maxlength="200" placeholder="เช่น ทุนเรียนดี, ค่าเทอม data science">
+  <button class="btn">ค้นหา</button>
+</form>
+{% if q %}
+  {% if hits %}
+    {% for h in hits %}
+    <div class="hit">
+      <a href="{{ h.url }}"><b>{{ h.title }}</b></a>
+      <div>{{ h.text[:280] }}{% if h.text|length > 280 %}...{% endif %}</div>
+      <div class="src">{{ h.url }} &nbsp;|&nbsp; คะแนน {{ h.score }}</div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="panel warn">ยังไม่พบข้อมูลที่ตรงกับ "{{ q }}" คำถามนี้จะถูกนับในรายงานคำถามที่ระบบยังตอบไม่ได้ของผู้ดูแล</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

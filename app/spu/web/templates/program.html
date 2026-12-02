@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name_th }}{% endblock %}
+{% block desc %}{{ p.summary }}{% endblock %}
+{% block head %}<script type="application/ld+json">{{ ld | safe }}</script>{% endblock %}
+{% block content %}
+<p class="small"><a href="/programs">หลักสูตรทั้งหมด</a> / {{ p.faculty.name_th }}</p>
+<h1>{{ p.name_th }}</h1>
+<p class="muted">{{ p.name_en }} &nbsp;|&nbsp; {{ p.degree }}</p>
+<p class="lead">{{ p.summary }}</p>
+
+<div class="facts">
+  <div><span class="small muted">ระยะเวลาเรียน</span><b>{{ p.years }} ปี</b></div>
+  <div><span class="small muted">ค่าเล่าเรียนต่อภาค</span><b>{{ p.tuition_per_term | baht }} บาท</b></div>
+  <div><span class="small muted">คณะ</span><b>{{ p.faculty.name_th }}</b></div>
+  <div><span class="small muted">การรับสมัคร</span><b>{{ 'เปิดรับ' if p.is_open else 'ปิดรับ' }}</b></div>
+</div>
+
+<div class="grid2">
+  <div>
+    <h2>ทักษะที่ได้</h2>
+    <ul class="chips">{% for k in p.skills %}<li>{{ k.skill }}</li>{% endfor %}</ul>
+  </div>
+  <div>
+    <h2>อาชีพหลังจบ</h2>
+    <ul>{% for c in p.careers.split(',') %}{% if c.strip() %}<li>{{ c.strip() }}</li>{% endif %}{% endfor %}</ul>
+  </div>
+</div>
+
+<h2>รอบรับสมัคร</h2>
+<table>
+  <thead><tr><th>รอบ</th><th>ช่วงเวลา</th><th>คุณสมบัติ</th><th>สถานะ</th></tr></thead>
+  <tbody>{% for r in rounds %}
+  <tr><td>{{ r.name }}</td><td>{{ r.open_at[:10] }} ถึง {{ r.close_at[:10] }}</td><td>{{ r.requirements }}</td>
+      <td class="state-{{ r.state }}">{{ {'open':'เปิดรับ','upcoming':'ยังไม่เปิด','closed':'ปิดแล้ว'}[r.state] }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% if p.is_open %}<p><a class="btn" href="/me#apply">เริ่มใบสมัครหลักสูตรนี้</a></p>{% endif %}
+<p class="small muted">ปรับปรุงข้อมูลล่าสุด {{ p.updated_at | thdate }}</p>
+{% endblock %}

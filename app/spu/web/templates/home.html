@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}หน้าแรก{% endblock %}
+{% block head %}<script type="application/ld+json">{{ org_ld | safe }}</script>{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>ถาม AI เรื่องเรียนต่อ ได้คำตอบจากข้อมูลของ{{ config.UNIVERSITY_NAME }}</h1>
+    <p class="lead">ข้อมูลหลักสูตร ค่าเล่าเรียน และรอบรับสมัครอยู่ในรูปแบบที่ ChatGPT, Gemini และ Claude อ่านและอ้างอิงได้
+      ถ้าเพิ่ม SPU connector ใน AI ของคุณ ก็ขอคำแนะนำสาขาและเริ่มใบสมัครได้จากหน้าแชท</p>
+    <form class="search" action="/search" method="get" role="search">
+      <label for="q" class="sr-only">ค้นหาข้อมูล</label>
+      <input id="q" type="text" name="q" placeholder="เช่น ค่าเทอมวิศวกรรมคอมพิวเตอร์ ทุนเรียนดี" maxlength="200">
+      <button class="btn">ค้นหา</button>
+    </form>
+    <p><a class="btn" href="/recommend">ให้ระบบแนะนำสาขา</a> &nbsp; <a href="/connect">วิธีเพิ่ม connector ใน AI</a></p>
+  </div>
+  <div class="ask" aria-label="ตัวอย่างการใช้งานผ่าน AI">
+    <div class="q">ตัวอย่างในแอป AI ที่เพิ่ม SPU connector แล้ว</div>
+    <div class="bubble me">ชอบเขียนโปรแกรมกับเล่นเกม เรียนสาขาไหนดี</div>
+    <div class="tool">recommend_programs(interests=["เกม"], skills=["เขียนโปรแกรม"])</div>
+    <div class="bubble">แนะนำ วิศวกรรมคอมพิวเตอร์ และ เกมและแอนิเมชัน เพราะตรงกับทักษะการเขียนโปรแกรมและ game development
+      ดูรายละเอียดได้ที่หน้าหลักสูตร</div>
+    <div class="bubble me">สมัครรอบ Portfolio ให้หน่อย</div>
+    <div class="tool">start_application(...) → ฉบับร่าง + ลิงก์ให้กดยืนยันเอง</div>
+  </div>
+</section>
+
+<div class="channels">
+  <div>
+    <span class="tag">ช่องทาง 1 AEO</span>
+    <h3>AI ทั่วไป อ่านข้อมูลได้เลย</h3>
+    <p class="muted">ระบบสร้าง robots.txt, sitemap.xml, llms.txt และ JSON-LD จากฐานความรู้ทุกครั้งที่ข้อมูลเปลี่ยน
+      ผู้ใช้ไม่ต้องติดตั้งอะไร</p>
+  </div>
+  <div>
+    <span class="tag amber">ช่องทาง 2 MCP Server</span>
+    <h3>AI ที่เพิ่ม SPU connector ทำงานแทนได้</h3>
+    <p class="muted">ค้นหาหลักสูตร แนะนำคณะและสาขา เริ่มใบสมัครและตรวจสถานะ ส่วนการส่งใบสมัครจริงต้องกดยืนยันเองบนเว็บนี้</p>
+  </div>
+</div>
+
+<h2>คณะและหลักสูตร</h2>
+{% for f in faculties %}
+<div class="faculty">
+  <div><h3>{{ f.name_th }}</h3><div class="small muted">{{ f.summary }}</div></div>
+  <ul class="plist">
+    {% for p in f.programs %}
+    <li><a href="/programs/{{ p.slug }}">{{ p.name_th }}</a><span class="fee">{{ p.tuition_per_term | baht }} บาท/ภาค</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+
+<h2>รอบรับสมัคร</h2>
+<table>
+  <thead><tr><th>รอบ</th><th>ช่วงเวลา</th><th>สถานะ</th></tr></thead>
+  <tbody>
+  {% for r in rounds %}
+  <tr><td>{{ r.name }}</td><td>{{ r.open_at[:10] }} ถึง {{ r.close_at[:10] }}</td>
+      <td class="state-{{ r.state }}">{{ {'open':'เปิดรับ','upcoming':'ยังไม่เปิด','closed':'ปิดแล้ว'}[r.state] }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

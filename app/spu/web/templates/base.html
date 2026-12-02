@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SPU AI Ready{% endblock %} | SPU AI Ready Platform</title>
+<meta name="description" content="{% block desc %}ข้อมูลหลักสูตร การรับสมัคร และทุนของ{{ config.UNIVERSITY_NAME }} พร้อมเชื่อมต่อผู้ช่วย AI{% endblock %}">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">SPU <span>AI Ready</span></a>
+    <nav class="nav" aria-label="เมนูหลัก">
+      <a href="/programs">หลักสูตร</a>
+      <a href="/admissions">รับสมัคร</a>
+      <a href="/recommend">แนะนำสาขา</a>
+      <a href="/search">ค้นหา</a>
+      <a href="/connect">เชื่อมต่อ AI</a>
+      {% if user and user.role == 'admin' %}<a href="/admin">ผู้ดูแล</a>{% endif %}
+    </nav>
+    <div class="acct">
+      {% if user %}
+        <a href="/me">{{ user.full_name }}</a>
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn link">ออกจากระบบ</button></form>
+      {% else %}
+        <a href="/login">เข้าสู่ระบบ</a>
+        <a class="btn ghost" href="/register">สร้างบัญชีผู้สมัคร</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+<div class="sample"><div class="wrap">{{ config.SAMPLE_DATA_NOTE }}</div></div>
+<main>
+  <div class="wrap">
+    {% for kind, msg in messages %}<p class="flash {{ kind }}" role="status">{{ msg }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    SPU AI Ready Platform &nbsp;|&nbsp; ไฟล์สำหรับผู้ช่วย AI:
+    <a href="/llms.txt">llms.txt</a>, <a href="/sitemap.xml">sitemap.xml</a>, <a href="/robots.txt">robots.txt</a>
+    &nbsp;|&nbsp; MCP: <code>{{ config.MCP_PUBLIC_URL }}</code>
+  </div>
+</footer>
+</body>
+</html>
