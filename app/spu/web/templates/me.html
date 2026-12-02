@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}ใบสมัครของฉัน{% endblock %}
+{% block content %}
+<h1>สวัสดี {{ user.full_name }}</h1>
+
+<section class="panel {{ '' if consent else 'warn' }}" id="consent">
+  <h2>ความยินยอมตาม PDPA</h2>
+  {% if consent %}
+    <p>คุณยินยอมให้มหาวิทยาลัยใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครแล้ว (ฉบับ {{ config.CONSENT_VERSION }})</p>
+    <form method="post" action="/me/consent"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn link" name="accept" value="no">ถอนความยินยอม</button></form>
+  {% else %}
+    <p>ข้อมูลที่ใช้: ชื่อ อีเมล โรงเรียน ผลการเรียน และเบอร์โทร เพื่อพิจารณาการรับเข้าศึกษาเท่านั้น
+      เก็บตลอดช่วงรับสมัครและลบเมื่อพ้นกำหนด ถอนความยินยอมได้ทุกเมื่อ</p>
+    <form method="post" action="/me/consent"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn" name="accept" value="yes">ยินยอม</button></form>
+  {% endif %}
+</section>
+
+<section id="applications">
+  <h2>ใบสมัครของฉัน</h2>
+  {% if apps %}
+  <table>
+    <thead><tr><th>หลักสูตร</th><th>รอบ</th><th>สถานะ</th><th>วันที่</th></tr></thead>
+    <tbody>{% for a in apps %}
+      <tr><td>{{ a.program.name_th }}</td><td>{{ a.round.name }}</td>
+          <td class="status-{{ a.status }}">{{ {'draft':'ฉบับร่าง รอคุณยืนยัน','submitted':'ส่งแล้ว','cancelled':'ยกเลิก'}[a.status] }}</td>
+          <td>{{ (a.submitted_at or a.created_at) | thdatetime }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">ยังไม่มีใบสมัคร</p>{% endif %}
+</section>
+
+<section id="apply" class="panel">
+  <h2>เริ่มใบสมัครใหม่</h2>
+  {% if not consent %}
+    <p class="muted">กรุณายินยอมตาม PDPA ก่อน</p>
+  {% elif not open_rounds %}
+    <p class="muted">ตอนนี้ยังไม่มีรอบที่เปิดรับ</p>
+  {% else %}
+  <form method="post" action="/me/applications" class="grid2">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div>
+      <label for="program_id">หลักสูตร</label>
+      <select id="program_id" name="program_id" required>{% for p in programs %}<option value="{{ p.id }}">{{ p.name_th }}</option>{% endfor %}</select>
+      <label for="round_id">รอบ</label>
+      <select id="round_id" name="round_id" required>{% for r in open_rounds %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label for="school">โรงเรียน</label><input id="school" type="text" name="school" maxlength="200">
+      <label for="gpa">ผลการเรียนเฉลี่ย</label><input id="gpa" type="text" name="gpa" inputmode="decimal" maxlength="4" placeholder="เช่น 3.25">
+      <label for="phone">เบอร์โทร</label><input id="phone" type="text" name="phone" maxlength="20" autocomplete="tel">
+      <p><button class="btn">สร้างฉบับร่าง</button></p>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<section id="tokens">
+  <h2>token สำหรับ AI connector</h2>
+  <p class="muted">ใช้กับ tools <code>start_application</code> และ <code>get_application_status</code> ดูวิธีใช้ที่ <a href="/connect">เชื่อมต่อ AI</a></p>
+  {% if new_token %}
+    <div class="panel warn"><b>token ใหม่ของคุณ (แสดงครั้งเดียว)</b><div class="token">{{ new_token }}</div></div>
+  {% endif %}
+  {% if tokens %}
+  <table>
+    <thead><tr><th>ชื่อ</th><th>ขึ้นต้นด้วย</th><th>หมดอายุ</th><th>ใช้ล่าสุด</th><th></th></tr></thead>
+    <tbody>{% for t in tokens %}
+      <tr><td>{{ t.name }}</td><td><code>{{ t.prefix }}...</code></td><td>{{ t.expires_at | thdate }}</td>
+          <td>{{ t.last_used_at | thdatetime }}</td>
+          <td>{% if t.revoked_at %}<span class="muted">ยกเลิกแล้ว</span>{% else %}
+            <form method="post" action="/me/tokens/{{ t.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn link">ยกเลิก</button></form>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if consent %}
+  <form method="post" action="/me/tokens" class="search">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="tname" class="sr-only">ชื่อ token</label>
+    <input id="tname" type="text" name="name" value="Claude" maxlength="60">
+    <button class="btn">สร้าง token</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

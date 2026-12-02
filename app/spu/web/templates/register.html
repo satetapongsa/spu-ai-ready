@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}สร้างบัญชีผู้สมัคร{% endblock %}
+{% block content %}
+<div class="formbox">
+  <h1>สร้างบัญชีผู้สมัคร</h1>
+  {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/register">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="full_name">ชื่อ-นามสกุล</label>
+    <input id="full_name" type="text" name="full_name" value="{{ form.full_name or '' }}" required maxlength="200" autocomplete="name">
+    <label for="email">อีเมล</label>
+    <input id="email" type="email" name="email" value="{{ form.email or '' }}" required maxlength="254" autocomplete="email">
+    <label for="password">รหัสผ่าน (อย่างน้อย 10 ตัวอักษร)</label>
+    <input id="password" type="password" name="password" required minlength="10" maxlength="72" autocomplete="new-password">
+    <p><button class="btn">สร้างบัญชี</button></p>
+  </form>
+  <p class="small muted">ระบบเก็บเฉพาะชื่อ อีเมล และรหัสผ่านที่เข้ารหัสแล้ว ข้อมูลใบสมัครจะเก็บหลังคุณยินยอมตาม PDPA เท่านั้น</p>
+</div>
+{% endblock %}

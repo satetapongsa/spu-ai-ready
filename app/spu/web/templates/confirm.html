@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}ยืนยันการส่งใบสมัคร{% endblock %}
+{% block content %}
+<div class="formbox">
+<h1>ยืนยันการส่งใบสมัคร</h1>
+{% if error %}
+  <p class="flash error" role="alert">{{ error }}</p>
+  <p><a href="/me">กลับไปที่ใบสมัครของฉัน</a></p>
+{% else %}
+  <table>
+    <tr><th>หลักสูตร</th><td>{{ app.program.name_th }}</td></tr>
+    <tr><th>รอบ</th><td>{{ app.round.name }}</td></tr>
+    {% for k, label in [('school','โรงเรียน'),('gpa','ผลการเรียนเฉลี่ย'),('phone','เบอร์โทร')] %}
+    <tr><th>{{ label }}</th><td>{{ app.form.get(k, '-') }}</td></tr>
+    {% endfor %}
+    <tr><th>ลิงก์หมดอายุ</th><td>{{ app.confirm_expires_at | thdatetime }}</td></tr>
+  </table>
+  <form method="post" action="/applications/confirm/{{ token }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="inline"><input type="checkbox" name="agree" value="yes" required> ข้อมูลถูกต้อง และฉันต้องการส่งใบสมัครนี้</label>
+    <p><button class="btn">ส่งใบสมัคร</button></p>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}เข้าสู่ระบบ{% endblock %}
+{% block content %}
+<div class="formbox">
+  <h1>เข้าสู่ระบบ</h1>
+  {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="email">อีเมล</label>
+    <input id="email" type="email" name="email" required autocomplete="username" maxlength="254">
+    <label for="password">รหัสผ่าน</label>
+    <input id="password" type="password" name="password" required autocomplete="current-password" maxlength="200">
+    <p><button class="btn">เข้าสู่ระบบ</button></p>
+  </form>
+  <p class="muted">ยังไม่มีบัญชี <a href="/register">สร้างบัญชีผู้สมัคร</a></p>
+</div>
+{% endblock %}
