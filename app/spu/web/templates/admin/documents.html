@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}ฐานความรู้{% endblock %}
+{% block content %}
+<h1>ฐานความรู้</h1>
+{% include "admin/_nav.html" %}
+<table>
+  <thead><tr><th>เอกสาร</th><th>ประเภท</th><th>chunks</th><th>เผยแพร่</th><th>ปรับปรุง</th><th></th></tr></thead>
+  <tbody>{% for d, n in docs %}
+    <tr><td>{{ d.title }}<div class="small muted">{{ d.url }}</div></td><td>{{ d.source_type }}</td><td>{{ n }}</td>
+        <td>{{ 'สาธารณะ' if d.is_public else 'ภายใน' }}</td><td>{{ d.updated_at | thdatetime }}</td>
+        <td>{% if d.source_type != 'program' %}
+          <form method="post" action="/admin/documents/{{ d.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn link">{{ 'ซ่อน' if d.is_public else 'เผยแพร่' }}</button></form>{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+<p class="small muted">เอกสาร "ภายใน" ไม่ถูกค้นหาโดย AI และไม่อยู่ใน llms.txt หรือ sitemap</p>
+
+<div class="grid2">
+  <form method="post" action="/admin/documents" class="panel">
+    <h2>เพิ่มหรือแก้หน้าข้อมูล</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="title">หัวข้อ</label><input id="title" type="text" name="title" required maxlength="300">
+    <label for="slug">slug (ใช้ซ้ำเพื่อแก้หน้าเดิม)</label><input id="slug" type="text" name="slug" required maxlength="60" placeholder="dormitory">
+    <label for="content">เนื้อหา</label><textarea id="content" name="content" required maxlength="50000"></textarea>
+    <label class="inline"><input type="checkbox" name="is_public" checked> เผยแพร่ต่อสาธารณะ</label>
+    <p><button class="btn">บันทึก</button></p>
+  </form>
+  <form method="post" action="/admin/documents/import" class="panel">
+    <h2>นำเข้าจากเว็บไซต์</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="url">ลิงก์ https</label><input id="url" type="url" name="url" required maxlength="500" placeholder="https://www.spu.ac.th/...">
+    <p class="small muted">อนุญาตเฉพาะโดเมน: {{ config.INGEST_ALLOWED_HOSTS | sort | join(', ') }}</p>
+    <p><button class="btn">นำเข้า</button></p>
+  </form>
+</div>
+{% endblock %}

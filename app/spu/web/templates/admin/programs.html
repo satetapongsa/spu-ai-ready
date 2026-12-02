@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}จัดการหลักสูตร{% endblock %}
+{% block content %}
+<h1>หลักสูตร</h1>
+{% include "admin/_nav.html" %}
+<p class="muted">แก้ไขแล้วระบบอัปเดตฐานความรู้ ไฟล์ AEO และข้อมูลที่ MCP ตอบให้ทันที</p>
+<table>
+  <thead><tr><th>หลักสูตร</th><th>คณะ</th><th>ค่าเล่าเรียน/ภาค</th><th>สถานะ</th><th>แก้ไขล่าสุด</th></tr></thead>
+  <tbody>{% for p in programs %}
+    <tr><td><a href="/admin/programs/{{ p.id }}">{{ p.name_th }}</a></td><td>{{ p.faculty.name_th }}</td>
+        <td>{{ p.tuition_per_term | baht }}</td><td>{{ 'เปิดรับ' if p.is_open else 'ปิดรับ' }}</td><td>{{ p.updated_at | thdatetime }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}ผู้ดูแล{% endblock %}
+{% block content %}
+<h1>ภาพรวมระบบ</h1>
+{% include "admin/_nav.html" %}
+<div class="facts">
+  <div><span class="small muted">ผู้สมัครที่มีบัญชี</span><b>{{ users }}</b></div>
+  <div><span class="small muted">ใบสมัครฉบับร่าง</span><b>{{ apps.get('draft', 0) }}</b></div>
+  <div><span class="small muted">ใบสมัครที่ส่งแล้ว</span><b>{{ apps.get('submitted', 0) }}</b></div>
+  <div><span class="small muted">การเรียก tool 7 วัน</span><b>{{ by_tool | sum(attribute=1) }}</b></div>
+</div>
+<div class="grid2">
+  <div>
+    <h2>การเรียก MCP tools (7 วัน)</h2>
+    <table><thead><tr><th>tool</th><th>จำนวน</th><th>เวลาเฉลี่ย</th></tr></thead>
+      <tbody>{% for tool, n, ms in by_tool %}<tr><td><code>{{ tool }}</code></td><td>{{ n }}</td><td>{{ (ms or 0) | round | int }} ms</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">ยังไม่มีการเรียก</td></tr>{% endfor %}</tbody></table>
+  </div>
+  <div>
+    <h2>คำถามที่ระบบยังตอบไม่ได้</h2>
+    <p class="small muted">จาก <code>search_spu_info</code> ที่ไม่พบข้อมูล ใช้เป็นรายการข้อมูลที่ควรเพิ่มในฐานความรู้</p>
+    <table><thead><tr><th>คำถาม</th><th>ครั้ง</th></tr></thead>
+      <tbody>{% for q, n in unanswered %}<tr><td>{{ q }}</td><td>{{ n }}</td></tr>
+      {% else %}<tr><td colspan="2" class="muted">ไม่มี</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endblock %}

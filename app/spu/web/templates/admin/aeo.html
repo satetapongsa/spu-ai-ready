@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}ไฟล์ AEO{% endblock %}
+{% block content %}
+<h1>ไฟล์ AEO</h1>
+{% include "admin/_nav.html" %}
+<form method="post" action="/admin/aeo/rebuild"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">สร้างใหม่ทั้งหมด</button></form>
+<p class="small muted">ระบบสร้างใหม่ให้อัตโนมัติเมื่อแก้หลักสูตรหรือฐานความรู้ ตรวจ JSON-LD ได้ด้วย Rich Results Test หรือ Schema Markup Validator</p>
+{% for f in files %}
+  <h2><a href="/{{ f.name }}">{{ f.name }}</a> <span class="small muted">สร้างเมื่อ {{ f.built_at | thdatetime }}, {{ f.content | length }} ตัวอักษร</span></h2>
+  <pre>{{ f.content[:3000] }}{% if f.content|length > 3000 %}
+...{% endif %}</pre>
+{% endfor %}
+{% endblock %}

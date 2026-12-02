@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}แก้ไข {{ p.name_th }}{% endblock %}
+{% block content %}
+<h1>แก้ไขหลักสูตร</h1>
+{% include "admin/_nav.html" %}
+<form method="post" action="/admin/programs/{{ p.id }}" class="grid2">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div>
+    <label for="name_th">ชื่อภาษาไทย</label><input id="name_th" type="text" name="name_th" value="{{ p.name_th }}" required maxlength="200">
+    <label for="name_en">ชื่อภาษาอังกฤษ</label><input id="name_en" type="text" name="name_en" value="{{ p.name_en }}" required maxlength="200">
+    <label for="degree">ปริญญา</label><input id="degree" type="text" name="degree" value="{{ p.degree }}" required maxlength="120">
+    <label for="years">ระยะเวลา (ปี)</label><input id="years" type="number" name="years" value="{{ p.years }}" min="1" max="8" required>
+    <label for="tuition">ค่าเล่าเรียนต่อภาค (บาท)</label><input id="tuition" type="text" name="tuition_per_term" value="{{ '%.0f' % p.tuition_per_term }}" required>
+    <label class="inline"><input type="checkbox" name="is_open" {{ 'checked' if p.is_open }}> เปิดรับสมัคร</label>
+  </div>
+  <div>
+    <label for="summary">รายละเอียด</label><textarea id="summary" name="summary" maxlength="2000">{{ p.summary }}</textarea>
+    <label for="careers">อาชีพหลังจบ (คั่นด้วย ,)</label><textarea id="careers" name="careers" maxlength="1000">{{ p.careers }}</textarea>
+    <label for="skills">ทักษะ (คั่นด้วย , ใช้ในการแนะนำสาขา)</label><textarea id="skills" name="skills">{{ skills }}</textarea>
+    <p><button class="btn">บันทึก</button> &nbsp; <a href="/programs/{{ p.slug }}">ดูหน้าเว็บ</a></p>
+  </div>
+</form>
+{% endblock %}
