@@ -1,5 +1,17 @@
 {% extends "base.html" %}
-{% block title %}ใบสมัครของฉัน{% endblock %}
+{% block title %}ใบสมัครของฉัน
+<section class="panel danger-zone" id="delete">
+  <h2>ลบบัญชี</h2>
+  <p>ลบชื่อ อีเมล ข้อมูลในใบสมัคร และยกเลิก token ทั้งหมด ใบสมัครที่ส่งไปแล้วจะเหลือเป็นข้อมูลไม่ระบุตัวตน
+    ส่วนที่ส่งถึงระบบรับสมัครของมหาวิทยาลัยแล้วต้องขอลบกับฝ่ายรับสมัครโดยตรง ลบแล้วกู้คืนไม่ได้</p>
+  <form method="post" action="/me/delete" class="formbox">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="delpw">ยืนยันด้วยรหัสผ่าน</label>
+    <input id="delpw" type="password" name="password" required autocomplete="current-password" maxlength="200">
+    <p><button class="btn danger">ลบบัญชีถาวร</button></p>
+  </form>
+</section>
+{% endblock %}
 {% block content %}
 <h1>สวัสดี {{ user.full_name }}</h1>
 
@@ -21,11 +33,13 @@
   <h2>ใบสมัครของฉัน</h2>
   {% if apps %}
   <table>
-    <thead><tr><th>หลักสูตร</th><th>รอบ</th><th>สถานะ</th><th>วันที่</th></tr></thead>
+    <thead><tr><th>หลักสูตร</th><th>รอบ</th><th>สถานะ</th><th>วันที่</th><th></th></tr></thead>
     <tbody>{% for a in apps %}
       <tr><td>{{ a.program.name_th }}</td><td>{{ a.round.name }}</td>
-          <td class="status-{{ a.status }}">{{ {'draft':'ฉบับร่าง รอคุณยืนยัน','submitted':'ส่งแล้ว','cancelled':'ยกเลิก'}[a.status] }}</td>
-          <td>{{ (a.submitted_at or a.created_at) | thdatetime }}</td></tr>
+          <td class="status-{{ a.status }}">{{ status_th[a.status] }}{% if a.status_note %}<br><span class="small muted">{{ a.status_note }}</span>{% endif %}
+            {% if a.external_ref %}<br><span class="small muted">เลขอ้างอิง {{ a.external_ref }}</span>{% endif %}</td>
+          <td>{{ (a.submitted_at or a.created_at) | thdatetime }}</td>
+          <td>{% if a.status == 'draft' %}<form method="post" action="/me/applications/{{ a.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn link">ยกเลิกฉบับร่าง</button></form>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table>
   {% else %}<p class="muted">ยังไม่มีใบสมัคร</p>{% endif %}
@@ -64,9 +78,9 @@
   {% endif %}
   {% if tokens %}
   <table>
-    <thead><tr><th>ชื่อ</th><th>ขึ้นต้นด้วย</th><th>หมดอายุ</th><th>ใช้ล่าสุด</th><th></th></tr></thead>
+    <thead><tr><th>ชื่อ</th><th>ประเภท</th><th>ขึ้นต้นด้วย</th><th>หมดอายุ</th><th>ใช้ล่าสุด</th><th></th></tr></thead>
     <tbody>{% for t in tokens %}
-      <tr><td>{{ t.name }}</td><td><code>{{ t.prefix }}...</code></td><td>{{ t.expires_at | thdate }}</td>
+      <tr><td>{{ t.name }}</td><td>{{ 'แอปที่อนุญาต (OAuth)' if t.kind == 'oauth' else 'token ส่วนตัว' }}</td><td><code>{{ t.prefix }}...</code></td><td>{{ t.expires_at | thdate }}</td>
           <td>{{ t.last_used_at | thdatetime }}</td>
           <td>{% if t.revoked_at %}<span class="muted">ยกเลิกแล้ว</span>{% else %}
             <form method="post" action="/me/tokens/{{ t.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn link">ยกเลิก</button></form>{% endif %}</td></tr>

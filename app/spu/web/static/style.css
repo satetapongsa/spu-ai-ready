@@ -141,3 +141,9 @@ footer { border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--m
   h1 { font-size: 1.7rem; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.filters { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; margin: 12px 0; }
+.filters label { margin-top: 0; }
+.pager { display: flex; gap: 16px; align-items: center; margin: 16px 0; }
+.inline-form { display: flex; gap: 8px; align-items: center; margin: 0; }
+.inline-form select { width: auto; }
+.danger-zone { border-color: var(--bad); }

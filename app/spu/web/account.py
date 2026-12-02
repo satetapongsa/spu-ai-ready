@@ -73,13 +73,14 @@ def login(request: Request, email: str = Form(""), password: str = Form(""), nex
                       next=safe_next(next))
     with session_scope() as s:
         u = s.scalar(select(User).where(User.email == email))
-        if not verify_or_dummy(password, u.password_hash if u else None):
+        if not verify_or_dummy(password, u.password_hash if u and not u.deleted_at else None):
             return render(request, "login.html", None, 401, error="อีเมลหรือรหัสผ่านไม่ถูกต้อง", next=safe_next(next))
         services.audit(s, f"user:{u.id}", "user.login")
         uid, role = u.id, u.role
     request.session.clear()  # new session on sign-in (no fixation)
     request.session["uid"] = uid
-    return _go("/admin" if role == "admin" and safe_next(next) == "/me" else safe_next(next))
+    home = {"admin": "/admin", "staff": "/staff/applications"}.get(role, "/me")
+    return _go(home if safe_next(next) == "/me" else safe_next(next))
 
 
 @router.post("/logout")
@@ -98,6 +99,7 @@ def me(request: Request):
         rounds = [services.round_dict(r) for r in s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at))]
         new_token = request.session.pop("new_token", None)
         return render(request, "me.html", user, consent=services.has_consent(s, user.id), tokens=list(tokens),
+                      status_th=services.STATUS_TH,
                       apps=services.my_applications(s, user), programs=programs,
                       open_rounds=[r for r in rounds if r["state"] == "open"], new_token=new_token)
 
@@ -152,6 +154,39 @@ def new_application(request: Request, program_id: int = Form(...), round_id: int
             flash(request, str(e), "error")
             return _go("/me#apply")
     return _go(link.replace(config.PUBLIC_BASE_URL, ""))
+
+
+@router.post("/me/applications/{app_id}/cancel")
+def cancel_application(request: Request, app_id: int, csrf: str = Form("")):
+    check_csrf(request, csrf)
+    with session_scope() as s:
+        user = require_user(request, s)
+        try:
+            services.cancel_draft(s, user, app_id)
+            flash(request, "ยกเลิกฉบับร่างแล้ว")
+        except services.RuleError as e:
+            flash(request, str(e), "error")
+    return _go("/me#applications")
+
+
+@router.post("/me/delete")
+def delete_account(request: Request, password: str = Form(""), csrf: str = Form("")):
+    check_csrf(request, csrf)
+    if not limiter.hit(f"delete:{client_ip(request)}", 5, 900):
+        flash(request, "ลองหลายครั้งเกินไป กรุณารอ 15 นาที", "error")
+        return _go("/me#delete")
+    with session_scope() as s:
+        user = require_user(request, s)
+        if user.role == "admin":
+            flash(request, "บัญชีผู้ดูแลลบเองไม่ได้ ให้ผู้ดูแลคนอื่นเปลี่ยนสิทธิ์ก่อน", "error")
+            return _go("/me#delete")
+        if not verify_or_dummy(password, user.password_hash):
+            flash(request, "รหัสผ่านไม่ถูกต้อง", "error")
+            return _go("/me#delete")
+        services.delete_account(s, user)
+    request.session.clear()
+    flash(request, "ลบบัญชีและข้อมูลส่วนบุคคลแล้ว")
+    return _go("/")
 
 
 @router.get("/applications/confirm/{token}")
