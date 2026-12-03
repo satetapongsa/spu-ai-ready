@@ -1,4 +1,5 @@
 import { useState } from "react";
+import McpUsage from "../components/McpUsage";
 import { ErrorBox, Loading } from "../components/Status";
 import { useApi } from "../useApi";
 
@@ -43,6 +44,7 @@ export default function Connect() {
             <li>ลองถาม: "มีทุนอะไรบ้าง", "ชอบเขียนโปรแกรมกับคณิต ควรเรียนอะไร"</li>
           </ol>
           <p className="muted">ข้อมูลแบบข้อความสำหรับ AI: <a href="/llms.txt">llms.txt</a></p>
+          <McpUsage />
         </>
       )}
     </>
