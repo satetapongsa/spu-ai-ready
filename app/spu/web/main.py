@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .. import config
-from . import account, admin, oauth_routes, public, staff
+from . import account, admin, api_v1, oauth_routes, public, staff
 from .common import BASE, CSP, templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -39,7 +39,7 @@ async def security_headers(request: Request, call_next):
     resp.headers["X-Frame-Options"] = "DENY"
     if config.COOKIE_SECURE:
         resp.headers["Strict-Transport-Security"] = "max-age=31536000"
-    if request.url.path.startswith(("/me", "/admin", "/staff", "/applications", "/oauth")):
+    if request.url.path.startswith(("/me", "/admin", "/staff", "/applications", "/oauth", "/api/v1")):
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex"
     return resp
@@ -51,6 +51,7 @@ app.include_router(account.router)
 app.include_router(admin.router)
 app.include_router(staff.router)
 app.include_router(oauth_routes.router)
+app.include_router(api_v1.router)
 
 
 @app.exception_handler(HTTPException)
@@ -67,5 +68,7 @@ async def http_error(request: Request, exc: HTTPException):
 @app.exception_handler(Exception)
 async def unhandled(request: Request, exc: Exception):
     log.exception("unhandled error on %s", request.url.path)
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"error": {"code": 500, "message": "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง"}}, status_code=500)
     return templates.TemplateResponse(request, "error.html", {"code": 500, "message": "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง",
                                                               "user": None, "csrf": "", "messages": []}, status_code=500)

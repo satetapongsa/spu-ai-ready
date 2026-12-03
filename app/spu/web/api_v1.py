@@ -1,0 +1,316 @@
+"""JSON API for the React web app (web/ folder, served from Cloudflare Pages).
+
+The app calls /api/v1/* on its own domain; a Cloudflare Pages Function forwards those calls here, so the session
+cookie is first-party and no CORS is needed. Same rules as the server-rendered pages:
+- session cookie (httpOnly, SameSite=Lax, Secure in production), new session on sign-in
+- every POST needs the X-CSRF-Token header from GET /api/v1/session, and a JSON body
+- applicant data only for the signed-in owner; rate limits on sign-in, sign-up and deletion
+"""
+from __future__ import annotations
+
+import hmac
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from .. import config, services
+from ..db import session_scope
+from ..knowledge import KINDS, search
+from ..models import AdmissionRound, KbDocument, Program, User
+from ..recommend import recommend
+from ..security import hash_password, limiter, password_problem, verify_or_dummy
+from .account import EMAIL
+from .common import client_ip, csrf_token, current_user, rate_limit
+
+router = APIRouter(prefix="/api/v1", tags=["web app"])
+
+
+# --- helpers ---------------------------------------------------------------------
+def _csrf(request: Request) -> None:
+    sent = request.headers.get("x-csrf-token", "")
+    tok = request.session.get("csrf")
+    if not tok or not sent or not hmac.compare_digest(tok, sent):
+        raise HTTPException(403, "CSRF token ไม่ถูกต้อง กรุณาโหลดหน้าใหม่")
+
+
+def _user(request: Request, s: Session) -> User:
+    u = current_user(request, s)
+    if not u:
+        raise HTTPException(401, "กรุณาเข้าสู่ระบบ")
+    return u
+
+
+def _user_dict(u: User | None) -> dict | None:
+    if not u:
+        return None
+    return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role}
+
+
+def _rounds(s: Session) -> list[dict]:
+    return [services.round_dict(r) for r in s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at))]
+
+
+def _faculties(s: Session) -> list[dict]:
+    return [{"slug": f.slug, "name_th": f.name_th, "name_en": f.name_en, "summary": f.summary,
+             "programs": [services.program_dict(p) | {"faculty": f.name_th} for p in f.programs]}
+            for f in services.faculties_with_programs(s)]
+
+
+def _app_dict(a) -> dict:
+    return {"id": a.id, "program": a.program.name_th, "program_slug": a.program.slug, "round": a.round.name,
+            "status": a.status, "status_th": services.STATUS_TH.get(a.status, a.status),
+            "note": a.status_note, "reference": a.external_ref,
+            "created_at": a.created_at.isoformat().replace("+00:00", "Z")}
+
+
+def _new_session(request: Request, uid: int) -> None:
+    request.session.clear()  # no session fixation
+    request.session["uid"] = uid
+
+
+# --- session and accounts -------------------------------------------------------------
+@router.get("/session")
+def session_info(request: Request):
+    with session_scope() as s:
+        u = current_user(request, s)
+        return {"user": _user_dict(u), "csrf": csrf_token(request),
+                "consent": services.has_consent(s, u.id) if u else False,
+                "console_url": config.PUBLIC_BASE_URL if u and u.role in ("staff", "admin") else None}
+
+
+class RegisterIn(BaseModel):
+    email: str = Field(max_length=254)
+    full_name: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+@router.post("/auth/register")
+def register(request: Request, body: RegisterIn):
+    _csrf(request)
+    if not limiter.hit(f"register:{client_ip(request)}", 5, 3600):
+        raise HTTPException(429, "สมัครถี่เกินไป กรุณาลองใหม่ภายหลัง")
+    email, full_name = body.email.strip().lower(), " ".join(body.full_name.split())
+    if not EMAIL.match(email):
+        raise HTTPException(400, "รูปแบบอีเมลไม่ถูกต้อง")
+    if len(full_name) < 2:
+        raise HTTPException(400, "กรุณากรอกชื่อ-นามสกุล")
+    problem = password_problem(body.password)
+    if problem:
+        raise HTTPException(400, problem)
+    with session_scope() as s:
+        if s.scalar(select(User.id).where(User.email == email)):
+            raise HTTPException(400, "อีเมลนี้ถูกใช้แล้ว")
+        u = User(email=email, full_name=full_name, password_hash=hash_password(body.password), role="applicant")
+        s.add(u)
+        s.flush()
+        services.audit(s, f"user:{u.id}", "user.register")
+        uid, out = u.id, _user_dict(u)
+    _new_session(request, uid)
+    return {"user": out, "csrf": csrf_token(request)}
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=200)
+
+
+@router.post("/auth/login")
+def login(request: Request, body: LoginIn):
+    _csrf(request)
+    email = body.email.strip().lower()
+    if not (limiter.hit(f"login:{client_ip(request)}", config.RATE_LOGIN_PER_15MIN, 900)
+            and limiter.hit(f"login-email:{email}", config.RATE_LOGIN_PER_15MIN, 900)):
+        raise HTTPException(429, "ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอ 15 นาที")
+    with session_scope() as s:
+        u = s.scalar(select(User).where(User.email == email))
+        if not verify_or_dummy(body.password, u.password_hash if u and not u.deleted_at else None):
+            raise HTTPException(401, "อีเมลหรือรหัสผ่านไม่ถูกต้อง")
+        services.audit(s, f"user:{u.id}", "user.login")
+        uid, out = u.id, _user_dict(u)
+    _new_session(request, uid)
+    return {"user": out, "csrf": csrf_token(request)}
+
+
+@router.post("/auth/logout")
+def logout(request: Request):
+    _csrf(request)
+    request.session.clear()
+    return {"user": None, "csrf": csrf_token(request)}
+
+
+# --- public content -------------------------------------------------------------------
+@router.get("/home")
+def home(request: Request):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        return {"faculties": _faculties(s), "rounds": _rounds(s), "university": config.UNIVERSITY_NAME}
+
+
+@router.get("/programs/{slug}")
+def program(request: Request, slug: str):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        p = s.scalar(select(Program).where(Program.slug == slug[:120])
+                     .options(selectinload(Program.skills), selectinload(Program.faculty)))
+        if not p:
+            raise HTTPException(404, "ไม่พบหลักสูตรนี้")
+        return {"program": services.program_dict(p), "rounds": _rounds(s)}
+
+
+@router.get("/admissions")
+def admissions(request: Request):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        pages = s.execute(select(KbDocument.title, KbDocument.url).where(
+            KbDocument.is_public.is_(True), KbDocument.source_type == "page").order_by(KbDocument.title)).all()
+        return {"rounds": _rounds(s), "pages": [{"title": t, "url": u} for t, u in pages]}
+
+
+@router.get("/pages/{slug}")
+def page(request: Request, slug: str):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        d = s.scalar(select(KbDocument).where(KbDocument.url == f"/pages/{slug[:120]}", KbDocument.is_public.is_(True)))
+        if not d:
+            raise HTTPException(404, "ไม่พบหน้านี้")
+        return {"title": d.title, "content": d.content, "updated_at": d.fetched_at.isoformat().replace("+00:00", "Z")}
+
+
+@router.get("/search")
+def search_api(request: Request, q: str = "", kind: Optional[str] = None):
+    rate_limit(request, "search", config.RATE_PUBLIC_PER_MIN)
+    q = q.strip()[:200]
+    with session_scope() as s:
+        hits = search(s, q, 8, kind if kind in KINDS else None) if q else []
+        return {"query": q, "results": [h.__dict__ for h in hits]}
+
+
+class RecommendIn(BaseModel):
+    interests: list[str] = Field(default_factory=list, max_length=10)
+    skills: list[str] = Field(default_factory=list, max_length=10)
+    career_goal: str = Field("", max_length=100)
+
+
+@router.post("/recommend")
+def recommend_api(request: Request, body: RecommendIn):
+    _csrf(request)
+    rate_limit(request, "recommend", config.RATE_PUBLIC_PER_MIN)
+    clean = lambda xs: [x.strip()[:60] for x in xs if x.strip()]  # noqa: E731
+    with session_scope() as s:
+        recs = recommend(services.program_profiles(s), clean(body.interests), clean(body.skills),
+                         body.career_goal.strip() or None)
+        return {"results": [r.__dict__ for r in recs]}
+
+
+@router.get("/connect")
+def connect_info():
+    return {"mcp_public": config.MCP_PUBLIC_URL, "mcp_applicant": config.MCP_APPLICANT_URL,
+            "llms_txt": f"{config.PUBLIC_BASE_URL}/llms.txt", "console": config.PUBLIC_BASE_URL}
+
+
+# --- applicant area ---------------------------------------------------------------------
+@router.get("/me")
+def me(request: Request):
+    with session_scope() as s:
+        u = _user(request, s)
+        programs = s.scalars(select(Program).where(Program.is_open.is_(True)).order_by(Program.name_th)).all()
+        return {"user": _user_dict(u), "consent": services.has_consent(s, u.id),
+                "applications": [_app_dict(a) for a in services.my_applications(s, u)],
+                "programs": [{"id": p.id, "name_th": p.name_th} for p in programs],
+                "open_rounds": [r for r in _rounds(s) if r["state"] == "open"]}
+
+
+class ConsentIn(BaseModel):
+    accept: bool
+
+
+@router.post("/me/consent")
+def consent(request: Request, body: ConsentIn):
+    _csrf(request)
+    with session_scope() as s:
+        services.set_consent(s, _user(request, s), body.accept)
+    return {"consent": body.accept}
+
+
+class ApplyIn(BaseModel):
+    program_id: int
+    round_id: int
+    school: str = Field("", max_length=200)
+    gpa: str = Field("", max_length=4)
+    phone: str = Field("", max_length=20)
+
+
+@router.post("/me/applications")
+def apply(request: Request, body: ApplyIn):
+    _csrf(request)
+    with session_scope() as s:
+        u = _user(request, s)
+        try:
+            _, link = services.start_application(s, u, body.program_id, body.round_id,
+                                                 {"school": body.school, "gpa": body.gpa, "phone": body.phone})
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+    return {"confirm_token": link.rsplit("/", 1)[1]}
+
+
+@router.get("/applications/confirm/{token}")
+def confirm_view(request: Request, token: str):
+    with session_scope() as s:
+        u = _user(request, s)
+        try:
+            a = services.find_by_confirm_token(s, u, token[:200])
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+        return {"application": _app_dict(a), "form": a.form}
+
+
+class ConfirmIn(BaseModel):
+    agree: bool
+
+
+@router.post("/applications/confirm/{token}")
+def confirm(request: Request, token: str, body: ConfirmIn):
+    _csrf(request)
+    if not body.agree:
+        raise HTTPException(400, "กรุณาติ๊กยืนยันว่าข้อมูลถูกต้องก่อนส่ง")
+    with session_scope() as s:
+        u = _user(request, s)
+        try:
+            a = services.confirm_application(s, u, token[:200])
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+        return {"application": _app_dict(a)}
+
+
+@router.post("/me/applications/{app_id}/cancel")
+def cancel(request: Request, app_id: int):
+    _csrf(request)
+    with session_scope() as s:
+        try:
+            services.cancel_draft(s, _user(request, s), app_id)
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+class DeleteIn(BaseModel):
+    password: str = Field(max_length=200)
+
+
+@router.post("/me/delete")
+def delete_account(request: Request, body: DeleteIn):
+    _csrf(request)
+    if not limiter.hit(f"delete:{client_ip(request)}", 5, 900):
+        raise HTTPException(429, "ลองหลายครั้งเกินไป กรุณารอ 15 นาที")
+    with session_scope() as s:
+        u = _user(request, s)
+        if u.role == "admin":
+            raise HTTPException(400, "บัญชีผู้ดูแลลบเองไม่ได้")
+        if not verify_or_dummy(body.password, u.password_hash):
+            raise HTTPException(400, "รหัสผ่านไม่ถูกต้อง")
+        services.delete_account(s, u)
+    request.session.clear()
+    return {"ok": True}
