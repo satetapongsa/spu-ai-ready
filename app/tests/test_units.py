@@ -88,7 +88,7 @@ def test_passwords_and_tokens():
 
 
 def test_rate_limiter_memory_fallback():
-    rl = RateLimiter(None)
+    rl = RateLimiter(None, "memory")  # the shared store would keep counts between runs
     assert all(rl.hit("k", 3, 60) for _ in range(3))
     assert not rl.hit("k", 3, 60)
 
@@ -121,3 +121,16 @@ def test_check_url_ssrf_guard():
 def test_html_to_text_strips_scripts():
     title, text = html_to_text("<title>T</title><script>bad()</script><p>หนึ่ง</p><p>สอง</p>")
     assert title == "T" and "bad" not in text and "หนึ่ง" in text and "สอง" in text
+
+
+def test_recommend_weights_interests_and_avoids_partial_word_matches():
+    progs = PROGS + [
+        ProgramProfile(5, "robotics", "วิศวกรรมหุ่นยนต์", "ENG", ["หุ่นยนต์", "คณิตศาสตร์", "ประดิษฐ์"], "ระบบอัตโนมัติ", "วิศวกร"),
+        ProgramProfile(6, "data-ai", "วิทยาการข้อมูลและปัญญาประดิษฐ์", "IT", ["ปัญญาประดิษฐ์", "คณิตศาสตร์", "ai"],
+                       "machine learning", "AI Engineer"),
+    ]
+    recs = recommend(progs, ["เกม", "AI"], ["เขียนโปรแกรม", "คณิตศาสตร์"], None, 5)
+    assert recs[0].slug == "data-ai"
+    assert {r.slug for r in recommend(progs, ["เกม", "AI"], ["เขียนโปรแกรม"], None, 2)} == {"data-ai", "game-animation"}
+    robot = next(r for r in recs if r.slug == "robotics")
+    assert not any('"AI"' in w for w in robot.reasons)
