@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}ถามแชทบอท{% endblock %}
+{% block content %}
+<h1>ถามแชทบอท</h1>
+<p class="muted">
+  ตอบจากข้อมูลหลักสูตร การรับสมัคร ทุน และค่าเล่าเรียนในระบบนี้ พร้อมลิงก์แหล่งที่มา
+  {% if not llm %}(ตอนนี้ยังไม่ได้ต่อโมเดลภาษา จะแสดงข้อมูลที่ค้นเจอแทนคำตอบที่เรียบเรียง){% endif %}
+  อย่าพิมพ์ข้อมูลส่วนตัว เช่น เลขบัตรประชาชนหรือรหัสผ่าน
+</p>
+<div id="chat-log" class="chat-log" aria-live="polite">
+  <div class="msg bot"><p>สวัสดีครับ อยากรู้เรื่องหลักสูตร ค่าเทอม ทุน หรือการสมัคร ถามได้เลย</p></div>
+</div>
+<div class="chat-suggest" id="chat-suggest">
+  <button type="button" class="chip">มีทุนอะไรบ้าง</button>
+  <button type="button" class="chip">ค่าเทอมวิทยาการข้อมูลเท่าไร</button>
+  <button type="button" class="chip">สมัครเรียนต้องทำอย่างไร</button>
+</div>
+<form id="chat-form" class="chat-form" autocomplete="off">
+  <label for="chat-input" class="sr-only">คำถาม</label>
+  <textarea id="chat-input" rows="2" maxlength="500" placeholder="พิมพ์คำถาม แล้วกด Enter" required></textarea>
+  <button class="btn" id="chat-send">ส่ง</button>
+</form>
+<script src="/static/chat.js" defer></script>
+{% endblock %}
