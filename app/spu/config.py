@@ -42,6 +42,9 @@ if len(SECRET_KEY) < 32:
     SECRET_KEY = secrets.token_urlsafe(48)
 
 PUBLIC_BASE_URL = _host_url("PUBLIC_BASE_URL", "PUBLIC_HOST", "http://localhost:8300")
+# where people open the site (the React app on Cloudflare Pages); links shown to users and AI point here.
+# PUBLIC_BASE_URL stays the backend: OAuth issuer, AEO files, staff/admin console.
+SITE_URL = (os.getenv("SITE_URL", "").strip() or PUBLIC_BASE_URL).rstrip("/")
 MCP_PUBLIC_URL = _host_url("MCP_PUBLIC_URL", "MCP_PUBLIC_HOST", "http://localhost:8301/mcp", "/mcp")
 COOKIE_SECURE = _bool("COOKIE_SECURE")
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP. Only when the ports are reachable solely through
@@ -66,7 +69,7 @@ RATE_CHAT_PER_MIN = int(os.getenv("RATE_CHAT_PER_MIN", "12"))
 # --- chatbot (OpenAI-compatible chat API: Groq, Ollama, OpenAI ...; "none" = answer from search only) ---
 CHAT_PROVIDER = os.getenv("CHAT_PROVIDER", "none").strip().lower()
 _CHAT_DEFAULTS = {
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "ollama": ("http://localhost:11434/v1", "qwen2.5:3b"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
 }
@@ -74,7 +77,7 @@ CHAT_BASE_URL = (os.getenv("CHAT_BASE_URL", "").strip() or _CHAT_DEFAULTS.get(CH
 CHAT_MODEL = os.getenv("CHAT_MODEL", "").strip() or _CHAT_DEFAULTS.get(CHAT_PROVIDER, ("", ""))[1]
 CHAT_API_KEY = os.getenv("CHAT_API_KEY", "").strip()  # not needed for Ollama
 CHAT_TIMEOUT_S = float(os.getenv("CHAT_TIMEOUT_S", "25"))
-CHAT_MAX_TOKENS = int(os.getenv("CHAT_MAX_TOKENS", "600"))
+CHAT_MAX_TOKENS = int(os.getenv("CHAT_MAX_TOKENS", "900"))
 
 CONFIRM_LINK_MINUTES = 30
 CONSENT_VERSION = "2027-01"

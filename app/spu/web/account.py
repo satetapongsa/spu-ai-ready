@@ -153,7 +153,7 @@ def new_application(request: Request, program_id: int = Form(...), round_id: int
         except services.RuleError as e:
             flash(request, str(e), "error")
             return _go("/me#apply")
-    return _go(link.replace(config.PUBLIC_BASE_URL, ""))
+    return _go("/applications/confirm/" + link.rsplit("/", 1)[1])
 
 
 @router.post("/me/applications/{app_id}/cancel")

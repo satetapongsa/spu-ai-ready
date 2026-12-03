@@ -127,7 +127,7 @@ def start_application(s: Session, user: User, program_id: int, round_id: int, fo
     app.confirm_expires_at = now + timedelta(minutes=config.CONFIRM_LINK_MINUTES)
     s.flush()
     audit(s, f"user:{user.id}", "application.draft", str(app.id), via=actor)
-    return app, f"{config.PUBLIC_BASE_URL}/applications/confirm/{raw}"
+    return app, f"{config.SITE_URL}/applications/confirm/{raw}"
 
 
 def find_by_confirm_token(s: Session, user: User, raw: str) -> Application:
@@ -223,7 +223,7 @@ def program_dict(p: Program) -> dict:
     return {"id": p.id, "slug": p.slug, "name_th": p.name_th, "name_en": p.name_en, "faculty": p.faculty.name_th,
             "degree": p.degree, "years": p.years, "tuition_per_term_thb": float(p.tuition_per_term),
             "summary": p.summary, "careers": p.careers, "skills": [k.skill for k in p.skills],
-            "is_open": p.is_open, "url": f"{config.PUBLIC_BASE_URL}/programs/{p.slug}"}
+            "is_open": p.is_open, "url": f"{config.SITE_URL}/programs/{p.slug}"}
 
 
 def round_dict(r: AdmissionRound) -> dict:

@@ -196,7 +196,7 @@ def search_spu_info(
     """ค้นหาข้อมูลมหาวิทยาลัย (หลักสูตร ค่าเล่าเรียน ทุน การสมัคร) แบบ hybrid search ตอบพร้อมลิงก์แหล่งที่มา"""
     with session_scope() as s:
         hits = search(s, query, top_k, category)
-    results = [{"title": h.title, "url": h.url if h.url.startswith("http") else config.PUBLIC_BASE_URL + h.url,
+    results = [{"title": h.title, "url": h.url if h.url.startswith("http") else config.SITE_URL + h.url,
                 "category": h.kind, "excerpt": h.text, "score": h.score} for h in hits]
     out = {"results": results, "note": NOTE}
     if not results:
@@ -219,7 +219,7 @@ def list_programs(
         data = [{"faculty": x.name_th, "faculty_slug": x.slug,
                  "programs": [{"id": p.id, "name_th": p.name_th, "name_en": p.name_en, "degree": p.degree,
                                "tuition_per_term_thb": float(p.tuition_per_term),
-                               "url": f"{config.PUBLIC_BASE_URL}/programs/{p.slug}"} for p in x.programs if p.is_open]}
+                               "url": f"{config.SITE_URL}/programs/{p.slug}"} for p in x.programs if p.is_open]}
                 for x in facs]
     return {"faculties": data, "note": NOTE}, sum(len(d["programs"]) for d in data), faculty or ""
 
@@ -245,7 +245,7 @@ def get_admission_rounds(ctx: Context = None):  # type: ignore[assignment]
     """รอบรับสมัคร วันเปิด-ปิด (UTC) สถานะ และคุณสมบัติผู้สมัคร"""
     with session_scope() as s:
         rounds = [services.round_dict(r) for r in s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at))]
-    return {"rounds": rounds, "apply_url": f"{config.PUBLIC_BASE_URL}/admissions", "note": NOTE}, len(rounds), ""
+    return {"rounds": rounds, "apply_url": f"{config.SITE_URL}/admissions", "note": NOTE}, len(rounds), ""
 
 
 @mcp.tool()
@@ -263,7 +263,7 @@ def recommend_programs(
     with session_scope() as s:
         recs = recommend(services.program_profiles(s), interests, skills, career_goal, limit)
     data = [{"program_id": r.program_id, "name_th": r.name_th, "faculty": r.faculty, "score": r.score,
-             "reasons": r.reasons, "url": f"{config.PUBLIC_BASE_URL}/programs/{r.slug}"} for r in recs]
+             "reasons": r.reasons, "url": f"{config.SITE_URL}/programs/{r.slug}"} for r in recs]
     return {"recommendations": data, "note": NOTE}, len(data), ""  # personal answers are not logged
 
 
@@ -298,7 +298,7 @@ def get_application_status(ctx: Context = None):  # type: ignore[assignment]
                  "reference": a.external_ref,
                  "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None}
                 for a in services.my_applications(s, user)]
-    return {"applications": apps, "manage_url": f"{config.PUBLIC_BASE_URL}/me"}, len(apps), ""
+    return {"applications": apps, "manage_url": f"{config.SITE_URL}/me"}, len(apps), ""
 
 
 @mcp.custom_route("/healthz", methods=["GET"])
