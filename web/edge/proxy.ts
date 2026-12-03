@@ -10,9 +10,13 @@ export const isProxied = (path: string) => PROXIED.some((p) => (p.endsWith("/") 
 const DROP = ["connection", "keep-alive", "transfer-encoding", "upgrade", "host", "cf-connecting-ip",
   "x-forwarded-for", "x-forwarded-proto", "x-real-ip"];
 
+/** https backends only; plain http just for a backend on this machine (wrangler dev). */
+export const validBackend = (url: string) =>
+  /^https:\/\/[a-z0-9.-]+$/i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url);
+
 export async function proxy(request: Request, backendUrl: string | undefined): Promise<Response> {
   const backend = (backendUrl || "").replace(/\/+$/, "");
-  if (!/^https:\/\/[a-z0-9.-]+$/i.test(backend)) {
+  if (!validBackend(backend)) {
     return Response.json({ error: { code: 500, message: "BACKEND_URL is not configured" } }, { status: 500 });
   }
   const url = new URL(request.url);

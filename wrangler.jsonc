@@ -1,5 +1,5 @@
 // Cloudflare Workers deploy for the React web app (web/). Build: `npm run build`, deploy: `npx wrangler deploy`.
-// Static files come from web/dist; API calls and AEO files run the worker, which forwards them to Render.
+// Static files come from web/dist; API calls and AEO files are forwarded to Render; pages get SEO tags (web/edge/seo.ts).
 {
   "name": "spu-ai-ready",
   "main": "web/edge/worker.ts",
@@ -8,7 +8,8 @@
     "directory": "./web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml"]
+    // every request runs the worker except static files, so pages can get SEO tags at the edge
+    "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/favicon.svg", "!/theme-init.js"]
   },
   "vars": {
     // public address of the backend (spu-web on Render); not a secret

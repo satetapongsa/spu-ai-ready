@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/*", "/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml"],
-  "exclude": []
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/fonts/*", "/favicon.svg", "/theme-init.js"]
 }
