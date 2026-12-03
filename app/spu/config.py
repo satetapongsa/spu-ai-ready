@@ -31,7 +31,8 @@ def _host_url(url_var: str, host_var: str, default: str, path: str = "") -> str:
 
 
 DATABASE_URL = _db_url(os.getenv("DATABASE_URL", "postgresql+psycopg://spu:spu@localhost:5433/spu"))
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6380/0")
+REDIS_URL = os.getenv("REDIS_URL", "").strip()  # empty: rate limits are kept in PostgreSQL
+RATE_LIMIT_STORE = os.getenv("RATE_LIMIT_STORE", "").strip().lower()  # redis | postgres | memory (default: auto)
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 if len(SECRET_KEY) < 32:

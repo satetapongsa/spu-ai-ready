@@ -72,7 +72,7 @@ async def main():
     for path in ["/", "/programs", "/programs/computer-engineering", "/admissions", "/recommend", "/connect",
                  "/pages/scholarships"]:
         ok(c.get(path).status_code == 200, f"GET {path}")
-    ok(c.get("/readyz").json()["status"] == "ok", "readyz: database migrated, redis up")
+    ok(c.get("/readyz").json()["status"] == "ok", "readyz: database migrated, rate limit store up")
     ok("Disallow: /admin/" in c.get("/robots.txt").text, "robots.txt")
     ok("/programs/computer-engineering" in c.get("/sitemap.xml").text, "sitemap.xml")
     llms = c.get("/llms.txt").text

@@ -158,7 +158,7 @@ def healthz():
 
 @router.get("/readyz", include_in_schema=False)
 def readyz():
-    """Ready to take traffic: database reachable and migrated, Redis reachable (if configured)."""
+    """Ready to take traffic: database reachable and migrated, rate limit store reachable."""
     checks = {}
     try:
         with session_scope() as s:
@@ -166,6 +166,6 @@ def readyz():
         checks["database"] = "ok"
     except Exception:
         checks["database"] = "fail"
-    checks["redis"] = "ok" if limiter.healthy() else "fail"
-    ok = all(v == "ok" for v in checks.values())
+    checks["rate_limit"] = f"ok ({limiter.store})" if limiter.healthy() else "fail"
+    ok = all(v.startswith("ok") for v in checks.values())
     return JSONResponse({"status": "ok" if ok else "fail", **checks}, status_code=200 if ok else 503)

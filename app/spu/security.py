@@ -60,32 +60,53 @@ def subject_hash(value: str) -> str:
 
 # --- rate limiting ------------------------------------------------------------
 class RateLimiter:
-    """Fixed-window counter in Redis; falls back to process memory if Redis is unreachable."""
+    """Fixed-window counter shared by every process.
 
-    def __init__(self, redis_url: str | None = None):
+    Store: Redis when REDIS_URL is set, otherwise a small UNLOGGED table in PostgreSQL (so hosts without a
+    Redis add-on still share limits between services). Falls back to process memory if the store fails.
+    """
+
+    def __init__(self, redis_url: str | None = None, store: str | None = None):
         self._redis = None
         self._mem: dict[str, tuple[int, float]] = {}
         self._lock = threading.Lock()
-        if redis_url:
+        self.store = store or ("redis" if redis_url else "postgres")
+        if self.store == "redis" and redis_url:
             try:
                 import redis
 
                 self._redis = redis.Redis.from_url(redis_url, socket_timeout=0.5, socket_connect_timeout=0.5)
             except Exception:  # pragma: no cover
-                self._redis = None
+                self.store = "memory"
+
+    def _hit_postgres(self, bucket: str, window_s: int) -> int:
+        from sqlalchemy import text
+
+        from .db import engine
+
+        with engine.begin() as c:
+            count = c.execute(text(
+                "INSERT INTO rate_limits (bucket, count, expires_at) "
+                "VALUES (:b, 1, now() + make_interval(secs => :w)) "
+                "ON CONFLICT (bucket) DO UPDATE SET count = rate_limits.count + 1 RETURNING count"),
+                {"b": bucket, "w": window_s + 1}).scalar_one()
+            if secrets.randbelow(100) == 0:  # cheap housekeeping, about 1 in 100 requests
+                c.execute(text("DELETE FROM rate_limits WHERE expires_at < now()"))
+        return int(count)
 
     def hit(self, key: str, limit: int, window_s: int) -> bool:
         """Count one request; return True if it is allowed."""
         bucket = f"rl:{key}:{int(time.time() // window_s)}"
-        if self._redis is not None:
-            try:
+        try:
+            if self._redis is not None:
                 pipe = self._redis.pipeline()
                 pipe.incr(bucket)
                 pipe.expire(bucket, window_s + 1)
-                count = pipe.execute()[0]
-                return int(count) <= limit
-            except Exception:
-                log.warning("redis unavailable, using in-memory rate limit")
+                return int(pipe.execute()[0]) <= limit
+            if self.store == "postgres":
+                return self._hit_postgres(bucket, window_s) <= limit
+        except Exception:
+            log.warning("rate limit store %s unavailable, using in-memory counter", self.store)
         with self._lock:
             now = time.time()
             self._mem = {k: v for k, v in self._mem.items() if v[1] > now}
@@ -93,15 +114,21 @@ class RateLimiter:
             self._mem[bucket] = (count + 1, exp)
             return count + 1 <= limit
 
-
     def healthy(self) -> bool:
-        """True when the shared store works (or none is configured, e.g. in tests)."""
-        if self._redis is None:
-            return True
+        """True when the shared store answers (memory store is always healthy)."""
         try:
-            return bool(self._redis.ping())
+            if self._redis is not None:
+                return bool(self._redis.ping())
+            if self.store == "postgres":
+                from sqlalchemy import text
+
+                from .db import engine
+
+                with engine.connect() as c:
+                    c.execute(text("SELECT 1 FROM rate_limits LIMIT 1"))
+            return True
         except Exception:
             return False
 
 
-limiter = RateLimiter(config.REDIS_URL)
+limiter = RateLimiter(config.REDIS_URL, config.RATE_LIMIT_STORE or None)
