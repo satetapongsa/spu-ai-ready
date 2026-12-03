@@ -47,10 +47,26 @@ Program pages link to their faculty and to the other programs of the same facult
 - Pages served by the backend itself (`spu-web-xxxx.onrender.com`) send `X-Robots-Tag: noindex` when `SITE_URL` is
   a different address, so they do not compete with the real site as duplicate content.
 
+## Staying indexed when Render sleeps
+
+- GitHub Actions `keep-awake` pings the backend every 10 minutes, 08:00-20:00 Thai time (repository variable
+  `SPU_WEB_URL`).
+- The Worker keeps the last good SEO answer for each page in memory and serves it when the backend is slow, then
+  refreshes it in the background.
+- The Search Console tag comes from the Worker config (`GOOGLE_SITE_VERIFICATION` in `wrangler.jsonc`), so
+  verification works even when the backend is asleep.
+
+## IndexNow (Bing, ChatGPT search, Copilot, DuckDuckGo, Yandex)
+
+`INDEXNOW_KEY` is set in both `wrangler.jsonc` (the Worker serves it at `/<key>.txt`) and Render. Every time spu-web
+starts it sends all sitemap URLs to IndexNow (`app/spu/indexnow.py`); `python -m spu.manage indexnow` sends them by hand.
+Google does not use IndexNow.
+
 ## Setup after deploy
 
-1. Set `SITE_URL` (env group `spu-shared` on Render) to the Cloudflare address.
-2. Google Search Console: add the site as a URL-prefix property, choose "HTML tag", copy only the `content` code into
-   `GOOGLE_SITE_VERIFICATION` on spu-web, redeploy, press Verify, then submit `https://<site>/sitemap.xml`.
-3. Bing Webmaster Tools: same with `BING_SITE_VERIFICATION` (or import from Search Console).
-4. Check a page with Google's Rich Results Test and a link preview by pasting a program URL into LINE or Facebook.
+1. `SITE_URL` (env group `spu-shared` on Render) = the Cloudflare address.
+2. Google Search Console: add a **URL prefix** property with the site address, choose **HTML tag**, copy only the
+   `content` value into `GOOGLE_SITE_VERIFICATION` in `wrangler.jsonc`, push, wait for the Cloudflare build, press
+   **Verify**. Then Sitemaps: submit `sitemap.xml`, and URL Inspection: request indexing for the home page.
+3. Bing Webmaster Tools: "Import from Google Search Console" (no code needed).
+4. Check: search `site:<address>` after a few days; test pages with Google's Rich Results Test.
