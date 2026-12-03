@@ -152,3 +152,10 @@ def test_seo_verification_codes_are_validated(monkeypatch):
     monkeypatch.setattr(config, "BING_SITE_VERIFICATION", '"><script>')
     assert seo.verification() == {"google-site-verification": "abcDEF123_-xyz"}
     assert seo.page_seo(None, "/me")["verification"] == {}
+
+
+def test_old_server_pages_redirect_only_public_pages():
+    from spu.web.main import _public_page
+    assert all(_public_page(p) for p in ["/", "/programs", "/programs/x", "/pages/fees", "/chat", "/connect"])
+    assert not any(_public_page(p) for p in ["/login", "/me", "/admin", "/staff/applications", "/oauth/authorize",
+                                             "/api/v1/home", "/llms.txt", "/robots.txt"])

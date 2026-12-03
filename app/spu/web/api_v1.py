@@ -225,7 +225,7 @@ def recommend_api(request: Request, body: RecommendIn):
 @router.get("/connect")
 def connect_info():
     return {"mcp_public": config.MCP_PUBLIC_URL, "mcp_applicant": config.MCP_APPLICANT_URL,
-            "llms_txt": f"{config.SITE_URL}/llms.txt", "console": config.PUBLIC_BASE_URL}
+            "llms_txt": f"{config.SITE_URL}/llms.txt"}
 
 
 @router.get("/seo")

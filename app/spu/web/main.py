@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
@@ -31,10 +31,19 @@ app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cook
 
 
 SEPARATE_SITE = config.SITE_URL != config.PUBLIC_BASE_URL
+# public pages that the React app on SITE_URL serves; the old server versions here only send people there
+PUBLIC_PAGES = ("/", "/programs", "/admissions", "/search", "/recommend", "/connect", "/chat")
+
+
+def _public_page(path: str) -> bool:
+    return path in PUBLIC_PAGES or path.startswith(("/programs/", "/pages/"))
 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    if SEPARATE_SITE and request.method == "GET" and _public_page(request.url.path):
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(config.SITE_URL + request.url.path + query, status_code=301)
     resp = await call_next(request)
     resp.headers.setdefault("Content-Security-Policy", CSP)
     resp.headers["X-Content-Type-Options"] = "nosniff"
