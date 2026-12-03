@@ -99,9 +99,11 @@ def page_seo(s: Session, path: str) -> dict:
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
         desc = (f"ค้นหาหลักสูตร {len(programs)} สาขา ค่าเล่าเรียน ทุน และรอบรับสมัครของ{uni} "
                 "ถามแชทบอท หรือให้ระบบแนะนำสาขาที่เหมาะกับคุณ")
-        body = (f"<h1>เรียนต่อ{escape(uni)}: หลักสูตร ค่าเล่าเรียน และการสมัคร</h1><p>{escape(desc)}</p>"
+        body = (f"<h1>เรียนต่อ{escape(uni)} ถามได้ทุกเรื่อง</h1>"
+                f"<p>{SITE_NAME} ({SITE_NAME} Platform, {escape(config.UNIVERSITY_NAME_EN)}) {escape(desc)}</p>"
                 f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs)}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}")
         site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": base, "inLanguage": "th",
+                "alternateName": [f"{SITE_NAME} Platform", f"SPU AI Ready {uni}"],
                 "potentialAction": {"@type": "SearchAction", "target": f"{base}/search?q={{search_term_string}}",
                                     "query-input": "required name=search_term_string"}}
         return _result(path, f"{SITE_NAME}: เรียนต่อ{uni}", desc, body, [aeo.org_jsonld(base), site])

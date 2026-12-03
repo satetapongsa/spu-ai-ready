@@ -23,7 +23,7 @@ export default function Home() {
     <>
       <section className="hero">
         <h1>เรียนต่อมหาวิทยาลัยศรีปทุม ถามได้ทุกเรื่อง</h1>
-        <p className="lead">ค้นหาหลักสูตร ค่าเล่าเรียน ทุน และรอบรับสมัคร ถามแชทบอท หรือให้ระบบช่วยแนะนำสาขาที่เหมาะกับคุณ</p>
+        <p className="lead">SPU AI Ready ช่วยค้นหาหลักสูตร ค่าเล่าเรียน ทุน และรอบรับสมัคร ถามแชทบอท หรือให้ระบบแนะนำสาขาที่เหมาะกับคุณ</p>
         <form className="search-bar" onSubmit={submit} role="search">
           <label htmlFor="hq" className="sr-only">ค้นหา</label>
           <input id="hq" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200}
