@@ -1,5 +1,5 @@
 {
   "version": 1,
   "include": ["/*"],
-  "exclude": ["/assets/*", "/fonts/*", "/favicon.svg", "/theme-init.js"]
+  "exclude": ["/assets/*", "/fonts/*", "/favicon.svg", "/favicon.ico", "/favicon-48.png", "/theme-init.js"]
 }

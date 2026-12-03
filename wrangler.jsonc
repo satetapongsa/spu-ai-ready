@@ -9,7 +9,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // every request runs the worker except static files, so pages can get SEO tags at the edge
-    "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/favicon.svg", "!/theme-init.js"]
+    "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/favicon.svg", "!/favicon.ico", "!/favicon-48.png", "!/theme-init.js"]
   },
   "vars": {
     // public address of the backend (spu-web on Render); not a secret
