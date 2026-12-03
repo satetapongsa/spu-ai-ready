@@ -9,7 +9,7 @@
 |---|---|
 | `CHAT_PROVIDER` | `none` (ค่าเริ่มต้น) / `groq` / `ollama` / `openai` |
 | `CHAT_API_KEY` | key ของผู้ให้บริการ (Ollama ไม่ต้องใช้) |
-| `CHAT_MODEL` | ว่าง = ค่าเริ่มต้น: groq `llama-3.3-70b-versatile`, ollama `qwen2.5:3b`, openai `gpt-4o-mini` |
+| `CHAT_MODEL` | ว่าง = ค่าเริ่มต้น: groq `openai/gpt-oss-120b`, ollama `qwen2.5:3b`, openai `gpt-4o-mini` |
 | `CHAT_BASE_URL` | ว่าง = ค่าเริ่มต้นของผู้ให้บริการ; ใส่เองได้ถ้าใช้เจ้าอื่น |
 | `RATE_CHAT_PER_MIN` | จำนวนคำถามต่อนาทีต่อ IP (ค่าเริ่มต้น 12) |
 

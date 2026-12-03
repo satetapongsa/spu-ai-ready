@@ -81,9 +81,11 @@ def call_llm(messages: list[dict]) -> str:
     headers = {"Content-Type": "application/json"}
     if config.CHAT_API_KEY:
         headers["Authorization"] = f"Bearer {config.CHAT_API_KEY}"
+    payload = {"model": config.CHAT_MODEL, "messages": messages, "temperature": 0.2, "max_tokens": config.CHAT_MAX_TOKENS}
+    if "gpt-oss" in config.CHAT_MODEL:  # reasoning models: keep thinking short so the answer fits in max_tokens
+        payload["reasoning_effort"] = "low"
     r = httpx.post(f"{config.CHAT_BASE_URL}/chat/completions", headers=headers, timeout=config.CHAT_TIMEOUT_S,
-                   json={"model": config.CHAT_MODEL, "messages": messages, "temperature": 0.2,
-                         "max_tokens": config.CHAT_MAX_TOKENS})
+                   json=payload)
     r.raise_for_status()
     text = (r.json()["choices"][0]["message"].get("content") or "").strip()
     if not text:
