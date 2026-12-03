@@ -22,6 +22,7 @@ from ..knowledge import KINDS, search
 from ..models import AdmissionRound, KbDocument, Program, User
 from ..recommend import recommend
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
+from ..seo import page_seo
 from ..stats import mcp_usage
 from .account import EMAIL
 from .common import client_ip, csrf_token, current_user, rate_limit
@@ -210,6 +211,14 @@ def recommend_api(request: Request, body: RecommendIn):
 def connect_info():
     return {"mcp_public": config.MCP_PUBLIC_URL, "mcp_applicant": config.MCP_APPLICANT_URL,
             "llms_txt": f"{config.SITE_URL}/llms.txt", "console": config.PUBLIC_BASE_URL}
+
+
+@router.get("/seo")
+def seo(request: Request, path: str = "/"):
+    """Title, description, JSON-LD and plain HTML for one page; the edge worker puts it into index.html."""
+    rate_limit(request, "seo", config.RATE_PUBLIC_PER_MIN * 2)
+    with session_scope() as s:
+        return page_seo(s, path)
 
 
 @router.get("/stats/mcp")

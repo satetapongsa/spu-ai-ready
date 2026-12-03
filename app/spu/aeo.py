@@ -125,7 +125,7 @@ def rebuild_all(s: Session) -> dict[str, int]:
     programs = [p for f in faculties for p in f.programs if p.is_open]
     latest = max([p.updated_at for p in programs] + [utcnow()])
     entries = [("/", latest), ("/programs", latest), ("/admissions", max([r.updated_at for r in rounds] + [latest])),
-               ("/recommend", latest), ("/connect", latest)]
+               ("/recommend", latest), ("/chat", latest), ("/connect", latest)]
     entries += [(f"/programs/{p.slug}", p.updated_at) for p in programs]
     entries += [(d.url, d.updated_at) for d in pages]
     files = {

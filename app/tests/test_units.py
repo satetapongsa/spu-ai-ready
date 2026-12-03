@@ -134,3 +134,13 @@ def test_recommend_weights_interests_and_avoids_partial_word_matches():
     assert {r.slug for r in recommend(progs, ["เกม", "AI"], ["เขียนโปรแกรม"], None, 2)} == {"data-ai", "game-animation"}
     robot = next(r for r in recs if r.slug == "robotics")
     assert not any('"AI"' in w for w in robot.reasons)
+
+
+def test_seo_result_escapes_and_marks_private_pages_noindex():
+    from spu import seo
+    r = seo._result("/x", 'a"<b>', "d " * 200, "<p>x</p>", [{"name": "</script><script>"}])
+    assert r["title"].endswith("| SPU AI Ready") and len(r["description"]) <= seo.DESC_CHARS
+    assert "</script>" not in r["jsonld"][0] and r["canonical"].endswith("/x")
+    assert seo.page_seo(None, "/me")["robots"].startswith("noindex")
+    assert seo.page_seo(None, "/applications/confirm/abc")["robots"].startswith("noindex")
+    assert seo.not_found("/nope")["status"] == 404

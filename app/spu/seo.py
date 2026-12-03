@@ -1,0 +1,162 @@
+"""SEO for the React web app: per-page title, description, canonical URL, JSON-LD and a plain HTML version of the
+content. The Cloudflare Worker puts this into index.html before sending it, so search engines and link previews
+see real content without running JavaScript; the React app also reads it to update the tab title on navigation.
+
+Everything here is built from public data only, and every text value is HTML-escaped when turned into markup.
+"""
+from __future__ import annotations
+
+import re
+from html import escape
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from . import aeo, config
+from .models import AdmissionRound, Faculty, KbDocument, Program
+from .services import round_dict
+
+SITE_NAME = "SPU AI Ready"
+DESC_CHARS = 160
+NOINDEX = ("/me", "/login", "/register", "/applications/", "/admin/")
+THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+
+STATIC = {
+    "/recommend": ("แนะนำสาขาที่เหมาะกับคุณ",
+                   "บอกสิ่งที่ชอบและสิ่งที่ถนัด ระบบแนะนำสาขาของมหาวิทยาลัยศรีปทุมที่เข้ากันพร้อมเหตุผล"),
+    "/chat": ("ถามแชทบอทเรื่องเรียนต่อ",
+              "ถามเรื่องหลักสูตร ค่าเล่าเรียน ทุน และการสมัครเรียน ตอบจากข้อมูลของมหาวิทยาลัยพร้อมลิงก์แหล่งที่มา"),
+    "/connect": ("เชื่อมต่อผู้ช่วย AI ผ่าน MCP",
+                 "เพิ่มข้อมูลมหาวิทยาลัยศรีปทุมเป็น connector ใน Claude หรือ ChatGPT เพื่อค้นหาหลักสูตรและเริ่มใบสมัครจากหน้าแชท"),
+    "/search": ("ค้นหาข้อมูลมหาวิทยาลัย", "ค้นหาหลักสูตร ค่าเล่าเรียน ทุนการศึกษา และขั้นตอนการสมัครเรียน"),
+}
+
+
+def _clip(text: str, n: int = DESC_CHARS) -> str:
+    text = re.sub(r"\s+", " ", text or "").strip()
+    return text if len(text) <= n else text[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
+def _date(dt) -> str:
+    return f"{dt.day} {THAI_MONTHS[dt.month - 1]} {dt.year + 543}"
+
+
+def _breadcrumb(base: str, items: list[tuple[str, str]]) -> dict:
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": name, "item": base + path}
+                                for i, (name, path) in enumerate(items, 1)]}
+
+
+def _result(path: str, title: str, description: str, body: str, jsonld: list[dict] | None = None,
+            status: int = 200, index: bool = True, og_type: str = "website") -> dict:
+    full = title if title.startswith(SITE_NAME) else f"{title} | {SITE_NAME}"
+    return {"path": path, "status": status, "title": full, "description": _clip(description),
+            "canonical": config.SITE_URL + path, "robots": "index, follow" if index else "noindex, nofollow",
+            "og_type": og_type, "site_name": SITE_NAME, "locale": "th_TH",
+            "jsonld": [aeo.jsonld_script(j) for j in (jsonld or [])], "body_html": body}
+
+
+def _program_links(programs: list[Program]) -> str:
+    return "<ul>" + "".join(f'<li><a href="/programs/{escape(p.slug)}">{escape(p.name_th)}</a> '
+                            f"({escape(p.name_en)}): {escape(_clip(p.summary, 120))}</li>" for p in programs) + "</ul>"
+
+
+def _rounds_html(rounds: list[AdmissionRound]) -> str:
+    return "<ul>" + "".join(f"<li><b>{escape(r.name)}</b> {_date(r.open_at)} ถึง {_date(r.close_at)}: "
+                            f"{escape(r.requirements)}</li>" for r in rounds) + "</ul>"
+
+
+def _faculties(s: Session) -> list[Faculty]:
+    return list(s.scalars(select(Faculty).options(selectinload(Faculty.programs)).order_by(Faculty.id)))
+
+
+def not_found(path: str) -> dict:
+    return _result(path, "ไม่พบหน้านี้", "ไม่พบหน้าที่ต้องการ", "<h1>ไม่พบหน้านี้</h1><p><a href=\"/\">กลับหน้าแรก</a></p>",
+                   status=404, index=False)
+
+
+def page_seo(s: Session, path: str) -> dict:
+    """SEO data for one path of the web app. Unknown paths get status 404 and noindex."""
+    path = "/" + path.strip().lstrip("/").split("?")[0].split("#")[0][:200]
+    path = path.rstrip("/") or "/"
+    base, uni = config.SITE_URL, config.UNIVERSITY_NAME
+    home_crumb = ("หน้าแรก", "/")
+
+    if any(path == p.rstrip("/") or path.startswith(p) for p in NOINDEX):
+        return _result(path, "บัญชีผู้สมัคร", "พื้นที่ส่วนตัวของผู้สมัคร", "", index=False)
+
+    if path == "/":
+        faculties = _faculties(s)
+        programs = [p for f in faculties for p in f.programs if p.is_open]
+        rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
+        desc = (f"ค้นหาหลักสูตร {len(programs)} สาขา ค่าเล่าเรียน ทุน และรอบรับสมัครของ{uni} "
+                "ถามแชทบอท หรือเชื่อมต่อผู้ช่วย AI ผ่าน MCP")
+        body = (f"<h1>เรียนต่อ{escape(uni)}: หลักสูตร ค่าเล่าเรียน และการสมัคร</h1><p>{escape(desc)}</p>"
+                f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs)}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}")
+        site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": base, "inLanguage": "th",
+                "potentialAction": {"@type": "SearchAction", "target": f"{base}/search?q={{search_term_string}}",
+                                    "query-input": "required name=search_term_string"}}
+        return _result(path, f"{SITE_NAME}: เรียนต่อ{uni}", desc, body, [aeo.org_jsonld(base), site])
+
+    if path == "/programs":
+        faculties = _faculties(s)
+        body = "<h1>หลักสูตรทั้งหมด</h1>" + "".join(
+            f"<h2>{escape(f.name_th)}</h2><p>{escape(f.summary)}</p>{_program_links([p for p in f.programs if p.is_open])}"
+            for f in faculties)
+        programs = [p for f in faculties for p in f.programs if p.is_open]
+        items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+            {"@type": "ListItem", "position": i, "url": f"{base}/programs/{p.slug}", "name": p.name_th}
+            for i, p in enumerate(programs, 1)]}
+        return _result(path, "หลักสูตรทั้งหมด", f"หลักสูตรปริญญาตรีของ{uni} แยกตามคณะ พร้อมค่าเล่าเรียนและอาชีพหลังจบ", body,
+                       [items, _breadcrumb(base, [home_crumb, ("หลักสูตร", path)])])
+
+    m = re.fullmatch(r"/programs/([a-z0-9-]{1,120})", path)
+    if m:
+        p = s.scalar(select(Program).where(Program.slug == m.group(1))
+                     .options(selectinload(Program.skills), selectinload(Program.faculty)))
+        if not p:
+            return not_found(path)
+        rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
+        desc = (f"{p.name_th} ({p.name_en}) {p.faculty.name_th} {p.degree} {p.years} ปี "
+                f"ค่าเล่าเรียนประมาณ {p.tuition_per_term:,.0f} บาทต่อภาค {p.summary}")
+        body = (f"<h1>{escape(p.name_th)}</h1><p>{escape(p.name_en)} · {escape(p.faculty.name_th)}</p>"
+                f"<p>{escape(p.summary)}</p><ul><li>ปริญญา: {escape(p.degree)}</li><li>ระยะเวลา: {p.years} ปี</li>"
+                f"<li>ค่าเล่าเรียนประมาณ {p.tuition_per_term:,.0f} บาทต่อภาคการศึกษา</li>"
+                f"<li>ทักษะที่ได้: {escape(', '.join(k.skill for k in p.skills))}</li>"
+                f"<li>อาชีพหลังจบ: {escape(p.careers)}</li></ul>"
+                f'<p><a href="/admissions">ดูรอบรับสมัคร</a></p>')
+        return _result(path, f"{p.name_th} ({p.name_en})", desc, body,
+                       [aeo.program_jsonld(p, base, aeo.current_round(rounds)),
+                        _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"), (p.name_th, path)])],
+                       index=p.is_open, og_type="article")
+
+    if path == "/admissions":
+        rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
+        now_open = [round_dict(r)["name"] for r in rounds if round_dict(r)["state"] == "open"]
+        desc = (f"รอบรับสมัครนักศึกษาใหม่ของ{uni} "
+                + (f"ตอนนี้เปิด{' '.join(now_open)} " if now_open else "") + "พร้อมคุณสมบัติและวันเปิดปิดรับสมัคร")
+        events = [{"@context": "https://schema.org", "@type": "Event", "name": f"{r.name} {uni}",
+                   "startDate": r.open_at.isoformat(), "endDate": r.close_at.isoformat(), "description": r.requirements,
+                   "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+                   "location": {"@type": "VirtualLocation", "url": f"{base}/admissions"},
+                   "organizer": {"@type": "CollegeOrUniversity", "name": uni, "url": base}} for r in rounds]
+        return _result(path, "รอบรับสมัคร", desc, f"<h1>รอบรับสมัคร</h1><p>{escape(desc)}</p>{_rounds_html(rounds)}",
+                       [*events, _breadcrumb(base, [home_crumb, ("รับสมัคร", path)])])
+
+    if re.fullmatch(r"/pages/[a-z0-9-]{1,120}", path):
+        d = s.scalar(select(KbDocument).where(KbDocument.url == path, KbDocument.is_public.is_(True)))
+        if not d:
+            return not_found(path)
+        paras = "".join(f"<p>{escape(line)}</p>" for line in d.content.splitlines() if line.strip())
+        article = {"@context": "https://schema.org", "@type": "WebPage", "name": d.title, "url": base + path,
+                   "inLanguage": "th", "dateModified": d.fetched_at.isoformat(),
+                   "publisher": {"@type": "CollegeOrUniversity", "name": uni, "url": base}}
+        return _result(path, d.title, d.content, f"<h1>{escape(d.title)}</h1>{paras}",
+                       [article, _breadcrumb(base, [home_crumb, (d.title, path)])], og_type="article")
+
+    if path in STATIC:
+        title, desc = STATIC[path]
+        return _result(path, title, desc, f"<h1>{escape(title)}</h1><p>{escape(desc)}</p>",
+                       [_breadcrumb(base, [home_crumb, (title, path)])])
+
+    return not_found(path)
