@@ -25,6 +25,7 @@
 | ส่วน | รายละเอียด |
 |---|---|
 | **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง |
+| **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 |
 | **MCP Server** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้ว AI เรียก tools ค้นหา แนะนำสาขา และเริ่มใบสมัครได้ (สาธารณะ 5 tools, ผู้สมัคร 7 tools ผ่าน OAuth 2.1) |
 | **แชทบอท (RAG)** | ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
 | **Hybrid search** | ค้นด้วยความหมาย (pgvector, HNSW) ร่วมกับความใกล้เคียงของคำ (pg_trgm) รองรับภาษาไทยไม่ต้องตัดคำ |
@@ -379,7 +380,7 @@ spu-ai-ready/
 ├── web/                         หน้าเว็บ React (Cloudflare)
 │   ├── src/pages/               หน้า: หน้าแรก หลักสูตร รับสมัคร ค้นหา แนะนำสาขา แชท เชื่อมต่อ AI บัญชี
 │   ├── src/api.ts               client ของ /api/v1 (CSRF, แจ้งเมื่อหลังบ้านกำลังตื่น)
-│   ├── edge/                    worker: proxy /api/* และไฟล์ AEO ไปหลังบ้าน
+│   ├── edge/                    worker: proxy /api/* และไฟล์ AEO ไปหลังบ้าน, ใส่ SEO ให้แต่ละหน้า (seo.ts)
 │   └── functions/               ตัวเดียวกันสำหรับ Cloudflare Pages
 ├── app/                         Backend (Docker image เดียว ใช้ทุก service)
 │   ├── spu/
@@ -390,6 +391,7 @@ spu-ai-ready/
 │   │   ├── chat.py              แชทบอท RAG
 │   │   ├── recommend.py         แนะนำสาขา
 │   │   ├── aeo.py               สร้างไฟล์ AEO และ JSON-LD
+│   │   ├── seo.py               title, description, JSON-LD และ HTML ของแต่ละหน้า สำหรับ SEO
 │   │   ├── services.py          กติกาใบสมัคร, consent, token, audit
 │   │   ├── worker.py            outbox > ระบบรับสมัคร, sync สถานะ, retention
 │   │   ├── integrations/        adapters: admissions, embeddings
