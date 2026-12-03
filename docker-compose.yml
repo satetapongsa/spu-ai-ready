@@ -1,7 +1,7 @@
 name: spu-ai-ready
 
 # Local:       docker compose up -d --build
-# Cloudflare:  docker compose --profile cloudflare up -d --build   (see docs/deploy-cloudflare.md)
+# Cloudflare:  docker compose --profile cloudflare up -d --build   (see docs/deploy-cloudflare-tunnel.md)
 
 x-app: &app
   build: ./app

@@ -1,0 +1,21 @@
+name: keep-awake
+
+# Render free services sleep after 15 minutes idle; ping the backend during Thai daytime so the first visitor
+# does not wait. Enable by setting the repository variable SPU_WEB_URL (Settings > Secrets and variables > Actions).
+on:
+  schedule:
+    - cron: "*/10 1-12 * * *"   # every 10 min, 08:00-19:59 ICT (UTC+7)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: ${{ vars.SPU_WEB_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping backend
+        env:
+          URL: ${{ vars.SPU_WEB_URL }}
+        run: curl -fsS --max-time 90 "${URL%/}/healthz" || echo "backend did not answer"
