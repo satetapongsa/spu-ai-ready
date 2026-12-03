@@ -44,6 +44,12 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: CHAT_PROVIDER              # none | groq | openai (set in the dashboard; see docs/chatbot.md)
+        sync: false
+      - key: CHAT_API_KEY
+        sync: false
+      - key: CHAT_MODEL                 # empty = provider default
+        sync: false
       - key: DATABASE_URL
         fromDatabase: { name: spu-db, property: connectionString }
       - key: PUBLIC_HOST

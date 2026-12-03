@@ -1,18 +1,22 @@
 """Public site: programs, admissions, pages, search, recommendation, AEO files and a small JSON API."""
 from __future__ import annotations
 
+import time
+from typing import Literal
+
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select, text
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import selectinload
 
-from .. import aeo, config, services
+from .. import aeo, chat, config, services
 from ..db import session_scope
 from ..knowledge import search
-from ..models import AdmissionRound, AeoFile, KbDocument, Program
+from ..models import AdmissionRound, AeoFile, KbDocument, Program, ToolCall
 from ..recommend import recommend
-from ..security import limiter
-from .common import check_csrf, current_user, rate_limit, render
+from ..security import limiter, subject_hash
+from .common import check_csrf, client_ip, current_user, rate_limit, render
 
 router = APIRouter()
 
@@ -149,6 +153,36 @@ def api_search(request: Request, q: str = ""):
     with session_scope() as s:
         hits = search(s, q[:200])
         return {"query": q[:200], "results": [h.__dict__ for h in hits]}
+
+
+@router.get("/chat")
+def chat_page(request: Request):
+    with session_scope() as s:
+        return render(request, "chat.html", current_user(request, s), llm=chat.enabled())
+
+
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=chat.MAX_QUESTION)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+
+
+@router.post("/api/chat")
+def api_chat(request: Request, body: ChatIn):
+    """JSON only (FastAPI rejects other content types, so a cross-site form cannot post here)."""
+    rate_limit(request, "chat", config.RATE_CHAT_PER_MIN)
+    start = time.perf_counter()
+    with session_scope() as s:
+        ans = chat.answer(s, body.message, [t.model_dump() for t in body.history])
+        # the question itself is not stored: people may type personal details into a chat box
+        s.add(ToolCall(tool="chat", client="web", subject=subject_hash(client_ip(request)), query="",
+                       result_count=len(ans.sources), status=ans.mode,
+                       latency_ms=int((time.perf_counter() - start) * 1000)))
+    return {"answer": ans.text, "sources": ans.sources, "mode": ans.mode}
 
 
 @router.get("/healthz", include_in_schema=False)

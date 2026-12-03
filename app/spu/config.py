@@ -26,6 +26,8 @@ def _host_url(url_var: str, host_var: str, default: str, path: str = "") -> str:
     if url:
         return url.rstrip("/")
     if host:
+        if "." not in host:  # Render gives the service slug (spu-web-ezwc); its public name is <slug>.onrender.com
+            host += ".onrender.com"
         return f"https://{host}{path}"
     return default
 
@@ -59,6 +61,20 @@ INGEST_ALLOWED_HOSTS = {h.strip().lower() for h in os.getenv("INGEST_ALLOWED_HOS
 RATE_PUBLIC_PER_MIN = int(os.getenv("RATE_PUBLIC_PER_MIN", "60"))
 RATE_PRIVATE_PER_MIN = int(os.getenv("RATE_PRIVATE_PER_MIN", "10"))
 RATE_LOGIN_PER_15MIN = int(os.getenv("RATE_LOGIN_PER_15MIN", "10"))
+RATE_CHAT_PER_MIN = int(os.getenv("RATE_CHAT_PER_MIN", "12"))
+
+# --- chatbot (OpenAI-compatible chat API: Groq, Ollama, OpenAI ...; "none" = answer from search only) ---
+CHAT_PROVIDER = os.getenv("CHAT_PROVIDER", "none").strip().lower()
+_CHAT_DEFAULTS = {
+    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "ollama": ("http://localhost:11434/v1", "qwen2.5:3b"),
+    "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
+}
+CHAT_BASE_URL = (os.getenv("CHAT_BASE_URL", "").strip() or _CHAT_DEFAULTS.get(CHAT_PROVIDER, ("", ""))[0]).rstrip("/")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "").strip() or _CHAT_DEFAULTS.get(CHAT_PROVIDER, ("", ""))[1]
+CHAT_API_KEY = os.getenv("CHAT_API_KEY", "").strip()  # not needed for Ollama
+CHAT_TIMEOUT_S = float(os.getenv("CHAT_TIMEOUT_S", "25"))
+CHAT_MAX_TOKENS = int(os.getenv("CHAT_MAX_TOKENS", "600"))
 
 CONFIRM_LINK_MINUTES = 30
 CONSENT_VERSION = "2027-01"
