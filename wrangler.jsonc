@@ -16,7 +16,7 @@
     "BACKEND_URL": "https://spu-web-ezwc.onrender.com",
     // public values: IndexNow key (same as INDEXNOW_KEY on Render) and the Search Console "HTML tag" code
     "INDEXNOW_KEY": "8cc1db00eb5628817a57b4b7bd713c75",
-    "GOOGLE_SITE_VERIFICATION": ""
+    "GOOGLE_SITE_VERIFICATION": "-xJrQRzqP3rmX1IY_leQP4xWgkQvwxYh7T-ao4zPKXA"
   },
   "observability": { "enabled": true }
 }
