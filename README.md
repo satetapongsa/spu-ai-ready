@@ -1,138 +1,411 @@
 # SPU AI Ready Platform
 
-พัฒนาโดย บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด (T.A.I. Solution Service Co., Ltd.) ให้มหาวิทยาลัยศรีปทุม
+แพลตฟอร์มที่ทำให้ผู้ช่วย AI (ChatGPT, Claude, Gemini และอื่นๆ) ค้นหาข้อมูลของมหาวิทยาลัยศรีปทุมได้ถูกต้อง และให้ผู้สนใจเรียนถาม แนะนำสาขา และยื่นใบสมัครได้ทั้งจากเว็บและจากแอป AI ของตนเอง
 
-แพลตฟอร์มให้ผู้ช่วย AI ค้นหาและสืบค้นข้อมูลมหาวิทยาลัยศรีปทุมได้ถูกต้อง ผ่าน 2 ช่องทาง
+พัฒนาโดย **บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด** (T.A.I. Solution Service Co., Ltd.) สำหรับมหาวิทยาลัยศรีปทุม
 
-1. **AEO**: ระบบสร้าง `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt` และ JSON-LD (Schema.org) จากฐานความรู้ ทุกครั้งที่ข้อมูลเปลี่ยน
-2. **SPU MCP Server**: ผู้ใช้เพิ่ม connector ใน AI ของตน แล้ว AI เรียก tools ค้นหา แนะนำสาขา และเริ่มใบสมัครได้
+> ข้อมูลในระบบเป็นข้อมูลตัวอย่าง (ค่าเล่าเรียนและวันที่สมมติ) สำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย
 
-ข้อมูลใน seed เป็นข้อมูลตัวอย่าง (ค่าเล่าเรียนและวันที่สมมติ) ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย
+## สารบัญ
 
-## เริ่มใช้งาน
+- [ความสามารถ](#ความสามารถ)
+- [สถาปัตยกรรม](#สถาปัตยกรรม)
+- [ฐานข้อมูล](#ฐานข้อมูล)
+- [ลำดับการทำงานหลัก](#ลำดับการทำงานหลัก)
+- [เริ่มใช้งานบนเครื่อง](#เริ่มใช้งานบนเครื่อง)
+- [Deploy](#deploy)
+- [MCP tools](#mcp-tools)
+- [ความปลอดภัยและ PDPA](#ความปลอดภัยและ-pdpa)
+- [ทดสอบ](#ทดสอบ)
+- [โครงสร้างโปรเจค](#โครงสร้างโปรเจค)
+- [งานถัดไป](#งานถัดไป)
+
+## ความสามารถ
+
+| ส่วน | รายละเอียด |
+|---|---|
+| **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง |
+| **MCP Server** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้ว AI เรียก tools ค้นหา แนะนำสาขา และเริ่มใบสมัครได้ (สาธารณะ 5 tools, ผู้สมัคร 7 tools ผ่าน OAuth 2.1) |
+| **แชทบอท (RAG)** | ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
+| **Hybrid search** | ค้นด้วยความหมาย (pgvector, HNSW) ร่วมกับความใกล้เคียงของคำ (pg_trgm) รองรับภาษาไทยไม่ต้องตัดคำ |
+| **แนะนำสาขา** | จับคู่ความสนใจ ทักษะ และอาชีพที่อยากเป็น กับหลักสูตร พร้อมเหตุผล |
+| **รับสมัคร** | ผู้สมัครสร้างฉบับร่าง (ทั้งจากเว็บหรือผ่าน AI) แล้วต้องกดยืนยันเองบนเว็บ ระบบส่งต่อไประบบรับสมัครด้วย outbox + worker และดึงสถานะกลับ |
+| **หลังบ้าน** | ผู้ดูแลจัดการหลักสูตร เอกสาร ไฟล์ AEO ผู้ใช้ ดู log; เจ้าหน้าที่พิจารณาใบสมัคร ทุกการกระทำบันทึก audit log |
+
+## สถาปัตยกรรม
+
+```mermaid
+flowchart LR
+    subgraph Users["ผู้ใช้"]
+        B["Browser"]
+        AI["แอป AI<br/>Claude / ChatGPT"]
+        BOT["AI crawler<br/>GPTBot, ClaudeBot ..."]
+    end
+
+    subgraph CF["Cloudflare Pages"]
+        SPA["React app<br/>(web/)"]
+        FN["Pages Function<br/>/api/* proxy"]
+    end
+
+    subgraph Render["Render (Singapore)"]
+        WEB["spu-web<br/>FastAPI: JSON API, OAuth 2.1,<br/>admin/staff, AEO, worker"]
+        MCP["spu-mcp<br/>MCP public (5 tools)"]
+        MCPA["spu-mcp-applicant<br/>MCP + OAuth (7 tools)"]
+        DB[("PostgreSQL<br/>pgvector + pg_trgm")]
+    end
+
+    LLM["LLM API<br/>Groq / Ollama"]
+    ADM["ระบบรับสมัคร<br/>ของมหาวิทยาลัย"]
+
+    B --> SPA
+    SPA --> FN --> WEB
+    BOT -->|llms.txt, sitemap| FN
+    AI -->|Streamable HTTP| MCP
+    AI -->|Bearer token| MCPA
+    AI -.->|OAuth login + consent| WEB
+    WEB --> DB
+    MCP --> DB
+    MCPA --> DB
+    WEB -->|chat| LLM
+    WEB -->|outbox worker| ADM
+```
+
+| ชั้น | เทคโนโลยี | อยู่ที่ |
+|---|---|---|
+| หน้าเว็บ | React 19, TypeScript, Vite, React Router | `web/` บน Cloudflare Pages |
+| Edge proxy | Cloudflare Pages Functions | `web/functions/[[path]].ts` |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Jinja2 (หน้าหลังบ้าน) | `app/spu/` บน Render |
+| MCP | MCP Python SDK (FastMCP), Streamable HTTP | `app/spu/mcp_server.py` |
+| ฐานข้อมูล | PostgreSQL 16+ พร้อม pgvector และ pg_trgm | Render PostgreSQL / Docker |
+| Rate limit | Redis (ถ้ามี) หรือตาราง `rate_limits` ใน PostgreSQL | `app/spu/security.py` |
+| แชทบอท | OpenAI-compatible API (Groq, Ollama, OpenAI) | `app/spu/chat.py` |
+| CI | GitHub Actions: unit test, smoke test, pip-audit, web build, npm audit | `.github/workflows/` |
+
+**หลักการออกแบบ**
+
+- **หน้าเว็บกับหลังบ้านแยกกัน แต่โดเมนเดียวกัน**: React app เรียก `/api/*` บนโดเมนตัวเอง Pages Function ส่งต่อไป Render ทำให้ session cookie เป็น first-party ไม่ต้องเปิด CORS
+- **AI ใช้ข้อมูลชุดเดียวกับเว็บ**: หน้าค้นหา แชทบอท และ MCP tool `search_spu_info` ใช้ฟังก์ชันค้นหาเดียวกัน
+- **AI ส่งใบสมัครเองไม่ได้**: tool สร้างได้แค่ฉบับร่าง ผู้สมัครต้องเปิดลิงก์และกดยืนยันบนเว็บ
+- **เชื่อมระบบภายนอกแบบไม่สูญหาย**: การส่งใบสมัครเขียนลง `outbox_events` ใน transaction เดียวกับใบสมัคร แล้ว worker ส่งต่อพร้อม retry (exponential backoff)
+- **เปลี่ยนผู้ให้บริการได้ด้วย config**: embedding, LLM และระบบรับสมัครเป็น adapter เลือกผ่าน environment
+
+## ฐานข้อมูล
+
+PostgreSQL ตารางทั้งหมดสร้างด้วย Alembic migration (`app/migrations/versions/`)
+
+```mermaid
+erDiagram
+    faculties ||--o{ programs : "มี"
+    programs ||--o{ program_skills : "ทักษะ"
+    programs ||--o{ applications : "ถูกสมัคร"
+    admission_rounds ||--o{ applications : "รอบ"
+    users ||--o{ applications : "ยื่น"
+    users ||--o{ consents : "ให้ความยินยอม"
+    users ||--o{ access_tokens : "ถือ"
+    users ||--o{ oauth_codes : "อนุญาต"
+    users ||--o{ oauth_refresh_tokens : "อนุญาต"
+    oauth_clients ||--o{ access_tokens : "client_id"
+    kb_documents ||--o{ kb_chunks : "แบ่งเป็น"
+    applications ||--o{ outbox_events : "aggregate_id"
+
+    faculties {
+        int id PK
+        string slug UK
+        string name_th
+        string name_en
+    }
+    programs {
+        int id PK
+        int faculty_id FK
+        string slug UK
+        string name_th
+        numeric tuition_per_term
+        bool is_open
+    }
+    program_skills {
+        int id PK
+        int program_id FK
+        string skill
+        float weight
+    }
+    admission_rounds {
+        int id PK
+        int year
+        string name
+        timestamptz open_at
+        timestamptz close_at
+    }
+    users {
+        int id PK
+        string email UK
+        string password_hash
+        string role
+        timestamptz deleted_at
+    }
+    consents {
+        int id PK
+        int user_id FK
+        string purpose
+        string version
+        bool accepted
+    }
+    applications {
+        int id PK
+        int user_id FK
+        int program_id FK
+        int round_id FK
+        string status
+        json form
+        string external_ref
+    }
+    access_tokens {
+        int id PK
+        int user_id FK
+        string token_hash UK
+        string kind
+        string client_id
+        timestamptz expires_at
+    }
+    oauth_clients {
+        int id PK
+        string client_id UK
+        json redirect_uris
+    }
+    oauth_codes {
+        int id PK
+        string code_hash UK
+        int user_id FK
+        string code_challenge
+        timestamptz used_at
+    }
+    oauth_refresh_tokens {
+        int id PK
+        string token_hash UK
+        int user_id FK
+        timestamptz revoked_at
+    }
+    kb_documents {
+        int id PK
+        string url UK
+        string title
+        string source_type
+        bool is_public
+        string content_hash
+    }
+    kb_chunks {
+        int id PK
+        int doc_id FK
+        text text
+        vector embedding
+    }
+    aeo_files {
+        string name PK
+        text content
+        timestamptz built_at
+    }
+    outbox_events {
+        int id PK
+        string kind
+        int aggregate_id
+        json payload
+        string status
+        int attempts
+    }
+    tool_calls {
+        int id PK
+        string tool
+        string subject
+        int result_count
+        int latency_ms
+    }
+    audit_logs {
+        int id PK
+        string actor
+        string action
+        string target
+        json detail
+    }
+    rate_limits {
+        string bucket PK
+        int count
+        timestamptz expires_at
+    }
+```
+
+| กลุ่ม | ตาราง | ใช้ทำอะไร | ใช้ที่ไหน |
+|---|---|---|---|
+| ข้อมูลมหาวิทยาลัย | `faculties`, `programs`, `program_skills` | คณะ หลักสูตร ค่าเล่าเรียน ทักษะ (ใช้คำนวณการแนะนำสาขา) | หน้าเว็บ, `/api/v1/home`, MCP `list_programs`, `recommend_programs`, JSON-LD |
+| | `admission_rounds` | รอบรับสมัครและช่วงเวลา | หน้ารับสมัคร, MCP `get_admission_rounds`, ตรวจตอนสร้างใบสมัคร |
+| ฐานความรู้ | `kb_documents` | เอกสารต้นฉบับ: หลักสูตร หน้าข้อมูล หน้าเว็บที่นำเข้า (`is_public` แยกเอกสารภายใน) | ผู้ดูแลจัดการที่ `/admin/documents`, หน้า `/pages/*` |
+| | `kb_chunks` | ข้อความที่แบ่งเป็นช่วงละ ~600 ตัวอักษร พร้อม embedding (`vector(384)`) | hybrid search: index HNSW (vector) + GIN trigram |
+| | `aeo_files` | ไฟล์ AEO ที่สร้างแล้ว พร้อมเวลา build | `/llms.txt`, `/robots.txt`, `/sitemap.xml` |
+| ผู้ใช้และสิทธิ์ | `users` | บัญชี, bcrypt hash, บทบาท applicant / staff / admin, `deleted_at` สำหรับลบตาม PDPA | login เว็บ, OAuth, หลังบ้าน |
+| | `consents` | ประวัติความยินยอม PDPA (เพิ่มอย่างเดียว) | ต้องมีก่อนสมัครหรือเชื่อม AI |
+| | `access_tokens` | token ของ connector (OAuth หรือสร้างเอง) เก็บเป็น SHA-256 | MCP ผู้สมัคร ตรวจทุกคำขอ |
+| | `oauth_clients`, `oauth_codes`, `oauth_refresh_tokens` | OAuth 2.1: client ที่ลงทะเบียนเอง, authorization code (PKCE), refresh token ที่หมุนทุกครั้ง | `/oauth/*` |
+| รับสมัคร | `applications` | ใบสมัคร: draft > submitted > received > under_review > accepted / rejected / waitlisted | หน้า `/me`, MCP, เจ้าหน้าที่ |
+| | `outbox_events` | งานที่ต้องส่งไประบบรับสมัคร พร้อม retry และ error ล่าสุด | worker, `/admin/integration` |
+| บันทึกและควบคุม | `tool_calls` | log การเรียก MCP tool และแชทบอท (ผู้เรียกเก็บเป็น HMAC hash, ไม่เก็บข้อความแชท) | dashboard ผู้ดูแล, รายงานคำถามที่ยังตอบไม่ได้ |
+| | `audit_logs` | ใครทำอะไรกับข้อมูลใด (เพิ่มอย่างเดียว) | ตรวจสอบย้อนหลัง |
+| | `rate_limits` | ตัวนับ rate limit แบบ UNLOGGED เมื่อไม่มี Redis | ทุก endpoint ที่จำกัดอัตรา |
+
+`tool_calls`, `audit_logs`, `consents` มี trigger ห้าม UPDATE / DELETE เพื่อให้หลักฐานแก้ไขไม่ได้
+
+## ลำดับการทำงานหลัก
+
+**แชทบอท (Retrieval-Augmented Generation)**
+
+```mermaid
+sequenceDiagram
+    participant U as ผู้ใช้
+    participant W as React app
+    participant A as spu-web
+    participant D as PostgreSQL
+    participant L as LLM (Groq)
+    U->>W: พิมพ์คำถาม
+    W->>A: POST /api/chat (JSON)
+    A->>D: hybrid search 4 ข้อความที่ตรงที่สุด
+    D-->>A: ข้อความ + แหล่งที่มา
+    A->>L: system prompt + sources (เป็นข้อมูล ไม่ใช่คำสั่ง) + คำถาม
+    L-->>A: คำตอบพร้อม [1] [2]
+    A-->>W: answer + sources
+    Note over A,L: LLM ล่มหรือไม่ได้ตั้งค่า: ตอบจากผลค้นหาแทน
+```
+
+**AI ช่วยยื่นใบสมัคร (MCP + OAuth 2.1)**
+
+```mermaid
+sequenceDiagram
+    participant U as ผู้สมัคร
+    participant C as แอป AI
+    participant M as spu-mcp-applicant
+    participant W as spu-web (OAuth)
+    C->>M: เรียก tool (ไม่มี token)
+    M-->>C: 401 + ที่อยู่ authorization server
+    C->>W: ลงทะเบียน client + authorize (PKCE)
+    W->>U: หน้าเข้าสู่ระบบ + ขออนุญาต + PDPA
+    U->>W: อนุญาต
+    W-->>C: authorization code > access token
+    C->>M: start_application (Bearer token)
+    M-->>C: ฉบับร่าง + ลิงก์ยืนยัน (30 นาที)
+    U->>W: เปิดลิงก์ ตรวจข้อมูล กดยืนยัน
+    Note over W: outbox > worker > ระบบรับสมัคร
+```
+
+## เริ่มใช้งานบนเครื่อง
+
+ต้องมี Docker Desktop และ Node.js 20+
 
 ```powershell
 cd spu-ai-ready
-copy .env.example .env      # แล้วเปลี่ยนค่า change-me ทุกตัว
-docker compose up -d --build
+copy .env.example .env          # แล้วเปลี่ยนค่า change-me ทุกตัว
+docker compose up -d --build    # หลังบ้านทั้งหมด
+cd web; npm install; npm run dev  # หน้าเว็บ React ที่ http://localhost:5173
 ```
 
 | บริการ | URL |
 |---|---|
-| เว็บ (หน้าสาธารณะ, ผู้สมัคร `/me`, เจ้าหน้าที่ `/staff/applications`, ผู้ดูแล `/admin`) | http://localhost:8300 |
-| MCP สาธารณะ (5 tools ไม่ต้องเข้าสู่ระบบ) | http://localhost:8301/mcp |
-| MCP ผู้สมัคร (7 tools, OAuth 2.1 หรือ token ส่วนตัว) | http://localhost:8302/mcp |
-| ระบบรับสมัครจำลอง (แทนระบบจริงตอนพัฒนา) | http://localhost:8310 |
-| PostgreSQL 16 + pgvector | localhost:5433 (เฉพาะเครื่องนี้) |
-| Redis 7 | localhost:6380 (เฉพาะเครื่องนี้) |
+| หน้าเว็บ React (dev) | http://localhost:5173 |
+| Backend + หน้าหลังบ้าน (`/admin`, `/staff/applications`) | http://localhost:8300 |
+| MCP สาธารณะ | http://localhost:8301/mcp |
+| MCP ผู้สมัคร (OAuth) | http://localhost:8302/mcp |
+| ระบบรับสมัครจำลอง | http://localhost:8310 |
+| PostgreSQL / Redis | localhost:5433 / localhost:6380 (เฉพาะเครื่องนี้) |
 
-service อื่นที่ไม่มีหน้าเว็บ: `migrate` (รัน migration + ข้อมูลตัวอย่างแล้วจบ), `worker` (ส่งใบสมัครไประบบรับสมัคร
-ดึงสถานะกลับ ลบฉบับร่างเก่า)
+- บัญชีผู้ดูแลสร้างจาก `ADMIN_EMAIL` / `ADMIN_PASSWORD` ใน `.env`
+- แชทบอท: ตั้ง `CHAT_PROVIDER=groq` และ `CHAT_API_KEY` ใน `.env` (ดู [docs/chatbot.md](docs/chatbot.md))
+- ล้างข้อมูลแล้วโหลดข้อมูลตัวอย่างใหม่: `docker compose down -v` แล้ว `up -d`
 
-บัญชีผู้ดูแลสร้างตอนเริ่มระบบจาก `ADMIN_EMAIL` / `ADMIN_PASSWORD` ใน `.env`
-ล้างข้อมูลทั้งหมดแล้วโหลดข้อมูลตัวอย่างใหม่: `docker compose down -v` แล้ว `up -d`
-
-### ลองใช้ตามบทบาท
-
-| บทบาท | ทำอย่างไร |
-|---|---|
-| ผู้สมัคร | สร้างบัญชีที่ `/register` > ยินยอม PDPA > สร้างใบสมัครฉบับร่าง > กดยืนยัน > ดูสถานะที่ `/me` |
-| ผู้ดูแล | เข้าสู่ระบบด้วยบัญชีจาก `.env` > `/admin` |
-| เจ้าหน้าที่ | ผู้ดูแลเปลี่ยนสิทธิ์บัญชีเป็น `staff` ที่ `/admin/users` หรือ `docker compose exec web python -m spu.manage set-role <อีเมล> staff` |
-
-จำลองเจ้าหน้าที่รับสมัครเปลี่ยนสถานะในระบบจริง (worker ดึงกลับมาภายใน `STATUS_SYNC_S` วินาที):
+คำสั่งดูแลระบบ
 
 ```powershell
-docker compose exec web python -c "import httpx,os;print(httpx.post('http://mock-admissions:8310/applications/ADM-2027-000001/status',json={'status':'accepted','note':'ยินดีด้วย'},headers={'Authorization':'Bearer '+os.environ['MOCK_ADMISSIONS_KEY']}).json())"
-```
-
-### คำสั่งดูแลระบบ
-
-```powershell
-docker compose exec web python -m spu.manage migrate          # migration ใหม่
-docker compose exec web python -m spu.manage reindex          # หลังเปลี่ยน EMBEDDING_PROVIDER
+docker compose exec web python -m spu.manage migrate              # migration ใหม่
+docker compose exec web python -m spu.manage set-role <อีเมล> staff
+docker compose exec web python -m spu.manage reindex              # หลังเปลี่ยน EMBEDDING_PROVIDER
 docker compose exec web python -m spu.manage import-catalog /path/catalog.json
-docker compose exec web alembic revision --autogenerate -m "อธิบายการเปลี่ยนแปลง"
 ```
 
-### Deploy
+## Deploy
 
-ใช้ Cloudflare Tunnel: `docker compose --profile cloudflare up -d --build` ดูขั้นตอนเต็มที่ [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md)
-สัญญา API กับระบบรับสมัครจริงอยู่ที่ [docs/integration.md](docs/integration.md)
-
-ใช้พอร์ตไม่ชนกับระบบ MES เดิม (1521, 5080, 8100, 8000, 3000) จึงเปิดพร้อมกันได้
-
-## ทดสอบ
-
-```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests      # unit tests
-docker compose run --rm --no-deps mcp python scripts/smoke.py         # ทดสอบทั้งระบบ (ต้องเปิด stack ก่อน)
-```
-
-ทดสอบ tools ด้วยตัวเอง: `npx @modelcontextprotocol/inspector` เลือก Streamable HTTP ใส่ `http://localhost:8301/mcp`
-
-## โครงสร้าง
-
-```
-spu-ai-ready/
-  docker-compose.yml      db, redis, migrate, web, mcp, mcp-applicant, worker, mock-admissions, cloudflared
-  docs/                   integration.md (สัญญา API ระบบรับสมัคร), deploy-cloudflare.md
-  .github/workflows/      CI: unit tests + smoke test + pip-audit
-  app/alembic.ini, app/migrations/   database migrations
-  app/spu/
-    config.py             ค่าจาก environment
-    models.py             ตาราง 3 กลุ่ม: ข้อมูลมหาวิทยาลัย, ฐานความรู้, ข้อมูลบุคคลและ log
-    embedding.py          embedding แบบ offline (character n-gram) ใช้กับภาษาไทยได้
-    knowledge.py          แบ่ง chunk, hybrid search (vector + pg_trgm)
-    recommend.py          แนะนำสาขาจากความสนใจ ทักษะ อาชีพ
-    aeo.py                AEO Builder
-    services.py           กติกาใบสมัคร, PDPA consent, token, audit
-    ingest.py             นำเข้าหน้าเว็บ (กัน SSRF)
-    mcp_server.py         SPU MCP Server (MCP_MODE=public 5 tools | applicant 7 tools + OAuth)
-    oauth.py              OAuth 2.1 authorization server (PKCE S256, DCR, refresh rotation)
-    integrations/         adapters: admissions (local | http), embeddings (ngram | openai-compatible)
-    worker.py             outbox -> ระบบรับสมัคร, sync สถานะ, retention
-    mock_admissions.py    ระบบรับสมัครจำลอง
-    manage.py             CLI: migrate, init, reindex, set-role, import-catalog
-    web/                  FastAPI + Jinja2 (public, account, oauth, staff, admin)
-  app/tests/              unit tests
-  app/scripts/smoke.py    ทดสอบปลายทางถึงปลายทาง
-```
+| ส่วน | ที่ | คู่มือ |
+|---|---|---|
+| หน้าเว็บ React | Cloudflare Pages (`*.pages.dev` ไม่ต้องมี domain) | [docs/deploy-cloudflare-pages.md](docs/deploy-cloudflare-pages.md) |
+| Backend, MCP, PostgreSQL | Render Blueprint (`render.yaml`) | [docs/deploy-render.md](docs/deploy-render.md) |
+| ทั้งระบบบน server ของตัวเอง | Docker + Cloudflare Tunnel | [docs/deploy-cloudflare-tunnel.md](docs/deploy-cloudflare-tunnel.md) |
+| เชื่อมระบบรับสมัครจริง | สัญญา API | [docs/integration.md](docs/integration.md) |
 
 ## MCP tools
 
 | tool | สิทธิ์ | หน้าที่ |
 |---|---|---|
-| `search_spu_info` | สาธารณะ | ค้นหาข้อมูล ตอบพร้อมลิงก์ |
+| `search_spu_info` | สาธารณะ | ค้นหาข้อมูล กรองประเภทได้ ตอบพร้อมลิงก์ |
 | `list_programs` | สาธารณะ | รายชื่อหลักสูตรตามคณะ |
 | `get_program_detail` | สาธารณะ | รายละเอียดหลักสูตร |
 | `get_admission_rounds` | สาธารณะ | รอบรับสมัคร |
 | `recommend_programs` | สาธารณะ | แนะนำ 3-5 สาขาพร้อมเหตุผล |
-| `start_application` | ผู้สมัคร (8302) | สร้างฉบับร่าง + ลิงก์ยืนยัน 30 นาที |
-| `get_application_status` | ผู้สมัคร (8302) | สถานะใบสมัครของตนเอง พร้อมหมายเหตุและเลขอ้างอิง |
+| `start_application` | ผู้สมัคร | สร้างฉบับร่าง + ลิงก์ยืนยัน 30 นาที |
+| `get_application_status` | ผู้สมัคร | สถานะใบสมัครของตนเอง |
 
-ไม่มี tool ที่ส่งใบสมัครได้ ผู้ใช้ต้องเปิดลิงก์และกดยืนยันบนเว็บเอง
+เชื่อมต่อ: Claude > Settings > Connectors > Add custom connector แล้ววางที่อยู่ `/mcp` ของ service (รายละเอียดที่หน้า `/connect`)
 
-## ความปลอดภัย
+## ความปลอดภัยและ PDPA
 
-- รหัสผ่าน bcrypt, session cookie แบบ httpOnly + SameSite=Lax (+Secure เมื่อ `COOKIE_SECURE=true`), CSRF token ทุกฟอร์ม
-- rate limit ด้วย Redis: เข้าสู่ระบบ 10 ครั้ง/15 นาที, tools สาธารณะ 60/นาที, tools ใบสมัคร 10/นาที
-- token ของ connector และลิงก์ยืนยันเก็บเป็น SHA-256 เท่านั้น แสดงค่าจริงครั้งเดียว ยกเลิกได้
-- ต้องยินยอม PDPA ก่อนสร้าง token หรือใบสมัคร ประวัติความยินยอมเก็บแบบเพิ่มอย่างเดียว
-- `tool_calls`, `audit_logs`, `consents` แก้หรือลบไม่ได้ (trigger ในฐานข้อมูล) ผู้เรียก tool เก็บเป็น HMAC hash
-- เอกสารภายใน (`is_public = false`) ไม่ถูกค้นหา ไม่อยู่ใน llms.txt หรือ sitemap
-- นำเข้าหน้าเว็บ: https เท่านั้น, โดเมนตาม allowlist, ปฏิเสธที่อยู่ภายใน, ไม่ตาม redirect, จำกัดขนาดและเวลา
-- CSP `default-src 'self'`, X-Frame-Options, nosniff, หน้า `/me` `/admin` `/staff` `/oauth` ไม่ cache และ noindex
-- OAuth 2.1: PKCE S256 บังคับ, code ใช้ครั้งเดียว 10 นาที, refresh token หมุนทุกครั้ง ใช้ซ้ำแล้วยกเลิกทั้งชุด,
-  redirect URI ต้องเป็น https (http เฉพาะ localhost), หน้าอนุญาตมี CSRF และบอกว่าแอปทำอะไรได้/ไม่ได้
-- สิทธิ์ 3 ระดับ applicant / staff / admin ตรวจที่ server ทุกหน้า เจ้าหน้าที่เปิดดูใบสมัครแล้วบันทึกใน audit log
-- ลบบัญชีตาม PDPA (ยืนยันด้วยรหัสผ่าน): ลบชื่อ อีเมล ข้อมูลในใบสมัคร ยกเลิก token ทุกตัว
-- ข้อมูลส่วนบุคคลใน outbox ถูกล้างทันทีหลังส่งสำเร็จ ฉบับร่างเกิน `DRAFT_RETENTION_DAYS` ถูกยกเลิกและล้างข้อมูล
+- รหัสผ่าน bcrypt; session cookie httpOnly + SameSite=Lax + Secure; สร้าง session ใหม่ทุกครั้งที่เข้าสู่ระบบ
+- CSRF token ทุกฟอร์มและทุก POST ของ JSON API (header `X-CSRF-Token`), API รับเฉพาะ JSON
+- สิทธิ์ applicant / staff / admin ตรวจที่ server ทุกคำขอ ผู้สมัครเห็นเฉพาะข้อมูลของตนเอง
+- rate limit: เข้าสู่ระบบ 10 ครั้ง/15 นาที, สมัคร 5 ครั้ง/ชม., แชท 12 ครั้ง/นาที, tools สาธารณะ 60/นาที
+- OAuth 2.1: PKCE S256 บังคับ, code ใช้ครั้งเดียว 10 นาที, refresh token หมุนทุกครั้ง (ใช้ซ้ำแล้วยกเลิกทั้งชุด), redirect URI ต้องเป็น https
+- token และลิงก์ยืนยันเก็บเป็น SHA-256 เท่านั้น
+- แชทบอท: แหล่งข้อมูลส่งเป็นข้อมูลที่โมเดลต้องไม่ทำตามคำสั่งในนั้น (กัน prompt injection), แสดงผลเป็นข้อความธรรมดา, ไม่เก็บข้อความที่ผู้ใช้พิมพ์, API key อยู่ฝั่ง server เท่านั้น
+- นำเข้าหน้าเว็บ: https เท่านั้น, โดเมนตาม allowlist, ปฏิเสธที่อยู่ภายใน (กัน SSRF), ไม่ตาม redirect
+- Security headers: CSP `default-src 'self'`, X-Frame-Options DENY, nosniff, HSTS; หน้าส่วนตัวไม่ cache และ noindex
+- PDPA: ต้องยินยอมก่อนสมัครหรือเชื่อม AI, ถอนได้, ลบบัญชีได้เอง (ลบชื่อ อีเมล ข้อมูลใบสมัคร ยกเลิก token ทุกตัว), ข้อมูลใน outbox ล้างทันทีหลังส่ง, ฉบับร่างเก่าถูกล้างตามกำหนด
+- secrets อ่านจาก environment เท่านั้น (`.env` ไม่อยู่ใน git, มี `.env.example`)
+
+## ทดสอบ
+
+```powershell
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (41)
+docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (46 checks, ต้องเปิด stack ก่อน)
+cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
+```
+
+ทดสอบ MCP ด้วยตัวเอง: `npx @modelcontextprotocol/inspector` เลือก Streamable HTTP แล้วใส่ `http://localhost:8301/mcp`
+
+## โครงสร้างโปรเจค
+
+```
+spu-ai-ready/
+├── web/                         หน้าเว็บ React (Cloudflare Pages)
+│   ├── src/pages/               หน้า: หน้าแรก หลักสูตร รับสมัคร ค้นหา แนะนำสาขา แชท เชื่อมต่อ AI บัญชี
+│   ├── src/api.ts               client ของ /api/v1 (CSRF, แจ้งเมื่อหลังบ้านกำลังตื่น)
+│   └── functions/[[path]].ts    proxy /api/* และไฟล์ AEO ไปหลังบ้าน
+├── app/                         Backend (Docker image เดียว ใช้ทุก service)
+│   ├── spu/
+│   │   ├── web/                 FastAPI: api_v1 (React), public, account, oauth, staff, admin
+│   │   ├── mcp_server.py        MCP server (MCP_MODE = public | applicant)
+│   │   ├── oauth.py             OAuth 2.1 authorization server
+│   │   ├── knowledge.py         chunking + hybrid search
+│   │   ├── chat.py              แชทบอท RAG
+│   │   ├── recommend.py         แนะนำสาขา
+│   │   ├── aeo.py               สร้างไฟล์ AEO และ JSON-LD
+│   │   ├── services.py          กติกาใบสมัคร, consent, token, audit
+│   │   ├── worker.py            outbox > ระบบรับสมัคร, sync สถานะ, retention
+│   │   ├── integrations/        adapters: admissions, embeddings
+│   │   └── manage.py            CLI: migrate, init, serve, set-role, import-catalog
+│   ├── migrations/              Alembic
+│   ├── tests/                   unit tests
+│   └── scripts/smoke.py         end-to-end test
+├── docs/                        คู่มือ deploy, แชทบอท, สัญญา API
+├── render.yaml                  Render Blueprint
+├── docker-compose.yml           ทั้งระบบบนเครื่อง
+└── .github/workflows/           CI, keep-awake
+```
 
 ## งานถัดไป
 
-- ใช้ embedding model จริงแทน n-gram เมื่อได้ API key (`EMBEDDING_PROVIDER=openai` แล้ว `manage reindex`)
-- นำเข้าข้อมูลจริงจากเว็บไซต์มหาวิทยาลัย (เมื่อได้รับอนุญาต) และเปลี่ยน `ADMISSIONS_API_URL` เป็นระบบรับสมัครจริง
-- ยืนยันอีเมลตอนสมัคร และลืมรหัสผ่าน (ต้องมีบริการส่งอีเมล)
-- ชุดคำถามวัดผลก่อน-หลัง กับ ChatGPT, Gemini, Claude
-- ขยาย tools สำหรับนักศึกษา อาจารย์ ผู้บริหาร
+- นำเข้าข้อมูลจริงจากเว็บไซต์มหาวิทยาลัยและเชื่อมระบบรับสมัครจริง (เมื่อได้รับอนุญาตจากมหาวิทยาลัย)
+- embedding model จริงแทน n-gram (`EMBEDDING_PROVIDER=openai` แล้ว `manage reindex`)
+- ยืนยันอีเมลและลืมรหัสผ่าน
+- ชุดคำถามวัดผลความถูกต้องของคำตอบ AI ก่อน-หลังใช้ AEO และ MCP
+- ขยาย tools สำหรับนักศึกษา อาจารย์ และผู้บริหาร
