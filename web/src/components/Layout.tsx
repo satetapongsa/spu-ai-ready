@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, type Session } from "../api";
+import { usePageSeo } from "../seo";
 import { useSession } from "../session";
 
 const NAV = [
@@ -49,6 +50,7 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  usePageSeo(pathname);
 
   async function logout() {
     const s = await api<Session>("/api/v1/auth/logout", { body: {} });
