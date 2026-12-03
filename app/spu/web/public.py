@@ -31,7 +31,7 @@ def home(request: Request):
         return render(request, "home.html", current_user(request, s),
                       faculties=services.faculties_with_programs(s),
                       rounds=[services.round_dict(r) for r in _rounds(s)],
-                      org_ld=aeo.jsonld_script(aeo.org_jsonld(config.PUBLIC_BASE_URL)))
+                      org_ld=aeo.jsonld_script(aeo.org_jsonld(config.SITE_URL)))
 
 
 @router.get("/programs")
@@ -48,7 +48,7 @@ def program_detail(request: Request, slug: str):
         if not p:
             raise HTTPException(404)
         rounds = _rounds(s)
-        ld = aeo.jsonld_script(aeo.program_jsonld(p, config.PUBLIC_BASE_URL, aeo.current_round(rounds)))
+        ld = aeo.jsonld_script(aeo.program_jsonld(p, config.SITE_URL, aeo.current_round(rounds)))
         return render(request, "program.html", current_user(request, s), p=p, ld=ld,
                       rounds=[services.round_dict(r) for r in rounds])
 

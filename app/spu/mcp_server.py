@@ -71,7 +71,7 @@ class SpuTokenVerifier(TokenVerifier):
 if APPLICANT:
     _kwargs["token_verifier"] = SpuTokenVerifier()
     _kwargs["auth"] = AuthSettings(issuer_url=config.PUBLIC_BASE_URL, resource_server_url=config.MCP_APPLICANT_URL,
-                                   service_documentation_url=f"{config.PUBLIC_BASE_URL}/connect",
+                                   service_documentation_url=f"{config.SITE_URL}/connect",
                                    required_scopes=[config.OAUTH_SCOPE])
 
 mcp = FastMCP(
@@ -203,7 +203,7 @@ def search_spu_info(
                 "category": h.kind, "excerpt": h.text, "score": h.score} for h in hits]
     out = {"results": results, "note": NOTE}
     if not results:
-        out["hint"] = "ไม่พบข้อมูล แนะนำให้ผู้ใช้ติดต่อฝ่ายรับสมัคร หรือดู " + config.PUBLIC_BASE_URL + "/llms.txt"
+        out["hint"] = "ไม่พบข้อมูล แนะนำให้ผู้ใช้ติดต่อฝ่ายรับสมัคร หรือดู " + config.SITE_URL + "/llms.txt"
     return out, len(results), query
 
 

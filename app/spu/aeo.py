@@ -117,7 +117,7 @@ def current_round(rounds: list[AdmissionRound], now: datetime | None = None) -> 
 
 
 def rebuild_all(s: Session) -> dict[str, int]:
-    base = config.PUBLIC_BASE_URL
+    base = config.SITE_URL  # links people and AI crawlers follow point to the web app
     faculties = list(s.scalars(select(Faculty).options(selectinload(Faculty.programs)).order_by(Faculty.id)))
     rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
     public = list(s.scalars(select(KbDocument).where(KbDocument.is_public.is_(True)).order_by(KbDocument.id)))
