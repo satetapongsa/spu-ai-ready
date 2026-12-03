@@ -22,11 +22,8 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <h1>ถาม AI เรื่องเรียนต่อ ได้คำตอบจากข้อมูลของมหาวิทยาลัยศรีปทุม</h1>
-        <p className="lead">
-          หลักสูตร ค่าเล่าเรียน ทุน และรอบรับสมัคร อยู่ในรูปแบบที่ ChatGPT, Gemini และ Claude อ่านและอ้างอิงได้
-          ถามแชทบอทที่นี่ หรือเพิ่ม SPU connector ในแอป AI ของคุณ
-        </p>
+        <h1>เรียนต่อมหาวิทยาลัยศรีปทุม ถามได้ทุกเรื่อง</h1>
+        <p className="lead">ค้นหาหลักสูตร ค่าเล่าเรียน ทุน และรอบรับสมัคร ถามแชทบอท หรือให้ระบบช่วยแนะนำสาขาที่เหมาะกับคุณ</p>
         <form className="search-bar" onSubmit={submit} role="search">
           <label htmlFor="hq" className="sr-only">ค้นหา</label>
           <input id="hq" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200}
@@ -68,8 +65,8 @@ export default function Home() {
               <span>ตอบจากข้อมูลในระบบ พร้อมลิงก์แหล่งที่มาทุกคำตอบ</span>
             </Link>
             <Link to="/connect" className="feature">
-              <b>ใช้ใน AI ของคุณ</b>
-              <span>เพิ่ม connector ใน Claude หรือ ChatGPT ให้ค้นข้อมูลและยื่นใบสมัครได้จากหน้าแชท</span>
+              <b>ถามผ่าน ChatGPT หรือ Claude</b>
+              <span>ใช้แอป AI ที่คุณมีอยู่ ถามเรื่องเรียนต่อและเริ่มใบสมัครได้จากหน้าแชท</span>
             </Link>
           </section>
 

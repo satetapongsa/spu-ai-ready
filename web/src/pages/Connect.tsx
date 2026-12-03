@@ -3,7 +3,7 @@ import McpUsage from "../components/McpUsage";
 import { ErrorBox, Loading } from "../components/Status";
 import { useApi } from "../useApi";
 
-interface Info { mcp_public: string; mcp_applicant: string; llms_txt: string; console: string }
+interface Info { mcp_public: string; mcp_applicant: string }
 
 function Copy({ value }: { value: string }) {
   const [done, setDone] = useState(false);
@@ -21,29 +21,28 @@ export default function Connect() {
   const { data, error, loading } = useApi<Info>("/api/v1/connect");
   return (
     <>
-      <h1>เชื่อมต่อผู้ช่วย AI ของคุณ</h1>
-      <p className="lead">เพิ่ม SPU เป็น connector (MCP server) ในแอป AI แล้วถามเรื่องเรียนต่อได้จากหน้าแชทของคุณเอง</p>
+      <h1>ถามเรื่องเรียนต่อผ่าน ChatGPT หรือ Claude</h1>
+      <p className="lead">เพิ่มข้อมูลมหาวิทยาลัยศรีปทุมเข้าไปในแอป AI ที่คุณใช้อยู่ แล้วถามได้จากหน้าแชทเดิม คำตอบมาจากข้อมูลของมหาวิทยาลัย</p>
       {loading && <Loading />}
       {error && <ErrorBox error={error} />}
       {data && (
         <>
           <section className="panel">
-            <h2>ข้อมูลสาธารณะ (ไม่ต้องเข้าสู่ระบบ)</h2>
-            <p>ค้นหาข้อมูล ดูหลักสูตร ค่าเล่าเรียน รอบรับสมัคร และให้แนะนำสาขา</p>
+            <h2>สำหรับทุกคน</h2>
+            <p>ถามเรื่องหลักสูตร ค่าเล่าเรียน ทุน รอบรับสมัคร และให้แนะนำสาขา ไม่ต้องสมัครสมาชิก</p>
             <Copy value={data.mcp_public} />
           </section>
           <section className="panel">
-            <h2>ผู้สมัคร (ยื่นใบสมัครและดูสถานะ)</h2>
-            <p>เมื่อเพิ่ม แอป AI จะพาไปหน้าเข้าสู่ระบบและขออนุญาต AI ส่งใบสมัครได้แค่ฉบับร่าง คุณต้องกดยืนยันเองทุกครั้ง</p>
+            <h2>สำหรับผู้สมัคร</h2>
+            <p>ให้ AI ช่วยเริ่มใบสมัครและดูสถานะ แอปจะให้เข้าสู่ระบบก่อน และใบสมัครจะส่งจริงเมื่อคุณกดยืนยันเองเท่านั้น</p>
             <Copy value={data.mcp_applicant} />
           </section>
           <h2>วิธีเพิ่ม</h2>
           <ol className="steps">
-            <li><b>Claude</b>: Settings &gt; Connectors &gt; Add custom connector วางที่อยู่ด้านบน</li>
+            <li><b>Claude</b>: ตั้งค่า &gt; Connectors &gt; Add custom connector แล้ววางที่อยู่ด้านบน</li>
             <li><b>ChatGPT</b>: Settings &gt; Apps &amp; Connectors &gt; Advanced เปิด Developer mode แล้วสร้าง connector ด้วยที่อยู่เดียวกัน</li>
             <li>ลองถาม: "มีทุนอะไรบ้าง", "ชอบเขียนโปรแกรมกับคณิต ควรเรียนอะไร"</li>
           </ol>
-          <p className="muted">ข้อมูลแบบข้อความสำหรับ AI: <a href="/llms.txt">llms.txt</a></p>
           <McpUsage />
         </>
       )}

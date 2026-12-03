@@ -72,7 +72,7 @@ export function Register() {
   return (
     <section className="narrow">
       <h1>สร้างบัญชีผู้สมัคร</h1>
-      <p className="muted">ใช้ยื่นใบสมัครและให้ AI ของคุณช่วยสมัครผ่าน connector</p>
+      <p className="muted">ใช้ยื่นใบสมัคร ติดตามสถานะ และให้แอป AI ของคุณช่วยสมัครได้</p>
       {error && <ErrorBox error={error} />}
       <form className="form" onSubmit={submit}>
         <label>ชื่อ-นามสกุล<input autoComplete="name" value={f.full_name} maxLength={200}

@@ -18,13 +18,13 @@ const TOOL_TH: Record<string, string> = {
   get_application_status: "ดูสถานะใบสมัคร",
 };
 
-function Bars({ rows }: { rows: { label: string; sub?: string; count: number }[] }) {
+function Bars({ rows }: { rows: { label: string; count: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <ul className="bars">
       {rows.map((r) => (
         <li key={r.label}>
-          <span className="bars-label">{r.label}{r.sub && <code>{r.sub}</code>}</span>
+          <span className="bars-label">{r.label}</span>
           <span className="bars-track"><span className="bars-fill" style={{ width: `${(r.count / max) * 100}%` }} /></span>
           <span className="bars-n">{r.count.toLocaleString("th-TH")}</span>
         </li>
@@ -59,27 +59,27 @@ export default function McpUsage() {
   if (!data) return null;
   return (
     <section className="panel usage" aria-labelledby="usage-h">
-      <h2 id="usage-h">การเรียกใช้ผ่านแพลตฟอร์ม AI</h2>
+      <h2 id="usage-h">มีคนถามผ่านแอป AI แล้วกี่ครั้ง</h2>
       <p className="usage-total">
         <b>{data.total.toLocaleString("th-TH")}</b> ครั้งใน {data.days} วันล่าสุด
         <span className="muted"> (สำเร็จ {data.ok.toLocaleString("th-TH")} ครั้ง, ทั้งหมดตั้งแต่เปิดระบบ {data.all_time.toLocaleString("th-TH")} ครั้ง)</span>
       </p>
       {data.total === 0 ? (
-        <p className="muted">ยังไม่มีการเรียกใช้ในช่วงนี้ ลองเพิ่ม connector ด้านบนแล้วถามคำถามแรก</p>
+        <p className="muted">ยังไม่มีคนถามในช่วงนี้</p>
       ) : (
         <>
           <Days rows={data.by_day} days={data.days} />
           <div className="usage-cols">
             <div>
-              <h3>แยกตาม tool</h3>
-              <Bars rows={data.by_tool.map((t) => ({ label: TOOL_TH[t.tool] ?? t.tool, sub: t.tool, count: t.count }))} />
+              <h3>ถามเรื่องอะไร</h3>
+              <Bars rows={data.by_tool.map((t) => ({ label: TOOL_TH[t.tool] ?? t.tool, count: t.count }))} />
             </div>
             <div>
-              <h3>แยกตามแพลตฟอร์ม</h3>
+              <h3>ผ่านแอปไหน</h3>
               <Bars rows={data.by_platform.map((p) => ({ label: p.platform, count: p.count }))} />
             </div>
           </div>
-          <p className="muted small">นับเฉพาะจำนวนครั้ง ไม่เก็บและไม่แสดงคำถามหรือข้อมูลผู้ใช้ แพลตฟอร์มระบุจากชื่อแอปที่ส่งมากับคำขอ</p>
+          <p className="muted small">นับเฉพาะจำนวนครั้ง ไม่แสดงคำถามหรือข้อมูลของผู้ใช้</p>
         </>
       )}
     </section>

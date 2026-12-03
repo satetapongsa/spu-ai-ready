@@ -31,7 +31,6 @@ export default function Search() {
   return (
     <>
       <h1>ค้นหาข้อมูลมหาวิทยาลัย</h1>
-      <p className="muted">ใช้ตัวค้นหาเดียวกับ tool <code>search_spu_info</code> ที่ AI เรียกผ่าน MCP</p>
       <form className="search-bar" onSubmit={submit} role="search">
         <label htmlFor="sq" className="sr-only">คำค้นหา</label>
         <input id="sq" value={text} onChange={(e) => setText(e.target.value)} maxLength={200}
@@ -54,7 +53,7 @@ export default function Search() {
             <li key={h.url} className="hit">
               <ResultLink h={h} />
               <p>{h.text}</p>
-              <span className="src">{KIND[h.kind] ?? h.kind} · คะแนน {h.score}</span>
+              <span className="src">{KIND[h.kind] ?? h.kind}</span>
             </li>
           ))}
         </ol>

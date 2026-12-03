@@ -94,9 +94,6 @@ export default function Layout() {
         <div className="wrap">
           <p>SPU AI Ready Platform สำหรับมหาวิทยาลัยศรีปทุม พัฒนาโดย{" "}
             <a href="https://taisolution.tech" rel="noopener">บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด</a></p>
-          <p className="muted">
-            <a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">sitemap</a> · <Link to="/connect">MCP connector</Link>
-          </p>
         </div>
       </footer>
     </>
