@@ -3,7 +3,7 @@
  * The paths in public/_routes.json reach this function: API and AEO files go to the backend,
  * app pages get their SEO tags written in (edge/seo.ts); files are served by Pages directly.
  */
-import { isProxied, proxy } from "../edge/proxy";
+import { isProxied, proxy, SEO_FILES, seoFile } from "../edge/proxy";
 import { isPage, renderPage } from "../edge/seo";
 
 interface Env {
@@ -14,6 +14,7 @@ interface Env {
 
 export const onRequest: PagesFunction<Env> = ({ request, env, waitUntil }) => {
   const path = new URL(request.url).pathname;
+  if (SEO_FILES.includes(path)) return seoFile(request, env.BACKEND_URL, { waitUntil });
   if (isProxied(path)) return proxy(request, env.BACKEND_URL);
   if (isPage(request, path)) return renderPage(request, env.ASSETS, env.BACKEND_URL, { waitUntil },
     { googleVerification: env.GOOGLE_SITE_VERIFICATION });

@@ -33,3 +33,44 @@ export async function proxy(request: Request, backendUrl: string | undefined): P
   });
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
 }
+
+/** Files search engines fetch on their own schedule; they must answer even while Render is asleep. */
+export const SEO_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"];
+
+const FILE_FRESH_MS = 10 * 60 * 1000;
+const FILE_TIMEOUT_MS = 25_000; // long enough for Render to wake up
+const files = new Map<string, { at: number; body: string; type: string }>();
+
+/**
+ * GET and HEAD for the SEO files: the last good copy in this worker answers at once, a stale copy is refreshed
+ * in the background, and with no copy at all the crawler gets 503 + Retry-After instead of a timeout.
+ * HEAD is sent to the backend as GET (FastAPI answers HEAD with 405) and returns no body.
+ */
+export async function seoFile(request: Request, backendUrl: string | undefined,
+  ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
+  const path = new URL(request.url).pathname;
+  if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  const backend = (backendUrl || "").replace(/\/+$/, "");
+  const load = async () => {
+    if (!validBackend(backend)) return null;
+    try {
+      const res = await fetch(backend + path, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
+      if (!res.ok) return null;
+      const kept = { at: Date.now(), body: await res.text(), type: res.headers.get("Content-Type") ?? "text/plain" };
+      files.set(path, kept);
+      return kept;
+    } catch {
+      return null;
+    }
+  };
+  let file = files.get(path) ?? null;
+  if (file && Date.now() - file.at > FILE_FRESH_MS) ctx.waitUntil(load());
+  if (!file) file = await load();
+  if (!file) {
+    return new Response(request.method === "HEAD" ? null : "Temporarily unavailable, try again shortly.",
+      { status: 503, headers: { "Retry-After": "120", "Content-Type": "text/plain; charset=utf-8" } });
+  }
+  return new Response(request.method === "HEAD" ? null : file.body, {
+    headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=600", "X-Content-Type-Options": "nosniff" },
+  });
+}
