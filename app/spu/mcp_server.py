@@ -15,7 +15,7 @@ import anyio
 import logging
 import os
 import time
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from pydantic import Field
 from sqlalchemy import select
@@ -188,13 +188,16 @@ def _private_tool(fn):
 def search_spu_info(
     query: Annotated[str, Field(min_length=2, max_length=200, description="คำถามหรือคำค้น ภาษาไทยหรืออังกฤษ")],
     top_k: Annotated[int, Field(ge=1, le=8, description="จำนวนผลลัพธ์")] = 5,
+    category: Annotated[Optional[Literal["program", "page", "web"]],
+                        Field(description="จำกัดประเภท: program = หลักสูตร, page = ข้อมูลรับสมัคร/ทุน/ค่าเทอม, "
+                                          "web = หน้าเว็บที่นำเข้า (ไม่ใส่ = ทุกประเภท)")] = None,
     ctx: Context = None,  # type: ignore[assignment]
 ):
     """ค้นหาข้อมูลมหาวิทยาลัย (หลักสูตร ค่าเล่าเรียน ทุน การสมัคร) แบบ hybrid search ตอบพร้อมลิงก์แหล่งที่มา"""
     with session_scope() as s:
-        hits = search(s, query, top_k)
+        hits = search(s, query, top_k, category)
     results = [{"title": h.title, "url": h.url if h.url.startswith("http") else config.PUBLIC_BASE_URL + h.url,
-                "excerpt": h.text[:500], "score": h.score} for h in hits]
+                "category": h.kind, "excerpt": h.text, "score": h.score} for h in hits]
     out = {"results": results, "note": NOTE}
     if not results:
         out["hint"] = "ไม่พบข้อมูล แนะนำให้ผู้ใช้ติดต่อฝ่ายรับสมัคร หรือดู " + config.PUBLIC_BASE_URL + "/llms.txt"

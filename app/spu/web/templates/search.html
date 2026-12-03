@@ -13,8 +13,9 @@
     {% for h in hits %}
     <div class="hit">
       <a href="{{ h.url }}"><b>{{ h.title }}</b></a>
-      <div>{{ h.text[:280] }}{% if h.text|length > 280 %}...{% endif %}</div>
-      <div class="src">{{ h.url }} &nbsp;|&nbsp; คะแนน {{ h.score }}</div>
+      <div>{{ h.text }}</div>
+      <div class="src">{{ {"program": "หลักสูตร", "page": "ข้อมูลมหาวิทยาลัย", "web": "หน้าเว็บ"}.get(h.kind, h.kind) }}
+        &nbsp;|&nbsp; {{ h.url }} &nbsp;|&nbsp; คะแนน {{ h.score }}</div>
     </div>
     {% endfor %}
   {% else %}

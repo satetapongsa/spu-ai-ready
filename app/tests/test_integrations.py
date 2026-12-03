@@ -102,3 +102,23 @@ def test_platform_urls_are_normalised(monkeypatch):
     assert config._host_url("X_URL", "X_HOST", "d", "/mcp") == "https://spu-mcp-abc.onrender.com/mcp"
     monkeypatch.setenv("X_URL", "https://custom.example/")
     assert config._host_url("X_URL", "X_HOST", "d") == "https://custom.example"
+
+
+def test_snippet_centres_on_matched_word():
+    from spu.knowledge import snippet
+    text = "ก" * 500 + " ทุนเรียนดี ให้นักศึกษาที่มีผลการเรียนดี " + "ข" * 500
+    out = snippet(text, "ทุนเรียนดี")
+    assert "ทุนเรียนดี" in out and out.startswith("...") and out.endswith("...")
+    assert snippet("short text", "nothing") == "short text"
+
+
+def test_like_pattern_is_escaped():
+    from spu.knowledge import _like
+    assert _like(r"100%_a\b") == r"100\%\_a\\b"
+
+
+def test_memory_rate_limiter_counts_per_window():
+    from spu.security import RateLimiter
+    rl = RateLimiter(None, "memory")
+    assert [rl.hit("k", 2, 60) for _ in range(3)] == [True, True, False]
+    assert rl.healthy()
