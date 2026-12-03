@@ -53,7 +53,15 @@ def _result(path: str, title: str, description: str, body: str, jsonld: list[dic
     return {"path": path, "status": status, "title": full, "description": _clip(description),
             "canonical": config.SITE_URL + path, "robots": "index, follow" if index else "noindex, nofollow",
             "og_type": og_type, "site_name": SITE_NAME, "locale": "th_TH",
+            "image": f"{config.SITE_URL}/og.png", "image_alt": f"{SITE_NAME}: เรียนต่อ{config.UNIVERSITY_NAME}",
+            "verification": verification() if path == "/" else {},
             "jsonld": [aeo.jsonld_script(j) for j in (jsonld or [])], "body_html": body}
+
+
+def verification() -> dict[str, str]:
+    """Search Console / Bing Webmaster ownership codes (meta tag method), set by environment variables."""
+    codes = {"google-site-verification": config.GOOGLE_SITE_VERIFICATION, "msvalidate.01": config.BING_SITE_VERIFICATION}
+    return {k: v for k, v in codes.items() if re.fullmatch(r"[A-Za-z0-9_-]{8,100}", v or "")}
 
 
 def _program_links(programs: list[Program]) -> str:
@@ -101,7 +109,8 @@ def page_seo(s: Session, path: str) -> dict:
     if path == "/programs":
         faculties = _faculties(s)
         body = "<h1>หลักสูตรทั้งหมด</h1>" + "".join(
-            f"<h2>{escape(f.name_th)}</h2><p>{escape(f.summary)}</p>{_program_links([p for p in f.programs if p.is_open])}"
+            f'<h2><a href="/faculties/{escape(f.slug)}">{escape(f.name_th)}</a></h2><p>{escape(f.summary)}</p>'
+            f"{_program_links([p for p in f.programs if p.is_open])}"
             for f in faculties)
         programs = [p for f in faculties for p in f.programs if p.is_open]
         items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
@@ -113,7 +122,7 @@ def page_seo(s: Session, path: str) -> dict:
     m = re.fullmatch(r"/programs/([a-z0-9-]{1,120})", path)
     if m:
         p = s.scalar(select(Program).where(Program.slug == m.group(1))
-                     .options(selectinload(Program.skills), selectinload(Program.faculty)))
+                     .options(selectinload(Program.skills), selectinload(Program.faculty).selectinload(Faculty.programs)))
         if not p:
             return not_found(path)
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
@@ -124,11 +133,35 @@ def page_seo(s: Session, path: str) -> dict:
                 f"<li>ค่าเล่าเรียนประมาณ {p.tuition_per_term:,.0f} บาทต่อภาคการศึกษา</li>"
                 f"<li>ทักษะที่ได้: {escape(', '.join(k.skill for k in p.skills))}</li>"
                 f"<li>อาชีพหลังจบ: {escape(p.careers)}</li></ul>"
-                f'<p><a href="/admissions">ดูรอบรับสมัคร</a></p>')
+                f'<p><a href="/faculties/{escape(p.faculty.slug)}">{escape(p.faculty.name_th)}</a> · '
+                f'<a href="/admissions">ดูรอบรับสมัคร</a></p>')
+        related = [o for o in p.faculty.programs if o.id != p.id and o.is_open]
+        if related:
+            body += f"<h2>หลักสูตรอื่นใน{escape(p.faculty.name_th)}</h2>{_program_links(related)}"
         return _result(path, f"{p.name_th} ({p.name_en})", desc, body,
                        [aeo.program_jsonld(p, base, aeo.current_round(rounds)),
-                        _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"), (p.name_th, path)])],
+                        _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"),
+                                           (p.faculty.name_th, f"/faculties/{p.faculty.slug}"), (p.name_th, path)])],
                        index=p.is_open, og_type="article")
+
+    m = re.fullmatch(r"/faculties/([a-z0-9-]{1,60})", path)
+    if m:
+        f = s.scalar(select(Faculty).where(Faculty.slug == m.group(1)).options(selectinload(Faculty.programs)))
+        if not f:
+            return not_found(path)
+        programs = [p for p in f.programs if p.is_open]
+        names = ", ".join(p.name_th for p in programs)
+        desc = f"{f.name_th} {uni} ({f.name_en}) {f.summary} เปิดสอน {len(programs)} หลักสูตร: {names}"
+        org = {"@context": "https://schema.org", "@type": "CollegeOrUniversity", "name": f"{f.name_th} {uni}",
+               "alternateName": f.name_en, "url": base + path, "description": f.summary,
+               "parentOrganization": {"@type": "CollegeOrUniversity", "name": uni, "url": base}}
+        items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+            {"@type": "ListItem", "position": i, "url": f"{base}/programs/{p.slug}", "name": p.name_th}
+            for i, p in enumerate(programs, 1)]}
+        body = (f"<h1>{escape(f.name_th)}</h1><p>{escape(f.name_en)}</p><p>{escape(f.summary)}</p>"
+                f"<h2>หลักสูตรที่เปิดสอน</h2>{_program_links(programs)}")
+        return _result(path, f"{f.name_th} ({f.name_en})", desc, body,
+                       [org, items, _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"), (f.name_th, path)])])
 
     if path == "/admissions":
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))

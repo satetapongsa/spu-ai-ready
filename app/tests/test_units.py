@@ -144,3 +144,11 @@ def test_seo_result_escapes_and_marks_private_pages_noindex():
     assert seo.page_seo(None, "/me")["robots"].startswith("noindex")
     assert seo.page_seo(None, "/applications/confirm/abc")["robots"].startswith("noindex")
     assert seo.not_found("/nope")["status"] == 404
+
+
+def test_seo_verification_codes_are_validated(monkeypatch):
+    from spu import config, seo
+    monkeypatch.setattr(config, "GOOGLE_SITE_VERIFICATION", "abcDEF123_-xyz")
+    monkeypatch.setattr(config, "BING_SITE_VERIFICATION", '"><script>')
+    assert seo.verification() == {"google-site-verification": "abcDEF123_-xyz"}
+    assert seo.page_seo(None, "/me")["verification"] == {}

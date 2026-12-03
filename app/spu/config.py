@@ -45,6 +45,9 @@ PUBLIC_BASE_URL = _host_url("PUBLIC_BASE_URL", "PUBLIC_HOST", "http://localhost:
 # where people open the site (the React app on Cloudflare Pages); links shown to users and AI point here.
 # PUBLIC_BASE_URL stays the backend: OAuth issuer, AEO files, staff/admin console.
 SITE_URL = (os.getenv("SITE_URL", "").strip() or PUBLIC_BASE_URL).rstrip("/")
+# ownership codes for Google Search Console / Bing Webmaster Tools (HTML meta tag method); public values
+GOOGLE_SITE_VERIFICATION = os.getenv("GOOGLE_SITE_VERIFICATION", "").strip()
+BING_SITE_VERIFICATION = os.getenv("BING_SITE_VERIFICATION", "").strip()
 MCP_PUBLIC_URL = _host_url("MCP_PUBLIC_URL", "MCP_PUBLIC_HOST", "http://localhost:8301/mcp", "/mcp")
 COOKIE_SECURE = _bool("COOKIE_SECURE")
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP. Only when the ports are reachable solely through

@@ -78,7 +78,8 @@ def build_llms_full(docs: list[KbDocument], base_url: str) -> str:
 
 def org_jsonld(base_url: str) -> dict:
     return {"@context": "https://schema.org", "@type": "CollegeOrUniversity",
-            "name": config.UNIVERSITY_NAME, "alternateName": config.UNIVERSITY_NAME_EN, "url": base_url}
+            "name": config.UNIVERSITY_NAME, "alternateName": config.UNIVERSITY_NAME_EN, "url": base_url,
+            "logo": f"{base_url}/icon-512.png"}
 
 
 def program_jsonld(p: Program, base_url: str, current_round: AdmissionRound | None = None) -> dict:
@@ -127,6 +128,7 @@ def rebuild_all(s: Session) -> dict[str, int]:
     entries = [("/", latest), ("/programs", latest), ("/admissions", max([r.updated_at for r in rounds] + [latest])),
                ("/recommend", latest), ("/chat", latest), ("/connect", latest)]
     entries += [(f"/programs/{p.slug}", p.updated_at) for p in programs]
+    entries += [(f"/faculties/{f.slug}", max([f.updated_at] + [p.updated_at for p in f.programs])) for f in faculties]
     entries += [(d.url, d.updated_at) for d in pages]
     files = {
         "robots.txt": (build_robots(base, config.ALLOW_AI_TRAINING), "text/plain; charset=utf-8"),

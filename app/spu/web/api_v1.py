@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import config, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
-from ..models import AdmissionRound, KbDocument, Program, User
+from ..models import AdmissionRound, Faculty, KbDocument, Program, User
 from ..recommend import recommend
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
 from ..seo import page_seo
@@ -156,10 +156,25 @@ def program(request: Request, slug: str):
     rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
     with session_scope() as s:
         p = s.scalar(select(Program).where(Program.slug == slug[:120])
-                     .options(selectinload(Program.skills), selectinload(Program.faculty)))
+                     .options(selectinload(Program.skills), selectinload(Program.faculty).selectinload(Faculty.programs)))
         if not p:
             raise HTTPException(404, "ไม่พบหลักสูตรนี้")
-        return {"program": services.program_dict(p), "rounds": _rounds(s)}
+        related = [{"slug": o.slug, "name_th": o.name_th, "name_en": o.name_en, "summary": o.summary}
+                   for o in p.faculty.programs if o.id != p.id and o.is_open]
+        return {"program": {**services.program_dict(p), "faculty_slug": p.faculty.slug}, "rounds": _rounds(s),
+                "related": related}
+
+
+@router.get("/faculties/{slug}")
+def faculty(request: Request, slug: str):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        f = s.scalar(select(Faculty).where(Faculty.slug == slug[:60])
+                     .options(selectinload(Faculty.programs).selectinload(Program.skills)))
+        if not f:
+            raise HTTPException(404, "ไม่พบคณะนี้")
+        return {"slug": f.slug, "name_th": f.name_th, "name_en": f.name_en, "summary": f.summary,
+                "programs": [services.program_dict(p) for p in f.programs if p.is_open]}
 
 
 @router.get("/admissions")
