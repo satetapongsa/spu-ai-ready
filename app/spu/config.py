@@ -48,6 +48,8 @@ SITE_URL = (os.getenv("SITE_URL", "").strip() or PUBLIC_BASE_URL).rstrip("/")
 # ownership codes for Google Search Console / Bing Webmaster Tools (HTML meta tag method); public values
 GOOGLE_SITE_VERIFICATION = os.getenv("GOOGLE_SITE_VERIFICATION", "").strip()
 BING_SITE_VERIFICATION = os.getenv("BING_SITE_VERIFICATION", "").strip()
+# IndexNow key (32 hex characters, public): the web app must serve it at SITE_URL/<key>.txt
+INDEXNOW_KEY = os.getenv("INDEXNOW_KEY", "").strip().lower()
 MCP_PUBLIC_URL = _host_url("MCP_PUBLIC_URL", "MCP_PUBLIC_HOST", "http://localhost:8301/mcp", "/mcp")
 COOKIE_SECURE = _bool("COOKIE_SECURE")
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP. Only when the ports are reachable solely through

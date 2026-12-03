@@ -191,3 +191,18 @@ def test_chat_disabled_without_key_except_ollama(monkeypatch):
 def test_mcp_client_maps_to_platform(client, name):
     from spu.stats import platform_name
     assert platform_name(client) == name
+
+
+def test_indexnow_only_for_public_https_site(monkeypatch):
+    from spu import config, indexnow
+    monkeypatch.setattr(config, "INDEXNOW_KEY", "a" * 32)
+    monkeypatch.setattr(config, "SITE_URL", "http://localhost:8300")
+    assert not indexnow.enabled()
+    monkeypatch.setattr(config, "SITE_URL", "https://site.example")
+    assert indexnow.enabled()
+    xml = "<loc>https://site.example/</loc><loc>https://site.example/programs</loc><loc>https://evil.example/x</loc>"
+    assert indexnow.sitemap_urls(xml) == ["https://site.example/", "https://site.example/programs"]
+    p = indexnow.payload(["https://site.example/"])
+    assert p["host"] == "site.example" and p["keyLocation"] == "https://site.example/" + "a" * 32 + ".txt"
+    monkeypatch.setattr(config, "INDEXNOW_KEY", "not-a-key")
+    assert not indexnow.enabled()

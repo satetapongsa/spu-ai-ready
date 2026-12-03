@@ -21,7 +21,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from . import aeo, bootstrap
+from . import aeo, bootstrap, indexnow
 from .db import session_scope
 from .knowledge import reindex_all, sync_program
 from .models import Faculty, Program, ProgramSkill, User
@@ -58,6 +58,11 @@ def serve() -> None:
                 raise
             log.exception("init failed (attempt %s/10), retrying in 6 s", attempt)
             time.sleep(6)
+    try:  # tell search engines about the pages; never blocks the start for long
+        with session_scope() as s:
+            indexnow.submit_sitemap(s)
+    except Exception:
+        log.exception("IndexNow submit failed")
     port = os.getenv("PORT", "8300")
     workers = os.getenv("WEB_WORKERS", "1")
     args = ["uvicorn", "spu.web.main:app", "--host", "0.0.0.0", "--port", port, "--proxy-headers",
@@ -112,7 +117,7 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m spu.manage")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("migrate", "init", "serve", "reindex", "rebuild-aeo"):
+    for name in ("migrate", "init", "serve", "reindex", "rebuild-aeo", "indexnow"):
         sub.add_parser(name)
     r = sub.add_parser("set-role")
     r.add_argument("email")
@@ -132,6 +137,9 @@ def main(argv: list[str] | None = None) -> None:
     elif a.cmd == "rebuild-aeo":
         with session_scope() as s:
             aeo.rebuild_all(s)
+    elif a.cmd == "indexnow":
+        with session_scope() as s:
+            log.info("IndexNow: %s URLs sent", indexnow.submit_sitemap(s))
     elif a.cmd == "set-role":
         set_role(a.email, a.role)
     elif a.cmd == "import-catalog":
