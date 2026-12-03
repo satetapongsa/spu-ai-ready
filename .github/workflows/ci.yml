@@ -39,7 +39,7 @@ jobs:
         run: docker compose run --rm --no-deps mcp python scripts/smoke.py
 
       - name: Dependency audit
-        run: docker compose run --rm --no-deps mcp sh -c "pip install -q pip-audit && pip-audit -r requirements.txt"
+        run: docker compose run --rm --no-deps mcp sh -c "pip install -q --no-warn-script-location pip-audit && python -m pip_audit -r requirements.txt"
 
       - name: Logs on failure
         if: failure()
