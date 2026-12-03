@@ -2,6 +2,7 @@
 
   migrate                  apply database migrations (alembic upgrade head)
   init                     migrate, load sample data if empty, create the admin from env, build AEO files
+  serve                    init (waits for the database), then start the web server on $PORT
   reindex                  re-embed the knowledge base (after changing EMBEDDING_PROVIDER)
   rebuild-aeo              rebuild robots.txt, sitemap.xml, llms.txt, llms-full.txt
   set-role EMAIL ROLE      ROLE = applicant | staff | admin
@@ -12,7 +13,9 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -41,6 +44,26 @@ def init() -> None:
         bootstrap.ensure_admin(s)
         aeo.rebuild_all(s)
     log.info("init done")
+
+
+def serve() -> None:
+    """Start command for platforms without a pre-deploy step (Render free): init, then replace this process
+    with uvicorn. Avoids shell quoting in the platform's start command."""
+    for attempt in range(1, 11):
+        try:
+            init()
+            break
+        except Exception:
+            if attempt == 10:
+                raise
+            log.exception("init failed (attempt %s/10), retrying in 6 s", attempt)
+            time.sleep(6)
+    port = os.getenv("PORT", "8300")
+    workers = os.getenv("WEB_WORKERS", "1")
+    args = ["uvicorn", "spu.web.main:app", "--host", "0.0.0.0", "--port", port, "--proxy-headers",
+            "--forwarded-allow-ips", "*", "--workers", workers]
+    log.info("starting web on port %s", port)
+    os.execvp(args[0], args)
 
 
 def set_role(email: str, role: str) -> None:
@@ -89,7 +112,7 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m spu.manage")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("migrate", "init", "reindex", "rebuild-aeo"):
+    for name in ("migrate", "init", "serve", "reindex", "rebuild-aeo"):
         sub.add_parser(name)
     r = sub.add_parser("set-role")
     r.add_argument("email")
@@ -101,6 +124,8 @@ def main(argv: list[str] | None = None) -> None:
         migrate()
     elif a.cmd == "init":
         init()
+    elif a.cmd == "serve":
+        serve()
     elif a.cmd == "reindex":
         with session_scope() as s:
             log.info("re-embedded %s chunks", reindex_all(s))

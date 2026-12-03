@@ -30,8 +30,8 @@ services:
     region: singapore
     dockerContext: ./app
     dockerfilePath: ./app/Dockerfile
-    # migrations + sample data run before the server starts (free plans have no pre-deploy step)
-    dockerCommand: sh -c "python -m spu.manage init && exec uvicorn spu.web.main:app --host 0.0.0.0 --port 8300 --proxy-headers --forwarded-allow-ips='*' --workers 1"
+    # migrations + sample data run before the server starts (free plans have no pre-deploy step); see spu/manage.py serve
+    dockerCommand: python -m spu.manage serve
     healthCheckPath: /readyz
     autoDeploy: true
     envVars:
