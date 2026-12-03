@@ -106,9 +106,8 @@ def check_authorize(s: Session, q: dict) -> tuple[OAuthClient, dict]:
         raise OAuthError("unsupported_response_type", "only response_type=code")
     if q.get("code_challenge_method") != "S256" or not CHALLENGE.match(params["code_challenge"]):
         raise OAuthError("invalid_request", "PKCE with code_challenge_method=S256 is required")
-    scopes = set((q.get("scope") or config.OAUTH_SCOPE).split())
-    if not scopes <= {config.OAUTH_SCOPE}:
-        raise OAuthError("invalid_scope", f"only scope {config.OAUTH_SCOPE}")
+    # AI clients may add generic scopes (offline_access, openid ...); only OAUTH_SCOPE is ever granted
+    # (RFC 6749 3.3 lets the server issue fewer scopes than requested), so unknown ones are ignored
     if params["resource"] and params["resource"].rstrip("/") != config.MCP_APPLICANT_URL.rstrip("/"):
         raise OAuthError("invalid_target", "unknown resource")
     return client, params
