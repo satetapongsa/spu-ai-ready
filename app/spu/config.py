@@ -63,6 +63,9 @@ CONFIRM_LINK_MINUTES = 30
 CONSENT_VERSION = "2027-01"
 UNIVERSITY_NAME = "มหาวิทยาลัยศรีปทุม"
 UNIVERSITY_NAME_EN = "Sripatum University"
+# The platform is developed by T.A.I. Solution Service for the university (shown in the footer and README)
+DEVELOPER_NAME = os.getenv("DEVELOPER_NAME", "บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด")
+DEVELOPER_URL = os.getenv("DEVELOPER_URL", "https://taisolution.tech")
 SAMPLE_DATA_NOTE = "ข้อมูลในระบบนี้เป็นข้อมูลตัวอย่างสำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย"
 
 # MCP endpoints: public tools without sign-in, applicant tools behind OAuth 2.1 / personal token
