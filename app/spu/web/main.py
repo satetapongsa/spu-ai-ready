@@ -30,6 +30,9 @@ app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cook
                    max_age=8 * 3600, same_site="lax", https_only=config.COOKIE_SECURE)
 
 
+SEPARATE_SITE = config.SITE_URL != config.PUBLIC_BASE_URL
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     resp = await call_next(request)
@@ -42,6 +45,9 @@ async def security_headers(request: Request, call_next):
     if request.url.path.startswith(("/me", "/admin", "/staff", "/applications", "/oauth", "/api/v1")):
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex"
+    elif SEPARATE_SITE and resp.headers.get("content-type", "").startswith("text/html"):
+        # the public site is the React app on SITE_URL; these server pages would be duplicate content
+        resp.headers["X-Robots-Tag"] = "noindex, follow"
     return resp
 
 
