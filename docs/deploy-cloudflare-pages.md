@@ -1,35 +1,40 @@
-# หน้าเว็บ React บน Cloudflare Pages (ไม่ต้องมี domain)
+# หน้าเว็บ React บน Cloudflare (ไม่ต้องมี domain)
 
 หน้าเว็บ (`web/`) เป็นไฟล์ static ที่ Cloudflare ส่งจากเครื่องใกล้ผู้ใช้ทั่วโลก เปิดได้ทันทีแม้หลังบ้านบน Render กำลังหลับ
-ได้ที่อยู่ฟรีแบบ `https://<ชื่อโปรเจค>.pages.dev`
+ได้ที่อยู่ฟรีแบบ `https://<ชื่อโปรเจค>.<บัญชี>.workers.dev` (หรือ `.pages.dev` ถ้าใช้ Pages)
 
 ```
-browser --> Cloudflare Pages (React app, ไฟล์ static)
+browser --> Cloudflare Workers static assets (React app)
               |  /api/*, /llms.txt, /robots.txt, /sitemap.xml
               v
-            Pages Function (functions/[[path]].ts) --HTTPS--> Render: spu-web (FastAPI) --> PostgreSQL
+            Worker (web/edge/worker.ts) --HTTPS--> Render: spu-web (FastAPI) --> PostgreSQL
 ```
 
-Pages Function ส่งต่อคำขอ API ไปหลังบ้านบนโดเมนเดียวกัน cookie ของ session จึงเป็น first-party ไม่ต้องตั้ง CORS
+Worker ส่งต่อคำขอ API ไปหลังบ้านบนโดเมนเดียวกัน cookie ของ session จึงเป็น first-party ไม่ต้องตั้ง CORS
 
-## ขั้นตอน (ครั้งแรก)
+## ขั้นตอน (Cloudflare Workers, แบบที่ Cloudflare แนะนำตอนนี้)
 
-1. Cloudflare dashboard > **Workers & Pages** > **Create** > แท็บ **Pages** > **Connect to Git** > เลือก repo `spu-ai-ready`
-2. ตั้งค่า build:
+repo มี `wrangler.jsonc` และ `package.json` ที่ root แล้ว ใช้ค่าตั้งต้นของ Cloudflare ได้เลย
+
+1. Cloudflare dashboard > **Workers & Pages** > **Create** > **Import a repository** > เลือก `spu-ai-ready`
+2. ตั้งค่า build (ค่าตั้งต้นใช้ได้):
 
    | ช่อง | ค่า |
    |---|---|
-   | Framework preset | `React (Vite)` หรือ None |
-   | Root directory | `web` |
    | Build command | `npm run build` |
-   | Build output directory | `dist` |
+   | Deploy command | `npx wrangler deploy` |
+   | Root directory | `/` |
 
-3. **Environment variables** (Production) เพิ่ม `BACKEND_URL` = `https://spu-web-xxxx.onrender.com` (ที่อยู่จริงของ spu-web, ไม่มี `/` ท้าย)
-4. กด **Save and Deploy** ได้ที่อยู่ `https://spu-ai-ready.pages.dev` (ชื่อจริงดูในหน้าโปรเจค)
-5. กลับไป Render > **Environment Groups** > `spu-shared` เพิ่ม `SITE_URL` = ที่อยู่ pages.dev จากข้อ 4 แล้ว Save
-   (ลิงก์ที่ AI และอีเมลส่งให้ผู้ใช้ เช่น หน้ายืนยันใบสมัคร จะชี้มาที่หน้าเว็บนี้)
+3. กด **Deploy** ได้ที่อยู่ `https://spu-ai-ready.<บัญชี>.workers.dev` (ดูในแท็บ Overview / Domains)
+4. Render > **Environment Groups** > `spu-shared` เพิ่ม `SITE_URL` = ที่อยู่จากข้อ 3
 
-หลังจากนี้ push ขึ้น `main` เมื่อไร Cloudflare build ใหม่ให้เอง
+ที่อยู่หลังบ้านตั้งไว้ใน `wrangler.jsonc` (`vars.BACKEND_URL`) ถ้าชื่อ service บน Render เปลี่ยน ให้แก้ที่ไฟล์นี้แล้ว push
+push ขึ้น `main` เมื่อไร Cloudflare build และ deploy ใหม่ให้เอง
+
+### ถ้าใช้ Cloudflare Pages แทน
+
+Root directory `web`, Build command `npm run build`, Output `dist`, ตั้ง environment variable `BACKEND_URL`
+(Pages ใช้ `web/functions/[[path]].ts` ส่วน Workers ใช้ `web/edge/worker.ts` ทั้งคู่เรียกโค้ด proxy ตัวเดียวกัน)
 
 ## อะไรอยู่ที่ไหน
 

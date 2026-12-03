@@ -42,9 +42,9 @@ flowchart LR
         BOT["AI crawler<br/>GPTBot, ClaudeBot ..."]
     end
 
-    subgraph CF["Cloudflare Pages"]
+    subgraph CF["Cloudflare Workers"]
         SPA["React app<br/>(web/)"]
-        FN["Pages Function<br/>/api/* proxy"]
+        FN["Edge worker<br/>/api/* proxy"]
     end
 
     subgraph Render["Render (Singapore)"]
@@ -72,8 +72,8 @@ flowchart LR
 
 | ชั้น | เทคโนโลยี | อยู่ที่ |
 |---|---|---|
-| หน้าเว็บ | React 19, TypeScript, Vite, React Router | `web/` บน Cloudflare Pages |
-| Edge proxy | Cloudflare Pages Functions | `web/functions/[[path]].ts` |
+| หน้าเว็บ | React 19, TypeScript, Vite, React Router | `web/` บน Cloudflare |
+| Edge proxy | Cloudflare Worker (หรือ Pages Function) | `web/edge/` |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Jinja2 (หน้าหลังบ้าน) | `app/spu/` บน Render |
 | MCP | MCP Python SDK (FastMCP), Streamable HTTP | `app/spu/mcp_server.py` |
 | ฐานข้อมูล | PostgreSQL 16+ พร้อม pgvector และ pg_trgm | Render PostgreSQL / Docker |
@@ -83,7 +83,7 @@ flowchart LR
 
 **หลักการออกแบบ**
 
-- **หน้าเว็บกับหลังบ้านแยกกัน แต่โดเมนเดียวกัน**: React app เรียก `/api/*` บนโดเมนตัวเอง Pages Function ส่งต่อไป Render ทำให้ session cookie เป็น first-party ไม่ต้องเปิด CORS
+- **หน้าเว็บกับหลังบ้านแยกกัน แต่โดเมนเดียวกัน**: React app เรียก `/api/*` บนโดเมนตัวเอง worker ที่ edge ส่งต่อไป Render ทำให้ session cookie เป็น first-party ไม่ต้องเปิด CORS
 - **AI ใช้ข้อมูลชุดเดียวกับเว็บ**: หน้าค้นหา แชทบอท และ MCP tool `search_spu_info` ใช้ฟังก์ชันค้นหาเดียวกัน
 - **AI ส่งใบสมัครเองไม่ได้**: tool สร้างได้แค่ฉบับร่าง ผู้สมัครต้องเปิดลิงก์และกดยืนยันบนเว็บ
 - **เชื่อมระบบภายนอกแบบไม่สูญหาย**: การส่งใบสมัครเขียนลง `outbox_events` ใน transaction เดียวกับใบสมัคร แล้ว worker ส่งต่อพร้อม retry (exponential backoff)
@@ -329,7 +329,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 
 | ส่วน | ที่ | คู่มือ |
 |---|---|---|
-| หน้าเว็บ React | Cloudflare Pages (`*.pages.dev` ไม่ต้องมี domain) | [docs/deploy-cloudflare-pages.md](docs/deploy-cloudflare-pages.md) |
+| หน้าเว็บ React | Cloudflare Workers (`*.workers.dev` ไม่ต้องมี domain) | [docs/deploy-cloudflare-pages.md](docs/deploy-cloudflare-pages.md) |
 | Backend, MCP, PostgreSQL | Render Blueprint (`render.yaml`) | [docs/deploy-render.md](docs/deploy-render.md) |
 | ทั้งระบบบน server ของตัวเอง | Docker + Cloudflare Tunnel | [docs/deploy-cloudflare-tunnel.md](docs/deploy-cloudflare-tunnel.md) |
 | เชื่อมระบบรับสมัครจริง | สัญญา API | [docs/integration.md](docs/integration.md) |
@@ -376,10 +376,11 @@ cd web; npm run build; npx tsc -p functions                         # type check
 
 ```
 spu-ai-ready/
-├── web/                         หน้าเว็บ React (Cloudflare Pages)
+├── web/                         หน้าเว็บ React (Cloudflare)
 │   ├── src/pages/               หน้า: หน้าแรก หลักสูตร รับสมัคร ค้นหา แนะนำสาขา แชท เชื่อมต่อ AI บัญชี
 │   ├── src/api.ts               client ของ /api/v1 (CSRF, แจ้งเมื่อหลังบ้านกำลังตื่น)
-│   └── functions/[[path]].ts    proxy /api/* และไฟล์ AEO ไปหลังบ้าน
+│   ├── edge/                    worker: proxy /api/* และไฟล์ AEO ไปหลังบ้าน
+│   └── functions/               ตัวเดียวกันสำหรับ Cloudflare Pages
 ├── app/                         Backend (Docker image เดียว ใช้ทุก service)
 │   ├── spu/
 │   │   ├── web/                 FastAPI: api_v1 (React), public, account, oauth, staff, admin
@@ -397,6 +398,7 @@ spu-ai-ready/
 │   ├── tests/                   unit tests
 │   └── scripts/smoke.py         end-to-end test
 ├── docs/                        คู่มือ deploy, แชทบอท, สัญญา API
+├── wrangler.jsonc               Cloudflare Workers deploy
 ├── render.yaml                  Render Blueprint
 ├── docker-compose.yml           ทั้งระบบบนเครื่อง
 └── .github/workflows/           CI, keep-awake
