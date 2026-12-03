@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { Faculty } from "../api";
 import ProgramCard from "../components/ProgramCard";
 import { ErrorBox, Loading } from "../components/Status";
@@ -33,7 +34,7 @@ export default function Programs() {
       {data && !faculties.length && <p className="muted">ไม่พบหลักสูตรที่ตรงกับ "{q}"</p>}
       {faculties.map((f) => (
         <section key={f.slug} className="faculty">
-          <h2>{f.name_th}</h2>
+          <h2><Link to={`/faculties/${f.slug}`}>{f.name_th}</Link></h2>
           {f.summary && <p className="muted">{f.summary}</p>}
           <div className="grid">{f.programs.map((p) => <ProgramCard key={p.slug} p={p} />)}</div>
         </section>

@@ -1,6 +1,6 @@
 /* SPU AI Ready: university pink and grey, light and dark */
-@font-face { font-family: "Sarabun"; src: url("/fonts/Sarabun-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Sarabun"; src: url("/fonts/Sarabun-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Sarabun"; src: url("/fonts/Sarabun-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sarabun"; src: url("/fonts/Sarabun-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root, [data-theme="light"] {
   --ink: #26262b; --muted: #63636b; --line: #dcdce0; --paper: #ffffff; --wash: #f3f3f5; --field: #ffffff;
@@ -182,3 +182,4 @@ th { font-size: .9rem; color: var(--muted); }
 .day { flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .day-fill { display: block; width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 0; }
 .small { font-size: .88rem; }
+.related { padding-left: 1.2rem; } .related li { margin: 4px 0; }

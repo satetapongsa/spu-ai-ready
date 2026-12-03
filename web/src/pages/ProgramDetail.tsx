@@ -4,16 +4,20 @@ import { ErrorBox, Loading } from "../components/Status";
 import { baht, ROUND_STATE, thDate } from "../format";
 import { useApi } from "../useApi";
 
+interface Related { slug: string; name_th: string; name_en: string; summary: string }
+
 export default function ProgramDetail() {
   const { slug = "" } = useParams();
-  const { data, error, loading } = useApi<{ program: Program; rounds: Round[] }>(
+  const { data, error, loading } = useApi<{ program: Program & { faculty_slug: string }; rounds: Round[]; related: Related[] }>(
     `/api/v1/programs/${encodeURIComponent(slug)}`);
   if (loading) return <Loading />;
   if (error || !data) return <ErrorBox error={error ?? "ไม่พบหลักสูตร"} />;
   const p = data.program;
   return (
     <article className="detail">
-      <p className="crumb"><Link to="/programs">หลักสูตร</Link> / {p.faculty}</p>
+      <nav className="crumb" aria-label="เส้นทาง">
+        <Link to="/programs">หลักสูตร</Link> / <Link to={`/faculties/${p.faculty_slug}`}>{p.faculty}</Link>
+      </nav>
       <h1>{p.name_th}</h1>
       <p className="muted">{p.name_en} · {p.degree}</p>
       <dl className="facts">
@@ -37,6 +41,16 @@ export default function ProgramDetail() {
         {p.is_open && <Link className="btn" to="/me#apply">สมัครหลักสูตรนี้</Link>}
         <Link className="btn ghost" to={`/chat?q=${encodeURIComponent(`เล่าเรื่องหลักสูตร${p.name_th}`)}`}>ถามแชทบอทเพิ่ม</Link>
       </div>
+      {data.related.length > 0 && (
+        <section aria-labelledby="related-h">
+          <h2 id="related-h">หลักสูตรอื่นใน{p.faculty}</h2>
+          <ul className="related">
+            {data.related.map((r) => (
+              <li key={r.slug}><Link to={`/programs/${r.slug}`}>{r.name_th}</Link> <span className="muted">{r.name_en}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

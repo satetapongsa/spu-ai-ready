@@ -7,6 +7,7 @@ import { SessionProvider } from "./session";
 import Home from "./pages/Home";
 import Programs from "./pages/Programs";
 import ProgramDetail from "./pages/ProgramDetail";
+import Faculty from "./pages/Faculty";
 import Admissions from "./pages/Admissions";
 import InfoPage from "./pages/InfoPage";
 import Search from "./pages/Search";
@@ -27,6 +28,7 @@ createRoot(document.getElementById("root")!).render(
             <Route index element={<Home />} />
             <Route path="programs" element={<Programs />} />
             <Route path="programs/:slug" element={<ProgramDetail />} />
+            <Route path="faculties/:slug" element={<Faculty />} />
             <Route path="admissions" element={<Admissions />} />
             <Route path="pages/:slug" element={<InfoPage />} />
             <Route path="search" element={<Search />} />
