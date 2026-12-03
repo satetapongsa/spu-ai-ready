@@ -22,6 +22,7 @@ from ..knowledge import KINDS, search
 from ..models import AdmissionRound, KbDocument, Program, User
 from ..recommend import recommend
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
+from ..stats import mcp_usage
 from .account import EMAIL
 from .common import client_ip, csrf_token, current_user, rate_limit
 
@@ -209,6 +210,14 @@ def recommend_api(request: Request, body: RecommendIn):
 def connect_info():
     return {"mcp_public": config.MCP_PUBLIC_URL, "mcp_applicant": config.MCP_APPLICANT_URL,
             "llms_txt": f"{config.PUBLIC_BASE_URL}/llms.txt", "console": config.PUBLIC_BASE_URL}
+
+
+@router.get("/stats/mcp")
+def mcp_stats(request: Request):
+    """How many times AI platforms called each MCP tool (last 30 days). Aggregate counts only."""
+    rate_limit(request, "stats", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        return mcp_usage(s)
 
 
 # --- applicant area ---------------------------------------------------------------------

@@ -183,3 +183,11 @@ def test_chat_disabled_without_key_except_ollama(monkeypatch):
     assert not _chat(monkeypatch, "groq", "").enabled()
     assert _chat(monkeypatch, "ollama", "").enabled()
     assert not _chat(monkeypatch, "none", "k").enabled()
+
+
+@pytest.mark.parametrize("client,name", [("claude-ai 0.1.0", "Claude"), ("ChatGPT Connector 1.0", "ChatGPT"),
+                                         ("cursor-vscode 1.2", "Cursor"), ("mcp-inspector 0.16", "MCP Inspector"),
+                                         ("", "อื่นๆ"), ("my-bot 1", "อื่นๆ")])
+def test_mcp_client_maps_to_platform(client, name):
+    from spu.stats import platform_name
+    assert platform_name(client) == name
