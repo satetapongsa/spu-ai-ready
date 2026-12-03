@@ -7,8 +7,7 @@
 | spu-web: หน้าเว็บ, ผู้ดูแล, OAuth, worker | `https://spu-web-xxxx.onrender.com` |
 | spu-mcp: MCP สาธารณะ | `https://spu-mcp-xxxx.onrender.com/mcp` |
 | spu-mcp-applicant: MCP ผู้สมัคร | `https://spu-mcp-applicant-xxxx.onrender.com/mcp` |
-| spu-db: PostgreSQL + pgvector | ภายใน Render เท่านั้น |
-| spu-redis: Key Value | ภายใน Render เท่านั้น |
+| spu-db: PostgreSQL + pgvector (เก็บตัวนับ rate limit ด้วย) | ภายใน Render เท่านั้น |
 
 ที่อยู่ของแต่ละ service ถูกส่งให้กันอัตโนมัติ (`PUBLIC_HOST`, `MCP_PUBLIC_HOST`, `MCP_APPLICANT_HOST`) ไม่ต้องตั้งเอง
 
@@ -24,6 +23,9 @@
 6. เปิด `https://<spu-web>.onrender.com/readyz` ต้องได้ `{"status":"ok",...}` แล้วเข้าสู่ระบบที่ `/login`
 
 หลังจากนี้ push ขึ้น branch `main` เมื่อไร Render deploy ใหม่ให้เอง (migration รันก่อนเปิดเว็บทุกครั้ง)
+
+ไม่ใช้ Redis บน Render เพราะแผนฟรีให้ Key Value ได้บัญชีละ 1 ตัว ระบบเก็บตัวนับ rate limit ในตาราง `rate_limits` ของ PostgreSQL แทน
+ถ้าต้องการ Redis ภายหลัง เพิ่ม service `type: keyvalue` แล้วตั้ง `REDIS_URL` ให้ทั้ง 3 service
 
 ## ข้อจำกัดของแผนฟรี
 

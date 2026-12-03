@@ -1,5 +1,7 @@
 # Render Blueprint: Dashboard > New > Blueprint > pick this repository. See docs/deploy-render.md
-# Creates: PostgreSQL (pgvector), Key Value (Redis), web, public MCP, applicant MCP.
+# Creates: PostgreSQL (pgvector), web, public MCP, applicant MCP.
+# No Redis: rate limits are shared through PostgreSQL (Render allows one free Key Value per workspace).
+# To use Redis later, add a keyvalue service and set REDIS_URL on the three services.
 # All plans are "free" for a demo; change plan to "starter" (services) / "basic-256mb" (database) for real use.
 
 envVarGroups:
@@ -44,8 +46,6 @@ services:
         sync: false
       - key: DATABASE_URL
         fromDatabase: { name: spu-db, property: connectionString }
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: spu-redis, property: connectionString }
       - key: PUBLIC_HOST
         fromService: { type: web, name: spu-web, property: host }
       - key: MCP_PUBLIC_HOST
@@ -71,8 +71,6 @@ services:
         value: "8301"
       - key: DATABASE_URL
         fromDatabase: { name: spu-db, property: connectionString }
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: spu-redis, property: connectionString }
       - key: PUBLIC_HOST
         fromService: { type: web, name: spu-web, property: host }
       - key: MCP_PUBLIC_HOST
@@ -98,20 +96,12 @@ services:
         value: "8302"
       - key: DATABASE_URL
         fromDatabase: { name: spu-db, property: connectionString }
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: spu-redis, property: connectionString }
       - key: PUBLIC_HOST
         fromService: { type: web, name: spu-web, property: host }
       - key: MCP_PUBLIC_HOST
         fromService: { type: web, name: spu-mcp, property: host }
       - key: MCP_APPLICANT_HOST
         fromService: { type: web, name: spu-mcp-applicant, property: host }
-
-  - type: keyvalue
-    name: spu-redis
-    plan: free
-    region: singapore
-    ipAllowList: []          # reachable only from services in this Render account
 
 databases:
   - name: spu-db
