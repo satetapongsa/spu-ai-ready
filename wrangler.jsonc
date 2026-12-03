@@ -1,0 +1,18 @@
+// Cloudflare Workers deploy for the React web app (web/). Build: `npm run build`, deploy: `npx wrangler deploy`.
+// Static files come from web/dist; API calls and AEO files run the worker, which forwards them to Render.
+{
+  "name": "spu-ai-ready",
+  "main": "web/edge/worker.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml"]
+  },
+  "vars": {
+    // public address of the backend (spu-web on Render); not a secret
+    "BACKEND_URL": "https://spu-web-ezwc.onrender.com"
+  },
+  "observability": { "enabled": true }
+}

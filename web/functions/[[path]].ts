@@ -1,31 +1,11 @@
 /**
- * Cloudflare Pages Function: forwards API calls and AEO files to the backend on Render.
+ * Cloudflare Pages Function (when the site is deployed with Pages instead of Workers).
  * Only the paths listed in public/_routes.json reach this function; everything else is the static React app.
- * Same-origin forwarding keeps the session cookie first-party, so the backend needs no CORS.
  */
+import { proxy } from "../edge/proxy";
+
 interface Env {
   BACKEND_URL: string; // e.g. https://spu-web-xxxx.onrender.com (Pages > Settings > Variables)
 }
 
-const HOP_BY_HOP = ["connection", "keep-alive", "transfer-encoding", "upgrade", "host", "cf-connecting-ip",
-  "x-forwarded-for", "x-forwarded-proto", "x-real-ip"];
-
-export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
-  const backend = (env.BACKEND_URL || "").replace(/\/+$/, "");
-  if (!/^https:\/\/[a-z0-9.-]+$/i.test(backend)) {
-    return Response.json({ error: { code: 500, message: "BACKEND_URL is not configured" } }, { status: 500 });
-  }
-  const url = new URL(request.url);
-  const headers = new Headers(request.headers);
-  HOP_BY_HOP.forEach((h) => headers.delete(h));
-  // the client address comes from Cloudflare, never from a header the browser sent
-  headers.set("X-Forwarded-For", request.headers.get("cf-connecting-ip") ?? "");
-  headers.set("X-Forwarded-Proto", "https");
-  const res = await fetch(backend + url.pathname + url.search, {
-    method: request.method,
-    headers,
-    body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
-    redirect: "manual",
-  });
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
-};
+export const onRequest: PagesFunction<Env> = ({ request, env }) => proxy(request, env.BACKEND_URL);

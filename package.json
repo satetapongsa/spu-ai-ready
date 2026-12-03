@@ -1,0 +1,8 @@
+{
+  "name": "spu-ai-ready",
+  "private": true,
+  "description": "Build entry for Cloudflare: the web app lives in web/, the backend in app/ (Docker).",
+  "scripts": {
+    "build": "npm --prefix web ci --no-fund --no-audit && npm --prefix web run build"
+  }
+}
