@@ -117,11 +117,14 @@ def _bearer(ctx: Context | None) -> str | None:
 
 
 def _client(ctx: Context | None) -> str:
+    """Name of the AI app calling: MCP clientInfo when the session has it, else the HTTP User-Agent
+    (stateless HTTP mode starts a fresh session per request, so clientInfo is often missing)."""
     try:
         info = ctx.session.client_params.clientInfo  # type: ignore[union-attr]
         return f"{info.name} {info.version}"[:120]
     except Exception:
-        return ""
+        req = _request(ctx)
+        return (req.headers.get("user-agent", "") if req else "")[:120]
 
 
 def logged(tool_name: str, private: bool = False):
