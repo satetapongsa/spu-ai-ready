@@ -8,12 +8,14 @@ import { isPage, renderPage } from "../edge/seo";
 
 interface Env {
   BACKEND_URL: string; // e.g. https://spu-web-xxxx.onrender.com (Pages > Settings > Variables)
+  GOOGLE_SITE_VERIFICATION?: string;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
 
 export const onRequest: PagesFunction<Env> = ({ request, env, waitUntil }) => {
   const path = new URL(request.url).pathname;
   if (isProxied(path)) return proxy(request, env.BACKEND_URL);
-  if (isPage(request, path)) return renderPage(request, env.ASSETS, env.BACKEND_URL, { waitUntil });
+  if (isPage(request, path)) return renderPage(request, env.ASSETS, env.BACKEND_URL, { waitUntil },
+    { googleVerification: env.GOOGLE_SITE_VERIFICATION });
   return env.ASSETS.fetch(request);
 };

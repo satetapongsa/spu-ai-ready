@@ -38,26 +38,46 @@ const SECURITY_HEADERS: Record<string, string> = {
 const esc = (s: unknown) =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-async function loadSeo(request: Request, path: string, backend: string, ctx: Ctx): Promise<PageSeo | null> {
-  const origin = new URL(request.url).origin;
-  const key = new Request(`${origin}/__seo/${CACHE_VERSION}${path}`);
-  const cache = (caches as unknown as { default: Cache }).default;
-  const hit = await cache.match(key);
-  if (hit) return hit.json();
+// Last good answer per path in this worker instance. The Cache API does nothing on *.workers.dev, so this
+// keeps pages full of content (for Googlebot too) when Render is asleep and answers too slowly.
+const memory = new Map<string, { at: number; seo: PageSeo }>();
+const MEMORY_MAX = 300;
+
+async function fetchSeo(request: Request, path: string, backend: string): Promise<PageSeo | null> {
   try {
     const res = await fetch(`${backend}/api/v1/seo?path=${encodeURIComponent(path)}`, {
       headers: { "X-Forwarded-For": request.headers.get("cf-connecting-ip") ?? "", Accept: "application/json" },
       signal: AbortSignal.timeout(SEO_TIMEOUT_MS),
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as PageSeo;
-    ctx.waitUntil(cache.put(key, new Response(JSON.stringify(data), {
+    const seo = (await res.json()) as PageSeo;
+    if (memory.size >= MEMORY_MAX) memory.delete(memory.keys().next().value as string);
+    memory.set(path, { at: Date.now(), seo });
+    return seo;
+  } catch {
+    return null; // backend asleep or slow
+  }
+}
+
+async function loadSeo(request: Request, path: string, backend: string, ctx: Ctx): Promise<PageSeo | null> {
+  const origin = new URL(request.url).origin;
+  const key = new Request(`${origin}/__seo/${CACHE_VERSION}${path}`);
+  const cache = (caches as unknown as { default: Cache }).default;
+  const hit = await cache.match(key);
+  if (hit) return hit.json();
+  const kept = memory.get(path);
+  if (kept && Date.now() - kept.at < CACHE_S * 1000) return kept.seo;
+  if (kept) { // stale: answer now with the old copy and refresh in the background
+    ctx.waitUntil(fetchSeo(request, path, backend));
+    return kept.seo;
+  }
+  const seo = await fetchSeo(request, path, backend);
+  if (seo) {
+    ctx.waitUntil(cache.put(key, new Response(JSON.stringify(seo), {
       headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_S}` },
     })));
-    return data;
-  } catch {
-    return null; // backend asleep or slow: send the plain app shell
   }
+  return seo;
 }
 
 function headTags(seo: PageSeo): string {
@@ -81,8 +101,12 @@ function headTags(seo: PageSeo): string {
   ].join("");
 }
 
+export interface SiteOptions { googleVerification?: string }
+
+const VERIFY_CODE = /^[A-Za-z0-9_-]{8,100}$/;
+
 export async function renderPage(request: Request, assets: Assets, backendUrl: string | undefined,
-  ctx: Ctx): Promise<Response> {
+  ctx: Ctx, site: SiteOptions = {}): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   // one address per page: /programs/ and /programs are the same page, so send the trailing-slash form away
@@ -98,11 +122,18 @@ export async function renderPage(request: Request, assets: Assets, backendUrl: s
   headers.set("Cache-Control", "public, max-age=0, must-revalidate");
   headers.delete("Content-Length");
   headers.delete("ETag");
+  // Search Console ownership tag on the home page, from the worker config so it is there even without the backend
+  const google = path === "/" && VERIFY_CODE.test(site.googleVerification ?? "") ? site.googleVerification : "";
+  const verify = new HTMLRewriter().on("head", { element: (e) => {
+    if (google && !seo?.verification?.["google-site-verification"]) {
+      e.append(`<meta name="google-site-verification" content="${esc(google)}">`, { html: true });
+    }
+  } });
   if (!seo || !shell.ok || typeof seo.title !== "string") {
-    return new Response(shell.body, { status: shell.status, headers });
+    return verify.transform(new Response(shell.body, { status: shell.status, headers }));
   }
 
-  const page = new HTMLRewriter()
+  const page = verify
     .on("title", { element: (e) => { e.setInnerContent(seo.title); } })
     .on('meta[name="description"]', { element: (e) => { e.setAttribute("content", seo.description ?? ""); } })
     .on('meta[property="og:image"]', { element: (e) => { if (seo.image) e.setAttribute("content", seo.image); } })
