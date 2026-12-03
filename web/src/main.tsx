@@ -1,0 +1,46 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import "./styles.css";
+import Layout from "./components/Layout";
+import { SessionProvider } from "./session";
+import Home from "./pages/Home";
+import Programs from "./pages/Programs";
+import ProgramDetail from "./pages/ProgramDetail";
+import Admissions from "./pages/Admissions";
+import InfoPage from "./pages/InfoPage";
+import Search from "./pages/Search";
+import Recommend from "./pages/Recommend";
+import Chat from "./pages/Chat";
+import Connect from "./pages/Connect";
+import { Login, Register } from "./pages/Auth";
+import Me from "./pages/Me";
+import Confirm from "./pages/Confirm";
+import NotFound from "./pages/NotFound";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <SessionProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="programs" element={<Programs />} />
+            <Route path="programs/:slug" element={<ProgramDetail />} />
+            <Route path="admissions" element={<Admissions />} />
+            <Route path="pages/:slug" element={<InfoPage />} />
+            <Route path="search" element={<Search />} />
+            <Route path="recommend" element={<Recommend />} />
+            <Route path="chat" element={<Chat />} />
+            <Route path="connect" element={<Connect />} />
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
+            <Route path="me" element={<Me />} />
+            <Route path="applications/confirm/:token" element={<Confirm />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </SessionProvider>
+  </StrictMode>,
+);
