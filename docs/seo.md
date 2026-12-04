@@ -9,7 +9,7 @@ therefore done at the edge.
 ```
 browser / Googlebot ──► Cloudflare Worker (web/edge/worker.ts)
                           ├─ /api/*, llms.txt, robots.txt, sitemap.xml ──► proxied to Render
-                          ├─ files (/assets, /fonts, og.png ...) ──► static assets
+                          ├─ files (/assets, /fonts, og-share.png ...) ──► static assets
                           └─ pages ──► index.html + GET /api/v1/seo?path=... (web/edge/seo.ts)
                                         writes in: <title>, description, canonical, robots,
                                         Open Graph + Twitter card, JSON-LD, page content as HTML
@@ -42,7 +42,7 @@ Program pages link to their faculty and to the other programs of the same facult
 - `sitemap.xml`: home, lists, every open program, every faculty and info page, with `lastmod`.
 - `robots.txt`: private paths blocked; AI search crawlers allowed; AI training crawlers follow `ALLOW_AI_TRAINING`.
 - `llms.txt` / `llms-full.txt`: plain text for AI answer engines (see AEO in the README).
-- `og.png` (1200x630) is the link preview image; `manifest.webmanifest` and icons for phones.
+- `og-share.png` (1200x630) is the link preview image (new name when it changes, so chat apps fetch it again; `og.png` stays for old links); `manifest.webmanifest` and icons for phones.
 - Fonts are WOFF2, preloaded and cached for a year.
 - Pages served by the backend itself (`spu-web-xxxx.onrender.com`) send `X-Robots-Tag: noindex` when `SITE_URL` is
   a different address, so they do not compete with the real site as duplicate content.

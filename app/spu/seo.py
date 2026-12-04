@@ -54,7 +54,7 @@ def _result(path: str, title: str, description: str, body: str, jsonld: list[dic
     return {"path": path, "status": status, "title": full, "description": _clip(description),
             "canonical": config.SITE_URL + path, "robots": "index, follow" if index else "noindex, nofollow",
             "og_type": og_type, "site_name": SITE_NAME, "locale": "th_TH",
-            "image": f"{config.SITE_URL}/og.png", "image_alt": f"{SITE_NAME}: เรียนต่อ{config.UNIVERSITY_NAME}",
+            "image": f"{config.SITE_URL}/og-share.png", "image_alt": f"{SITE_NAME}: เรียนต่อ{config.UNIVERSITY_NAME}",
             "verification": verification() if path == "/" else {},
             "jsonld": [aeo.jsonld_script(j) for j in (jsonld or [])], "body_html": body}
 
