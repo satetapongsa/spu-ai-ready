@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import aeo, config
 from .ingest import html_to_text
 from .knowledge import sync_program, upsert_document
-from .models import AdmissionRound, Application, Faculty, KbDocument, Program, ProgramSkill, utcnow
+from .models import AdmissionRound, AeoFile, Application, Faculty, KbDocument, Program, ProgramSkill, utcnow
 from .spu_catalog import CATALOG, FACULTY_EN
 
 log = logging.getLogger("spu.sync")
@@ -253,6 +253,7 @@ class Report:
     rounds: int = 0
     removed: list[str] = field(default_factory=list)
     pages: int = 0
+    changed: bool = False  # public content differs from before the sync
 
 
 def _used(s: Session, column, value: int) -> bool:
@@ -393,11 +394,19 @@ def sync(s: Session, fetcher=fetch) -> Report:
     fees, fac_info = parse_fees(pages["term"].html)
     rounds = parse_rounds(pages["tcas"].html)
     report = Report()
+    before = _public_fingerprint(s)
     apply_catalog(s, programs, fees, fac_info, report)
     apply_rounds(s, rounds, report)
     apply_pages(s, pages, programs, fees, report)
     aeo.rebuild_all(s)
+    report.changed = _public_fingerprint(s) != before
     return report
+
+
+def _public_fingerprint(s: Session) -> str:
+    """llms.txt + llms-full.txt hold every public program, round and page but no build time, so they change
+    only when the content does."""
+    return "".join((row.content if row else "") for row in (s.get(AeoFile, n) for n in ("llms.txt", "llms-full.txt")))
 
 
 def last_synced(s: Session) -> datetime | None:
@@ -416,6 +425,10 @@ def run_once() -> Report | None:
     log.info("synced from %s: %s faculties, %s programs (%s with tuition), %s rounds, %s pages, removed %s",
              SOURCE, report.faculties, report.programs, report.with_fee, report.rounds, report.pages,
              report.removed or "none")
+    if report.changed:  # ask Bing and other IndexNow engines to crawl the updated pages again
+        from . import indexnow
+        with session_scope() as s:
+            indexnow.submit_sitemap(s)
     return report
 
 
