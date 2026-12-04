@@ -10,13 +10,15 @@ export default function Admissions() {
   return (
     <>
       <h1>รับสมัคร</h1>
+      <p className="muted">กำหนดการ TCAS70 ปีการศึกษา 2570 จาก{" "}
+        <a href="https://www.spu.ac.th/tcas/" rel="noopener">เว็บไซต์มหาวิทยาลัย</a></p>
       {loading && <Loading />}
       {error && <ErrorBox error={error} />}
       {data && (
         <>
           <div className="rounds-list">
             {data.rounds.map((r) => (
-              <section key={r.id} className={`round ${r.state}`}>
+              <section key={r.id} className={`card round ${r.state}`}>
                 <h2>{r.name} <span className={`tag ${r.state}`}>{ROUND_STATE[r.state]}</span></h2>
                 <p className="muted">{thDate(r.open_at)} - {thDate(r.close_at)}</p>
                 <p className="pre">{r.requirements}</p>
