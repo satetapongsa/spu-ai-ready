@@ -23,6 +23,8 @@ from ..models import AdmissionRound, Faculty, KbDocument, Program, User
 from ..recommend import recommend
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
 from .. import spu_sync
+from .. import aeo
+from ..seo import program_faq
 from ..seo import page_seo
 from ..stats import mcp_usage
 from .account import EMAIL
@@ -165,8 +167,10 @@ def program(request: Request, slug: str):
             raise HTTPException(404, "ไม่พบหลักสูตรนี้")
         related = [{"slug": o.slug, "name_th": o.name_th, "name_en": o.name_en, "summary": o.summary}
                    for o in p.faculty.programs if o.id != p.id and o.is_open]
+        rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
+        faq = [{"q": q, "a": a} for q, a in program_faq(p, aeo.current_round(rounds))]
         return {"program": {**services.program_dict(p), "faculty_slug": p.faculty.slug}, "rounds": _rounds(s),
-                "related": related}
+                "related": related, "faq": faq}
 
 
 @router.get("/faculties/{slug}")

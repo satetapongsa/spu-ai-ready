@@ -155,6 +155,25 @@ def test_seo_moved_pages_answer_301_to_the_new_address(monkeypatch):
     assert all(to.startswith("/") and not to.startswith("//") for to in seo.MOVED.values())
 
 
+def test_program_faq_answers_from_program_data():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace as NS
+    from spu import seo
+    fac = NS(name_th="คณะเทคโนโลยีสารสนเทศ")
+    p = NS(name_th="วิทยาการคอมพิวเตอร์", years=4, degree="วท.บ.", faculty=fac, careers="โปรแกรมเมอร์", tuition_per_term=45100)
+    rnd = NS(name="รอบ 1 Portfolio", open_at=datetime(2026, 12, 5, tzinfo=timezone.utc),
+             close_at=datetime(2027, 1, 15, tzinfo=timezone.utc))
+    faq = dict(seo.program_faq(p, rnd))
+    assert "45,100 บาท" in faq["ค่าเทอมวิทยาการคอมพิวเตอร์ ม.ศรีปทุม เท่าไร"]
+    assert faq["จบวิทยาการคอมพิวเตอร์ ทำงานอะไรได้บ้าง"] == "โปรแกรมเมอร์"
+    assert "15 ม.ค. 2570" in faq["สมัครเรียนวิทยาการคอมพิวเตอร์ ได้เมื่อไร"]
+    p.tuition_per_term, p.careers = 0, ""
+    faq = seo.program_faq(p, None)
+    assert len(faq) == 3 and "สอบถามมหาวิทยาลัย" in faq[0][1]
+    ld = seo._faq_jsonld(faq)
+    assert ld["@type"] == "FAQPage" and len(ld["mainEntity"]) == 3
+
+
 def test_seo_verification_codes_are_validated(monkeypatch):
     from spu import config, seo
     monkeypatch.setattr(config, "GOOGLE_SITE_VERIFICATION", "abcDEF123_-xyz")

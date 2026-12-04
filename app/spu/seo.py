@@ -79,6 +79,33 @@ def _faculties(s: Session) -> list[Faculty]:
     return list(s.scalars(select(Faculty).options(selectinload(Faculty.programs)).order_by(Faculty.id)))
 
 
+SHORT_UNI = "ม.ศรีปทุม"  # how people type the university in a search box
+
+
+def program_faq(p: Program, rnd: AdmissionRound | None) -> list[tuple[str, str]]:
+    """Questions people search for about one program, answered from its data. Shown on the page and as FAQPage."""
+    fee = (f"ค่าเล่าเรียนเฉลี่ยประมาณ {p.tuition_per_term:,.0f} บาทต่อภาคการศึกษา "
+           "ค่าเทอมแยกเทอม 1 และเทอม 2 ดูได้ที่หน้าค่าเล่าเรียน" if p.tuition_per_term
+           else "มหาวิทยาลัยยังไม่ได้ประกาศค่าเล่าเรียนของหลักสูตรนี้ สอบถามมหาวิทยาลัยโดยตรง")
+    when = (f"รอบที่ใกล้ที่สุดคือ {rnd.name} รับสมัคร {_date(rnd.open_at)} ถึง {_date(rnd.close_at)} "
+            "ดูทุกรอบได้ที่หน้ารอบรับสมัคร" if rnd else "ดูกำหนดการได้ที่หน้ารอบรับสมัคร")
+    faq = [(f"ค่าเทอม{p.name_th} {SHORT_UNI} เท่าไร", fee),
+           (f"{p.name_th} เรียนกี่ปี ได้วุฒิอะไร", f"เรียน {p.years} ปี ได้{p.degree} สังกัด{p.faculty.name_th}"),
+           (f"สมัครเรียน{p.name_th} ได้เมื่อไร", when)]
+    if p.careers.strip():
+        faq.insert(2, (f"จบ{p.name_th} ทำงานอะไรได้บ้าง", p.careers.strip()))
+    return faq
+
+
+def _faq_jsonld(faq: list[tuple[str, str]]) -> dict:
+    return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
+
+
+def _faq_html(faq: list[tuple[str, str]]) -> str:
+    return "<h2>คำถามที่พบบ่อย</h2>" + "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in faq)
+
+
 def not_found(path: str) -> dict:
     return _result(path, "ไม่พบหน้านี้", "ไม่พบหน้าที่ต้องการ", "<h1>ไม่พบหน้านี้</h1><p><a href=\"/\">กลับหน้าแรก</a></p>",
                    status=404, index=False)
@@ -152,8 +179,12 @@ def _page_seo(s: Session, path: str) -> dict:
         if not p:
             return not_found(path)
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
-        desc = (f"{p.name_th} ({p.name_en}) {p.faculty.name_th} {p.degree} {p.years} ปี "
-                f"{tuition_th(p)} {p.summary}")
+        rnd = aeo.current_round(rounds)
+        faq = program_faq(p, rnd)
+        title = (f"{p.name_th} {SHORT_UNI} ค่าเทอม {p.tuition_per_term:,.0f} บาท/เทอม" if p.tuition_per_term
+                 else f"{p.name_th} {SHORT_UNI} ({p.name_en})")
+        desc = (f"{p.name_th} ({p.name_en}) {p.faculty.name_th} {uni} เรียน {p.years} ปี {tuition_th(p)} "
+                + (f"สมัคร{rnd.name} ถึง {_date(rnd.close_at)} " if rnd else "") + p.summary)
         body = (f"<h1>{escape(p.name_th)}</h1><p>{escape(p.name_en)} · {escape(p.faculty.name_th)}</p>"
                 f"<p>{escape(p.summary)}</p><ul><li>ปริญญา: {escape(p.degree)}</li><li>ระยะเวลา: {p.years} ปี</li>"
                 f"<li>{tuition_th(p)}</li>"
@@ -162,10 +193,11 @@ def _page_seo(s: Session, path: str) -> dict:
                 f'<p><a href="/faculties/{escape(p.faculty.slug)}">{escape(p.faculty.name_th)}</a> · '
                 f'<a href="/admissions">ดูรอบรับสมัคร</a></p>')
         related = [o for o in p.faculty.programs if o.id != p.id and o.is_open]
+        body += _faq_html(faq)
         if related:
             body += f"<h2>หลักสูตรอื่นใน{escape(p.faculty.name_th)}</h2>{_program_links(related)}"
-        return _result(path, f"{p.name_th} ({p.name_en})", desc, body,
-                       [aeo.program_jsonld(p, base, aeo.current_round(rounds)),
+        return _result(path, title, desc, body,
+                       [aeo.program_jsonld(p, base, rnd), _faq_jsonld(faq),
                         _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"),
                                            (p.faculty.name_th, f"/faculties/{p.faculty.slug}"), (p.name_th, path)])],
                        index=p.is_open, og_type="article")
@@ -186,7 +218,7 @@ def _page_seo(s: Session, path: str) -> dict:
             for i, p in enumerate(programs, 1)]}
         body = (f"<h1>{escape(f.name_th)}</h1><p>{escape(f.name_en)}</p><p>{escape(f.summary)}</p>"
                 f"<h2>หลักสูตรที่เปิดสอน</h2>{_program_links(programs)}")
-        return _result(path, f"{f.name_th} ({f.name_en})", desc, body,
+        return _result(path, f"{f.name_th} {SHORT_UNI} ({f.name_en})", desc, body,
                        [org, items, _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"), (f.name_th, path)])])
 
     if path == "/admissions":
@@ -199,7 +231,7 @@ def _page_seo(s: Session, path: str) -> dict:
                    "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
                    "location": {"@type": "VirtualLocation", "url": f"{base}/admissions"},
                    "organizer": {"@type": "CollegeOrUniversity", "name": uni, "url": base}} for r in rounds]
-        return _result(path, "รอบรับสมัคร", desc, f"<h1>รอบรับสมัคร</h1><p>{escape(desc)}</p>{_rounds_html(rounds)}",
+        return _result(path, f"รอบรับสมัคร TCAS {SHORT_UNI}", desc, f"<h1>รอบรับสมัคร</h1><p>{escape(desc)}</p>{_rounds_html(rounds)}",
                        [*events, _breadcrumb(base, [home_crumb, ("รับสมัคร", path)])])
 
     if re.fullmatch(r"/pages/[a-z0-9-]{1,120}", path):
@@ -210,7 +242,8 @@ def _page_seo(s: Session, path: str) -> dict:
         article = {"@context": "https://schema.org", "@type": "WebPage", "name": d.title, "url": base + path,
                    "inLanguage": "th", "dateModified": d.fetched_at.isoformat(),
                    "publisher": {"@type": "CollegeOrUniversity", "name": uni, "url": base}}
-        return _result(path, d.title, d.content, f"<h1>{escape(d.title)}</h1>{paras}",
+        title = d.title if "ศรีปทุม" in d.title else f"{d.title} {SHORT_UNI}"
+        return _result(path, title, d.content, f"<h1>{escape(d.title)}</h1>{paras}",
                        [article, _breadcrumb(base, [home_crumb, (d.title, path)])], og_type="article")
 
     if path in STATIC:

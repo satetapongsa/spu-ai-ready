@@ -5,10 +5,11 @@ import { baht, ROUND_STATE, thDate } from "../format";
 import { useApi } from "../useApi";
 
 interface Related { slug: string; name_th: string; name_en: string; summary: string }
+interface Faq { q: string; a: string }
 
 export default function ProgramDetail() {
   const { slug = "" } = useParams();
-  const { data, error, loading } = useApi<{ program: Program & { faculty_slug: string }; rounds: Round[]; related: Related[] }>(
+  const { data, error, loading } = useApi<{ program: Program & { faculty_slug: string }; rounds: Round[]; related: Related[]; faq?: Faq[] }>(
     `/api/v1/programs/${encodeURIComponent(slug)}`);
   if (loading) return <Loading />;
   if (error || !data) return <ErrorBox error={error ?? "ไม่พบหลักสูตร"} />;
@@ -41,6 +42,14 @@ export default function ProgramDetail() {
         {p.is_open && <Link className="btn" to="/me#apply">สมัครหลักสูตรนี้</Link>}
         <Link className="btn ghost" to={`/chat?q=${encodeURIComponent(`เล่าเรื่องหลักสูตร${p.name_th}`)}`}>ถามแชทบอทเพิ่ม</Link>
       </div>
+      {data.faq && data.faq.length > 0 && (
+        <section aria-labelledby="faq-h" className="faq">
+          <h2 id="faq-h">คำถามที่พบบ่อย</h2>
+          {data.faq.map((f) => (
+            <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>
+          ))}
+        </section>
+      )}
       {data.related.length > 0 && (
         <section aria-labelledby="related-h">
           <h2 id="related-h">หลักสูตรอื่นใน{p.faculty}</h2>
