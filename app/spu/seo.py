@@ -84,10 +84,33 @@ def not_found(path: str) -> dict:
                    status=404, index=False)
 
 
+# Addresses of the sample catalog that search engines may have indexed, and the real page that replaced each.
+# Used only while the old address no longer exists; the edge answers them with a 301.
+MOVED = {
+    "/programs/cyber-security": "/programs/information-technology",
+    "/programs/data-science-ai": "/programs/computer-science",
+    "/programs/aviation-management": "/programs/aviation-business",
+    "/faculties/it": "/faculties/informatics",
+    "/faculties/eng": "/faculties/engineer",
+    "/faculties/bus": "/faculties/business",
+    "/faculties/acc": "/faculties/account",
+    "/faculties/comm": "/faculties/commarts",
+    "/faculties/dm": "/faculties/digitalmedia",
+    "/faculties/avi": "/faculties/cath",
+}
+
+
 def page_seo(s: Session, path: str) -> dict:
-    """SEO data for one path of the web app. Unknown paths get status 404 and noindex."""
+    """SEO data for one path of the web app. Unknown paths get status 404 and noindex, moved ones 301 + location."""
     path = "/" + path.strip().lstrip("/").split("?")[0].split("#")[0][:200]
     path = path.rstrip("/") or "/"
+    result = _page_seo(s, path)
+    if result["status"] == 404 and path in MOVED:
+        result = {**result, "status": 301, "location": config.SITE_URL + MOVED[path]}
+    return result
+
+
+def _page_seo(s: Session, path: str) -> dict:
     base, uni = config.SITE_URL, config.UNIVERSITY_NAME
     home_crumb = ("หน้าแรก", "/")
 

@@ -146,6 +146,15 @@ def test_seo_result_escapes_and_marks_private_pages_noindex():
     assert seo.not_found("/nope")["status"] == 404
 
 
+def test_seo_moved_pages_answer_301_to_the_new_address(monkeypatch):
+    from spu import config, seo
+    monkeypatch.setattr(seo, "_page_seo", lambda s, path: seo.not_found(path))
+    r = seo.page_seo(None, "/programs/cyber-security/")
+    assert r["status"] == 301 and r["location"] == config.SITE_URL + "/programs/information-technology"
+    assert seo.page_seo(None, "/programs/never-existed")["status"] == 404
+    assert all(to.startswith("/") and not to.startswith("//") for to in seo.MOVED.values())
+
+
 def test_seo_verification_codes_are_validated(monkeypatch):
     from spu import config, seo
     monkeypatch.setattr(config, "GOOGLE_SITE_VERIFICATION", "abcDEF123_-xyz")

@@ -12,6 +12,7 @@ export interface PageSeo {
   path: string; status: number; title: string; description: string; canonical: string; robots: string;
   og_type: string; site_name: string; locale: string; jsonld: string[]; body_html: string;
   image: string; image_alt: string; verification: Record<string, string>;
+  location?: string; // with status 301: the page that replaced this address
 }
 
 interface Assets { fetch: (request: Request) => Promise<Response> }
@@ -19,7 +20,7 @@ interface Ctx { waitUntil(promise: Promise<unknown>): void }
 
 const SEO_TIMEOUT_MS = 2500;
 const CACHE_S = 600;
-const CACHE_VERSION = "v2"; // bump when PageSeo changes, so entries cached in the old shape are not reused
+const CACHE_VERSION = "v3"; // bump when PageSeo changes, so entries cached in the old shape are not reused
 
 /** Files (anything with an extension) are served as they are; every other GET is an app page. */
 export const isPage = (request: Request, path: string) =>
@@ -129,6 +130,12 @@ export async function renderPage(request: Request, assets: Assets, backendUrl: s
       e.append(`<meta name="google-site-verification" content="${esc(google)}">`, { html: true });
     }
   } });
+  // an old address whose page moved: send people and crawlers to the new one. Only the path of the location is
+  // used, on this site's own origin, so a bad value can never redirect anywhere else.
+  if (seo?.status === 301 && typeof seo.location === "string") {
+    const to = new URL(seo.location, url).pathname;
+    if (to.startsWith("/") && !to.startsWith("//") && to !== path) return Response.redirect(new URL(to, url).toString(), 301);
+  }
   if (!seo || !shell.ok || typeof seo.title !== "string") {
     return verify.transform(new Response(shell.body, { status: shell.status, headers }));
   }
