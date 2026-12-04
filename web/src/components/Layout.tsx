@@ -1,19 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, type Session } from "../api";
-import Icon, { type IconName } from "./Icon";
 import { usePageSeo } from "../seo";
 import { useSession } from "../session";
 
-// each menu item has an icon and a tint, like the service row of the university's e-Student site
-const NAV: [string, string, IconName, string][] = [
-  ["/programs", "หลักสูตร", "book", "blue"],
-  ["/admissions", "รับสมัคร", "calendar", "pink"],
-  ["/recommend", "แนะนำสาขา", "spark", "purple"],
-  ["/search", "ค้นหา", "search", "teal"],
-  ["/chat", "ถามแชทบอท", "chat", "green"],
-  ["/connect", "เชื่อมต่อ AI", "plug", "amber"],
-];
+const NAV = [
+  ["/programs", "หลักสูตร"],
+  ["/admissions", "รับสมัคร"],
+  ["/recommend", "แนะนำสาขา"],
+  ["/search", "ค้นหา"],
+  ["/chat", "ถามแชทบอท"],
+  ["/connect", "เชื่อมต่อ AI"],
+] as const;
 
 function ThemeToggle() {
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute("data-theme") ?? "light");
@@ -22,10 +20,9 @@ function ThemeToggle() {
     try { localStorage.setItem("spu_theme", theme); } catch { /* private mode */ }
   }, [theme]);
   return (
-    <button type="button" className="icon-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            aria-label={theme === "dark" ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
-            title={theme === "dark" ? "โหมดสว่าง" : "โหมดมืด"}>
-      <Icon name={theme === "dark" ? "sun" : "moon"} />
+    <button type="button" className="theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            aria-label={theme === "dark" ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}>
+      {theme === "dark" ? "โหมดสว่าง" : "โหมดมืด"}
     </button>
   );
 }
@@ -50,9 +47,9 @@ export default function Layout() {
   const { user, set } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   usePageSeo(pathname);
 
   async function logout() {
@@ -61,56 +58,32 @@ export default function Layout() {
     navigate("/");
   }
 
-  function search(e: FormEvent) {
-    e.preventDefault();
-    if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
-  }
-
   return (
     <>
       <a className="skip" href="#main">ข้ามไปเนื้อหา</a>
       <header className="top">
         <div className="wrap top-row">
-          <Link to="/" className="brand" aria-label="SPU AI Ready หน้าแรก">
-            <img src="/favicon.svg" alt="" width="44" height="44" />
-            <span>
-              <span className="brand-name">SPU AI Ready <em>AI</em></span>
-              <span className="brand-sub">Sripatum University</span>
-            </span>
-          </Link>
-          <form className="top-search" role="search" onSubmit={search}>
-            <Icon name="search" size={18} />
-            <label htmlFor="topq" className="sr-only">ค้นหา</label>
-            <input id="topq" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200}
-                   placeholder="ค้นหาหลักสูตร ค่าเทอม ทุน รอบสมัคร" />
-          </form>
+          <Link to="/" className="brand">SPU <b>AI Ready</b></Link>
+          <button type="button" className="menu-btn" aria-expanded={open} aria-controls="mainnav"
+                  onClick={() => setOpen(!open)}>เมนู</button>
+          <nav id="mainnav" className={open ? "nav open" : "nav"} aria-label="เมนูหลัก">
+            {NAV.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+          </nav>
           <div className="acct">
             <ThemeToggle />
             {user ? (
               <>
-                <NavLink to="/me" className="who"><Icon name="user" size={18} /> {user.full_name}</NavLink>
-                <button type="button" className="icon-btn" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
-                  <Icon name="logout" />
-                </button>
+                <NavLink to="/me" className="who">{user.full_name}</NavLink>
+                <button type="button" className="btn link" onClick={logout}>ออกจากระบบ</button>
               </>
             ) : (
               <>
-                <NavLink to="/login" className="login-link">เข้าสู่ระบบ</NavLink>
-                <Link to="/register" className="btn small">สร้างบัญชี</Link>
+                <NavLink to="/login">เข้าสู่ระบบ</NavLink>
+                <Link to="/register" className="btn small">สร้างบัญชีผู้สมัคร</Link>
               </>
             )}
           </div>
         </div>
-        <nav className="services" aria-label="เมนูหลัก">
-          <div className="wrap services-row">
-            {NAV.map(([to, label, icon, tint]) => (
-              <NavLink key={to} to={to} className={`svc tint-${tint}`}>
-                <span className="svc-ico"><Icon name={icon} /></span>
-                <span>{label}</span>
-              </NavLink>
-            ))}
-          </div>
-        </nav>
       </header>
       <WakeBanner />
       <div className="notice">ข้อมูลในระบบนี้เป็นข้อมูลตัวอย่างสำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย</div>
