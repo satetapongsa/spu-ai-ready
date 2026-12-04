@@ -339,7 +339,7 @@ def apply_rounds(s: Session, rounds: list[SrcRound], report: Report) -> None:
         row.name, row.year = name[:120], r.close_at.year
         row.open_at, row.close_at = opened.astimezone(timezone.utc), r.close_at.astimezone(timezone.utc)
         parts = [f"สมัครผ่าน {r.channel}" if r.channel else "", f"ประกาศผล {r.announce}" if r.announce else "",
-                 f"ยืนยันสิทธิ์ {r.confirm}" if r.confirm else "", f"ที่มา {SOURCE}/tcas/"]
+                 f"ยืนยันสิทธิ์ {r.confirm}" if r.confirm else ""]
         row.requirements = " · ".join(x for x in parts if x)
         s.flush()
         taken.add(row.id)
