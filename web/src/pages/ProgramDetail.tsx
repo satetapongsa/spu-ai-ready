@@ -22,7 +22,7 @@ export default function ProgramDetail() {
       <p className="muted">{p.name_en} · {p.degree}</p>
       <dl className="facts">
         <div><dt>ระยะเวลา</dt><dd>{p.years} ปี</dd></div>
-        <div><dt>ค่าเล่าเรียนประมาณ</dt><dd>{baht(p.tuition_per_term_thb)} บาท/ภาค</dd></div>
+        <div><dt>ค่าเล่าเรียนเฉลี่ยต่อภาค</dt><dd>{p.tuition_per_term_thb ? `${baht(p.tuition_per_term_thb)} บาท` : "สอบถามมหาวิทยาลัย"}</dd></div>
         <div><dt>สถานะ</dt><dd>{p.is_open ? "เปิดรับสมัคร" : "ปิดรับ"}</dd></div>
       </dl>
       <p>{p.summary}</p>

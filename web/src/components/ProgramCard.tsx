@@ -8,7 +8,7 @@ export default function ProgramCard({ p }: { p: Program }) {
       <span className="pcard-name">{p.name_th}</span>
       <span className="pcard-en">{p.name_en}</span>
       <span className="pcard-meta">
-        {p.years} ปี · {baht(p.tuition_per_term_thb)} บาท/ภาค
+        {p.years} ปี · {p.tuition_per_term_thb ? `เฉลี่ย ${baht(p.tuition_per_term_thb)} บาท/ภาค` : "ค่าเทอม: สอบถามมหาวิทยาลัย"}
         {!p.is_open && <em className="tag grey">ปิดรับ</em>}
       </span>
     </Link>

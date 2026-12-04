@@ -86,7 +86,8 @@ export default function Layout() {
         </div>
       </header>
       <WakeBanner />
-      <div className="notice">ข้อมูลในระบบนี้เป็นข้อมูลตัวอย่างสำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย</div>
+      <div className="notice">ข้อมูลหลักสูตร ค่าเทอม และรอบรับสมัคร อ้างอิงจาก{" "}
+        <a href="https://www.spu.ac.th" rel="noopener">www.spu.ac.th</a> ระบบนี้ยังเป็นโครงการทดลอง ตรวจสอบกับมหาวิทยาลัยอีกครั้งก่อนสมัคร</div>
       <main id="main" className="wrap">
         <Outlet />
       </main>

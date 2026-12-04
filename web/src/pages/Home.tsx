@@ -9,7 +9,7 @@ import { useApi } from "../useApi";
 const ASK = ["ค่าเทอมวิทยาการข้อมูลเท่าไร", "มีทุนเรียนดีไหม", "ชอบวาดรูปกับเล่นเกม เรียนอะไรดี"];
 
 export default function Home() {
-  const { data, error, loading } = useApi<{ faculties: Faculty[]; rounds: Round[] }>("/api/v1/home");
+  const { data, error, loading } = useApi<{ faculties: Faculty[]; rounds: Round[]; source: { url: string; synced_at: string } | null }>("/api/v1/home");
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const open = data?.rounds.find((r) => r.state === "open");
@@ -30,6 +30,12 @@ export default function Home() {
                  placeholder="เช่น ค่าเทอมวิศวกรรมคอมพิวเตอร์ ทุนเรียนดี" />
           <button className="btn">ค้นหา</button>
         </form>
+        {data?.source && (
+          <p className="muted small">
+            ข้อมูลหลักสูตร ค่าเทอม และรอบรับสมัคร ดึงจาก <a href={data.source.url} rel="noopener">www.spu.ac.th</a>{" "}
+            อัปเดตล่าสุด {thDate(data.source.synced_at)}
+          </p>
+        )}
         <div className="chips">
           {ASK.map((a) => <Link key={a} className="chip" to={`/chat?q=${encodeURIComponent(a)}`}>{a}</Link>)}
         </div>
