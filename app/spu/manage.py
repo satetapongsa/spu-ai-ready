@@ -21,7 +21,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from . import aeo, bootstrap, indexnow
+from . import aeo, bootstrap, indexnow, spu_sync
 from .db import session_scope
 from .knowledge import reindex_all, sync_program
 from .models import Faculty, Program, ProgramSkill, User
@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m spu.manage")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("migrate", "init", "serve", "reindex", "rebuild-aeo", "indexnow"):
+    for name in ("migrate", "init", "serve", "reindex", "rebuild-aeo", "indexnow", "spu-sync"):
         sub.add_parser(name)
     r = sub.add_parser("set-role")
     r.add_argument("email")
@@ -140,6 +140,9 @@ def main(argv: list[str] | None = None) -> None:
     elif a.cmd == "indexnow":
         with session_scope() as s:
             log.info("IndexNow: %s URLs sent", indexnow.submit_sitemap(s))
+    elif a.cmd == "spu-sync":
+        if spu_sync.run_once() is None:
+            sys.exit(1)
     elif a.cmd == "set-role":
         set_role(a.email, a.role)
     elif a.cmd == "import-catalog":

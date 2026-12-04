@@ -22,6 +22,10 @@ async def lifespan(_app: FastAPI):
         from .. import worker
 
         worker.start_in_thread()
+    if config.SPU_SYNC_HOURS > 0:
+        from .. import spu_sync
+
+        spu_sync.start_in_thread(config.SPU_SYNC_HOURS)
     yield
 
 

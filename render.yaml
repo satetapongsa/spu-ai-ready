@@ -40,6 +40,8 @@ services:
         value: "8300"
       - key: EMBEDDED_WORKER            # free plans have no background worker; it runs inside the web process
         value: "true"
+      - key: SPU_SYNC_HOURS             # pull programs, tuition and TCAS rounds from www.spu.ac.th every 6 hours
+        value: "6"
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
