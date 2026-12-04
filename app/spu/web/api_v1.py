@@ -22,6 +22,7 @@ from ..knowledge import KINDS, search
 from ..models import AdmissionRound, Faculty, KbDocument, Program, User
 from ..recommend import recommend
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
+from .. import spu_sync
 from ..seo import page_seo
 from ..stats import mcp_usage
 from .account import EMAIL
@@ -148,7 +149,10 @@ def logout(request: Request):
 def home(request: Request):
     rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
     with session_scope() as s:
-        return {"faculties": _faculties(s), "rounds": _rounds(s), "university": config.UNIVERSITY_NAME}
+        synced = spu_sync.last_synced(s)
+        return {"faculties": _faculties(s), "rounds": _rounds(s), "university": config.UNIVERSITY_NAME,
+                "source": {"url": spu_sync.SOURCE, "synced_at": synced.isoformat().replace("+00:00", "Z")}
+                if synced else None}
 
 
 @router.get("/programs/{slug}")

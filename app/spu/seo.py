@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from . import aeo, config
+from .knowledge import tuition_th
 from .models import AdmissionRound, Faculty, KbDocument, Program
 from .services import round_dict
 
@@ -129,10 +130,10 @@ def page_seo(s: Session, path: str) -> dict:
             return not_found(path)
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
         desc = (f"{p.name_th} ({p.name_en}) {p.faculty.name_th} {p.degree} {p.years} ปี "
-                f"ค่าเล่าเรียนประมาณ {p.tuition_per_term:,.0f} บาทต่อภาค {p.summary}")
+                f"{tuition_th(p)} {p.summary}")
         body = (f"<h1>{escape(p.name_th)}</h1><p>{escape(p.name_en)} · {escape(p.faculty.name_th)}</p>"
                 f"<p>{escape(p.summary)}</p><ul><li>ปริญญา: {escape(p.degree)}</li><li>ระยะเวลา: {p.years} ปี</li>"
-                f"<li>ค่าเล่าเรียนประมาณ {p.tuition_per_term:,.0f} บาทต่อภาคการศึกษา</li>"
+                f"<li>{tuition_th(p)}</li>"
                 f"<li>ทักษะที่ได้: {escape(', '.join(k.skill for k in p.skills))}</li>"
                 f"<li>อาชีพหลังจบ: {escape(p.careers)}</li></ul>"
                 f'<p><a href="/faculties/{escape(p.faculty.slug)}">{escape(p.faculty.name_th)}</a> · '

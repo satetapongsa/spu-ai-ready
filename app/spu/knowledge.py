@@ -59,10 +59,16 @@ def upsert_document(s: Session, *, url: str, title: str, content: str, source_ty
     return doc
 
 
+def tuition_th(p: Program) -> str:
+    """Tuition as people read it; 0 means the university has not published it."""
+    return (f"ค่าเล่าเรียนเฉลี่ยประมาณ {p.tuition_per_term:,.0f} บาทต่อภาคการศึกษา" if p.tuition_per_term
+            else "ค่าเล่าเรียน: สอบถามมหาวิทยาลัย")
+
+
 def program_text(p: Program) -> str:
     skills = ", ".join(sk.skill for sk in p.skills)
     return (f"{p.name_th} ({p.name_en}) {p.degree} {p.faculty.name_th}\n"
-            f"ระยะเวลาเรียน {p.years} ปี ค่าเล่าเรียนประมาณ {p.tuition_per_term:,.0f} บาทต่อภาคการศึกษา\n"
+            f"ระยะเวลาเรียน {p.years} ปี {tuition_th(p)}\n"
             f"{p.summary}\nทักษะที่ได้: {skills}\nอาชีพหลังจบ: {p.careers}\n"
             f"สถานะการรับสมัคร: {'เปิดรับ' if p.is_open else 'ปิดรับ'}")
 

@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from . import config
+from .knowledge import tuition_th
 from .models import AdmissionRound, AeoFile, Faculty, KbDocument, Program, utcnow
 
 # Crawlers that fetch pages to answer a user's question and cite the source.
@@ -59,7 +60,7 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
             continue
         out.append(f"## {f.name_th}")
         out += [f"- [{_md(p.name_th)}]({base_url}/programs/{p.slug}): {_md(p.degree)} {p.years} ปี "
-                f"ค่าเล่าเรียน {p.tuition_per_term:,.0f} บาทต่อภาค {_md(p.summary)}" for p in progs]
+                f"{tuition_th(p)} {_md(p.summary)}" for p in progs]
         out.append("")
     out.append("## การรับสมัคร")
     out.append(f"- [รอบรับสมัครทั้งหมด]({base_url}/admissions): "
@@ -96,8 +97,8 @@ def program_jsonld(p: Program, base_url: str, current_round: AdmissionRound | No
         "occupationalCategory": [c.strip() for c in p.careers.split(",") if c.strip()],
         "provider": {"@type": "CollegeOrUniversity", "name": config.UNIVERSITY_NAME, "url": base_url,
                      "department": {"@type": "Organization", "name": p.faculty.name_th}},
-        "offers": {"@type": "Offer", "category": "ค่าเล่าเรียนต่อภาคการศึกษา",
-                   "price": f"{p.tuition_per_term:.2f}", "priceCurrency": "THB"},
+        "offers": {"@type": "Offer", "category": "ค่าเล่าเรียนเฉลี่ยต่อภาคการศึกษา",
+                   "price": f"{p.tuition_per_term:.2f}", "priceCurrency": "THB"} if p.tuition_per_term else None,
         "dateModified": p.updated_at.isoformat() if p.updated_at else None,
     }
     if current_round:
