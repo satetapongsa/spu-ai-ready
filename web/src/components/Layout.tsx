@@ -9,7 +9,7 @@ import { useSession } from "../session";
 const NAV: [string, string, IconName, string][] = [
   ["/programs", "หลักสูตร", "book", "blue"],
   ["/admissions", "รับสมัคร", "calendar", "pink"],
-  ["/recommend", "แนะนำสาขา", "spark", "purple"],
+  ["/quiz", "หาสาขาที่ใช่", "star", "purple"],
   ["/search", "ค้นหา", "search", "teal"],
   ["/chat", "ถามแชทบอท", "chat", "green"],
   ["/connect", "เชื่อมต่อ AI", "plug", "amber"],

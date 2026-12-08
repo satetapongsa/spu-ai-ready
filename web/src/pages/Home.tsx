@@ -11,7 +11,7 @@ const MONTHS = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. �
 const DAYS = "อาทิตย์ จันทร์ อังคาร พุธ พฤหัสบดี ศุกร์ เสาร์".split(" ");
 
 const SHORTCUTS: [string, string, IconName, string][] = [
-  ["/recommend", "แนะนำสาขาที่ใช่", "spark", "purple"],
+  ["/quiz", "แบบทดสอบหาสาขาที่ใช่", "spark", "purple"],
   ["/chat", "ถามแชทบอท", "chat", "green"],
   ["/programs", "หลักสูตรทั้งหมด", "book", "blue"],
   ["/admissions", "รอบรับสมัคร", "calendar", "pink"],
@@ -98,7 +98,7 @@ export default function Home() {
           )}
           <div className="card-actions">
             <Link to="/admissions" className="btn">ดูวิธีสมัคร</Link>
-            <Link to="/recommend" className="btn ghost">ช่วยเลือกสาขา</Link>
+            <Link to="/quiz" className="btn ghost">ทำแบบทดสอบหาสาขาที่ใช่</Link>
           </div>
         </div>
 

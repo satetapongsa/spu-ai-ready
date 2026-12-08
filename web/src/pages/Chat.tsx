@@ -7,6 +7,8 @@ interface Source { n: number; title: string; url: string }
 interface Msg { role: "user" | "assistant"; content: string; sources?: Source[]; error?: boolean }
 
 const SUGGEST = ["มีทุนอะไรบ้าง", "ค่าเทอมวิทยาการข้อมูลเท่าไร", "สมัครเรียนต้องทำอย่างไร"];
+// first message: guided choices, like the find_my_major prompt the MCP server gives AI apps
+const TOPICS = ["รอบรับสมัครที่เปิดอยู่ตอนนี้", "ค่าเทอมแต่ละคณะ", "ทุนการศึกษามีอะไรบ้าง", "สมัครเรียนต้องใช้เอกสารอะไร"];
 
 export default function Chat() {
   const [params, setParams] = useSearchParams();
@@ -59,7 +61,15 @@ export default function Chat() {
         {llm === false && " (ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน)"}
       </p>
       <div className="chat-log" aria-live="polite">
-        <div className="msg bot"><p>สวัสดีครับ อยากรู้เรื่องหลักสูตร ค่าเทอม ทุน หรือการสมัคร ถามได้เลย</p></div>
+        <div className="msg bot">
+          <p>สวัสดีครับ อยากรู้เรื่องไหน เลือกหัวข้อหรือพิมพ์ถามได้เลย</p>
+          <ol className="choice-list">
+            <li><Link to="/quiz" className="choice">ยังไม่รู้จะเรียนอะไร ช่วยเลือกสาขาที่เหมาะกับฉัน</Link></li>
+            {TOPICS.map((t) => (
+              <li key={t}><button type="button" className="choice" disabled={busy} onClick={() => void ask(t)}>{t}</button></li>
+            ))}
+          </ol>
+        </div>
         {msgs.map((m, i) => (
           <div key={i} className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
             {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <p key={j}>{l}</p>)}
