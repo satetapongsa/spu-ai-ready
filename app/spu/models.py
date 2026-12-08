@@ -6,8 +6,8 @@ from decimal import Decimal
 from typing import Optional
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text,
-                        UniqueConstraint)
+from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, Numeric, SmallInteger, String,
+                        Text, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -163,6 +163,36 @@ class Application(Base):
     status_note: Mapped[str] = mapped_column(String(500), default="")
     program: Mapped[Program] = relationship()
     round: Mapped[AdmissionRound] = relationship()
+
+
+class ApplicationDocument(Base):
+    """Proof files for an application (slots 1-4). Kept in the database so one backup holds everything.
+    Only PDF/JPEG/PNG, at most 5 MB, checked by content; the owner and admissions staff can download."""
+    __tablename__ = "application_documents"
+    __table_args__ = (UniqueConstraint("application_id", "kind", name="uq_application_document_kind"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # transcript | photo | portfolio | other
+    filename: Mapped[str] = mapped_column(String(120))
+    content_type: Mapped[str] = mapped_column(String(40))
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    uploaded_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
+class Assessment(Base):
+    """One run of the major-fit quiz. No name or contact details; user_id only when the person was signed in.
+    The public_id is the shareable handle (the result page and the AI tools use it, never the row id)."""
+    __tablename__ = "assessments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(String(32), unique=True)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    source: Mapped[str] = mapped_column(String(10), default="web")  # web | mcp
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    scores: Mapped[dict] = mapped_column(JSON, default=dict)
+    ranking: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow, index=True)
 
 
 class ToolCall(Base):
