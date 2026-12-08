@@ -41,7 +41,10 @@ NEON_DATABASE_URL='postgresql://...neon.tech/neondb?sslmode=require' \
 bash scripts/copy-db-to-neon.sh
 ```
 
+   ถ้า Neon มีข้อมูลอยู่แล้ว (เว็บเปิดใช้กับ Neon ไปแล้ว) ใส่ `REPLACE_NEON=yes` นำหน้า สคริปต์จะสำรองข้อมูล Neon
+   ปัจจุบันไว้ที่ `~/spu-neon-backup-<เวลา>.dump` (นอก repo เพราะมีข้อมูลส่วนตัว) แล้วแทนที่ด้วยข้อมูลเดิม
 3. ดูจำนวนแถวที่สคริปต์พิมพ์ออกมา แล้วลบ IP ออกจาก Access Control
+4. Render > spu-web > **Restart service** (ตอนเริ่มระบบจะอัปเกรดโครงสร้างตารางให้ตรงกับโค้ดล่าสุด)
 
 ## 3. เปลี่ยน Render ให้ใช้ Neon
 
