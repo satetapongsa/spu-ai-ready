@@ -8,13 +8,17 @@ export const PROXIED = ["/api/", "/llms.txt", "/llms-full.txt", "/robots.txt", "
 export const isProxied = (path: string) => PROXIED.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 
 const DROP = ["connection", "keep-alive", "transfer-encoding", "upgrade", "host", "cf-connecting-ip",
-  "x-forwarded-for", "x-forwarded-proto", "x-real-ip"];
+  "x-forwarded-for", "x-forwarded-proto", "x-real-ip", "x-spu-edge-key", "x-spu-client-ip"];
 
 /** https backends only; plain http just for a backend on this machine (wrangler dev). */
 export const validBackend = (url: string) =>
   /^https:\/\/[a-z0-9.-]+$/i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url);
 
-export async function proxy(request: Request, backendUrl: string | undefined): Promise<Response> {
+/**
+ * edgeKey (secret EDGE_KEY, same value on the backend) lets the backend trust X-SPU-Client-IP: Cloudflare in front
+ * of Render sets CF-Connecting-IP to this worker's address, so without it every visitor would share one rate limit.
+ */
+export async function proxy(request: Request, backendUrl: string | undefined, edgeKey?: string): Promise<Response> {
   const backend = (backendUrl || "").replace(/\/+$/, "");
   if (!validBackend(backend)) {
     return Response.json({ error: { code: 500, message: "BACKEND_URL is not configured" } }, { status: 500 });
@@ -23,8 +27,13 @@ export async function proxy(request: Request, backendUrl: string | undefined): P
   const headers = new Headers(request.headers);
   DROP.forEach((h) => headers.delete(h));
   // the client address comes from Cloudflare, never from a header the browser sent
-  headers.set("X-Forwarded-For", request.headers.get("cf-connecting-ip") ?? "");
+  const clientIp = request.headers.get("cf-connecting-ip") ?? "";
+  headers.set("X-Forwarded-For", clientIp);
   headers.set("X-Forwarded-Proto", "https");
+  if (edgeKey && edgeKey.length >= 32 && clientIp) {
+    headers.set("X-SPU-Edge-Key", edgeKey);
+    headers.set("X-SPU-Client-IP", clientIp);
+  }
   const res = await fetch(backend + url.pathname + url.search, {
     method: request.method,
     headers,

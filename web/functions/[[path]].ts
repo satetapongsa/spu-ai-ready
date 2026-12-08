@@ -7,7 +7,8 @@ import { isProxied, proxy, SEO_FILES, seoFile } from "../edge/proxy";
 import { isPage, renderPage } from "../edge/seo";
 
 interface Env {
-  BACKEND_URL: string; // e.g. https://spu-web-xxxx.onrender.com (Pages > Settings > Variables)
+  BACKEND_URL: string;
+  EDGE_KEY?: string; // secret shared with the backend (wrangler secret put EDGE_KEY); proves the client IP header // e.g. https://spu-web-xxxx.onrender.com (Pages > Settings > Variables)
   GOOGLE_SITE_VERIFICATION?: string;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
@@ -15,7 +16,7 @@ interface Env {
 export const onRequest: PagesFunction<Env> = ({ request, env, waitUntil }) => {
   const path = new URL(request.url).pathname;
   if (SEO_FILES.includes(path)) return seoFile(request, env.BACKEND_URL, { waitUntil });
-  if (isProxied(path)) return proxy(request, env.BACKEND_URL);
+  if (isProxied(path)) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
   if (isPage(request, path)) return renderPage(request, env.ASSETS, env.BACKEND_URL, { waitUntil },
     { googleVerification: env.GOOGLE_SITE_VERIFICATION });
   return env.ASSETS.fetch(request);
