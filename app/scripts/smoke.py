@@ -22,6 +22,8 @@ from mcp.client.streamable_http import streamablehttp_client
 WEB = os.getenv("SMOKE_WEB", "http://web:8300")
 MCP_PUBLIC = os.getenv("SMOKE_MCP", "http://mcp:8301/mcp")
 MCP_APPLICANT = os.getenv("SMOKE_MCP_APPLICANT", "http://mcp-applicant:8302/mcp")
+MCP_STAFF = os.getenv("SMOKE_MCP_STAFF", "http://mcp-staff:8303/mcp")
+STAFF_RESOURCE = os.getenv("MCP_STAFF_URL", "http://localhost:8303/mcp")  # the URL the web app knows it by
 MOCK = os.getenv("SMOKE_MOCK", "http://mock-admissions:8310")
 MOCK_KEY = os.getenv("MOCK_ADMISSIONS_KEY", "")
 REDIRECT = "http://localhost:9999/callback"
@@ -54,13 +56,13 @@ async def tool_names(url: str, token: str | None = None) -> set[str]:
             return {t.name for t in (await s.list_tools()).tools}
 
 
-def mcp_status(token: str | None) -> int:
+def mcp_status(token: str | None, url: str = MCP_APPLICANT) -> int:
     headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     body = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "smoke", "version": "1"}}}
-    return httpx.post(MCP_APPLICANT, json=body, headers=headers, timeout=10).status_code
+    return httpx.post(url, json=body, headers=headers, timeout=10).status_code
 
 
 def sign_in(c: httpx.Client, email: str, password: str) -> httpx.Response:
@@ -208,6 +210,38 @@ async def main():
     lst = sc.get("/staff/applications")
     ok(lst.status_code == 200 and "ADM-" in lst.text, "staff sees applications with references")
     ok(admin.get("/admin/integration").status_code == 200, "integration page")
+
+    # staff MCP: OAuth for the staff resource gives the "staff" scope; only staff/admin may authorize it
+    qs = {**q, "resource": STAFF_RESOURCE}
+    ok(c.get("/oauth/authorize", params=qs).status_code == 403, "applicant cannot authorize the staff endpoint")
+    page = sc.get("/oauth/authorize", params=qs)
+    ok(page.status_code == 200 and "เจ้าหน้าที่รับสมัคร" in page.text, "staff consent page")
+    sform = {"decision": "allow", "csrf": csrf_of(page.text),
+             **{k: qs[k] for k in ("client_id", "redirect_uri", "state", "code_challenge", "scope", "resource")}}
+    scode = parse_qs(urlsplit(sc.post("/oauth/authorize", data=sform).headers["location"]).query)["code"][0]
+    stok = sc.post("/oauth/token", data={"grant_type": "authorization_code", "code": scode, "client_id": client_id,
+                                         "redirect_uri": REDIRECT, "code_verifier": verifier}).json()
+    staff_token = stok["access_token"]
+    ok(stok.get("scope") == "staff", "staff token has only the staff scope")
+    ok(mcp_status(None, MCP_STAFF) == 401, "staff MCP without token -> 401")
+    ok(mcp_status(oauth_token, MCP_STAFF) in (401, 403), "applicant token refused on staff MCP")
+    ok(mcp_status(token, MCP_STAFF) in (401, 403), "personal token refused on staff MCP")
+    ok(mcp_status(staff_token) in (401, 403), "staff token refused on applicant MCP")
+    names = await tool_names(MCP_STAFF, staff_token)
+    ok(len(names) == 11 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 11 tools")
+    summ = await call(MCP_STAFF, staff_token, "application_summary", {})
+    ok(summ.get("total", 0) >= 1, "application summary")
+    rows = (await call(MCP_STAFF, staff_token, "list_applications", {}))["applications"]
+    mine = next(r for r in rows if r["application_id"] == a["application_id"])
+    ok(mine["applicant"] == "ท*** ร***" and "email" not in mine, "list masks the applicant")
+    one = await call(MCP_STAFF, staff_token, "get_application", {"application_id": a["application_id"]})
+    ok(one["applicant_email"].startswith("sm***@") and "phone" not in one, "detail masks email, no phone")
+    prep = await call(MCP_STAFF, staff_token, "prepare_status_change",
+                      {"application_id": a["application_id"], "status": "under_review"})
+    ok("error" in prep, "no status change while the real admissions system owns statuses")
+    ok("error" in await call(MCP_STAFF, staff_token, "get_application", {"application_id": 10**9}), "unknown id")
+    admin.post(f"/admin/users/{uid}/role", data={"role": "applicant", "csrf": csrf_of(admin.get("/admin/users").text)})
+    ok("error" in await call(MCP_STAFF, staff_token, "application_summary", {}), "role removed -> staff tools stop")
 
     # PDPA: delete account -> tokens stop working, sign-in fails
     r = c.post("/me/delete", data={"password": password, "csrf": csrf_of(c.get("/me").text)})

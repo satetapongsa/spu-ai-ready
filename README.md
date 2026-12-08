@@ -348,6 +348,19 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `start_application` | ผู้สมัคร | สร้างฉบับร่าง + ลิงก์ยืนยัน 30 นาที |
 | `get_application_status` | ผู้สมัคร | สถานะใบสมัครของตนเอง |
 
+**MCP สำหรับเจ้าหน้าที่** (`MCP_MODE=staff`, พอร์ต 8303, ตอนนี้รันบนเครื่องเท่านั้น ยังไม่อยู่ใน `render.yaml`)
+มี 5 tools สาธารณะ + 6 tools ด้านล่าง เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
+และตรวจสิทธิ์ใหม่ทุกครั้งที่เรียก token ของผู้สมัครใช้กับ endpoint นี้ไม่ได้ และกลับกันก็ใช้ไม่ได้
+
+| tool | หน้าที่ |
+|---|---|
+| `application_summary` | จำนวนใบสมัครตามสถานะ หลักสูตร และรอบ |
+| `list_applications` | รายการใบสมัคร กรองสถานะ/หลักสูตร ชื่อผู้สมัครเป็นอักษรย่อ |
+| `get_application` | รายละเอียดและประวัติ อีเมลปิดบังบางส่วน ไม่มีเบอร์โทร (การเปิดดูบันทึก audit log) |
+| `prepare_status_change` | ตรวจว่าเปลี่ยนสถานะได้ แล้วตอบลิงก์หน้าเว็บที่กรอกไว้ให้ เจ้าหน้าที่ต้องกดบันทึกเอง |
+| `top_questions` | คำค้นยอดนิยมจากผู้ใช้ทุกแอป |
+| `usage_stats` | สถิติการใช้ MCP ตามเครื่องมือ แพลตฟอร์ม และวัน |
+
 เชื่อมต่อ: Claude > Settings > Connectors > Add custom connector แล้ววางที่อยู่ `/mcp` ของ service (รายละเอียดที่หน้า `/connect`)
 
 ## ความปลอดภัยและ PDPA
