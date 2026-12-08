@@ -19,10 +19,13 @@ from .services import round_dict
 
 SITE_NAME = "SPU AI Ready"
 DESC_CHARS = 160
-NOINDEX = ("/me", "/login", "/register", "/applications/", "/admin/")
+NOINDEX = ("/me", "/login", "/register", "/applications/", "/admin/", "/quiz/result/")
 THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
 STATIC = {
+    "/quiz": ("แบบทดสอบหาสาขาที่ใช่ เรียนต่ออะไรดี",
+              "ตอบ 7 ข้อเรื่องแผนการเรียน เกรด วิชาที่ชอบ และงานอดิเรก ได้คะแนน 6 ด้านเป็นกราฟเรดาร์ "
+              "และ 3 สาขาของมหาวิทยาลัยศรีปทุมที่เหมาะกับคุณ ไม่ต้องสมัครสมาชิก"),
     "/recommend": ("แนะนำสาขาที่เหมาะกับคุณ",
                    "บอกสิ่งที่ชอบและสิ่งที่ถนัด ระบบแนะนำสาขาของมหาวิทยาลัยศรีปทุมที่เข้ากันพร้อมเหตุผล"),
     "/chat": ("ถามแชทบอทเรื่องเรียนต่อ",
@@ -141,6 +144,8 @@ def _page_seo(s: Session, path: str) -> dict:
     base, uni = config.SITE_URL, config.UNIVERSITY_NAME
     home_crumb = ("หน้าแรก", "/")
 
+    if path.startswith("/quiz/result/"):
+        return _result(path, "ผลแบบทดสอบหาสาขาที่ใช่", "คะแนน 6 ด้านและสาขาที่เหมาะ", "", index=False)
     if any(path == p.rstrip("/") or path.startswith(p) for p in NOINDEX):
         return _result(path, "บัญชีผู้สมัคร", "พื้นที่ส่วนตัวของผู้สมัคร", "", index=False)
 
