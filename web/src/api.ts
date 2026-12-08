@@ -95,6 +95,6 @@ export interface QuizQuestion {
 }
 export interface Match { program_id: number; slug: string; name_th: string; faculty: string; fit: number; reasons: string[]; url: string }
 export interface QuizResult {
-  assessment_id: string; created_at: string; summary: string; result_url: string;
+  assessment_id: string; created_at: string; summary: string; result_url: string; interests?: string[];
   scores: { domain: string; label: string; short?: string; score: number }[]; top: Match[]; also: Match[];
 }
