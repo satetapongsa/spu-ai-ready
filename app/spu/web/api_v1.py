@@ -11,11 +11,13 @@ from __future__ import annotations
 import hmac
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from .. import assessment as quiz
 from .. import config, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
@@ -66,6 +68,7 @@ def _faculties(s: Session) -> list[dict]:
 
 def _app_dict(a) -> dict:
     return {"id": a.id, "program": a.program.name_th, "program_slug": a.program.slug, "round": a.round.name,
+            "program_id": a.program_id, "round_id": a.round_id,
             "status": a.status, "status_th": services.STATUS_TH.get(a.status, a.status),
             "note": a.status_note, "reference": a.external_ref,
             "created_at": a.created_at.isoformat().replace("+00:00", "Z")}
@@ -259,7 +262,9 @@ def me(request: Request):
         u = _user(request, s)
         programs = s.scalars(select(Program).where(Program.is_open.is_(True)).order_by(Program.name_th)).all()
         return {"user": _user_dict(u), "consent": services.has_consent(s, u.id),
-                "applications": [_app_dict(a) for a in services.my_applications(s, u)],
+                "applications": [_app_dict(a) | {"documents": services.document_checklist(s, a.id)}
+                                 for a in services.my_applications(s, u)],
+                "document_kinds": services.DOC_KINDS,
                 "programs": [{"id": p.id, "name_th": p.name_th} for p in programs],
                 "open_rounds": [r for r in _rounds(s) if r["state"] == "open"]}
 
@@ -355,3 +360,103 @@ def delete_account(request: Request, body: DeleteIn):
         services.delete_account(s, u)
     request.session.clear()
     return {"ok": True}
+
+
+# --- major-fit quiz (no sign-in needed) --------------------------------------------------------
+@router.get("/quiz/questions")
+def quiz_questions(request: Request):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    return {"questions": quiz.questions(), "domains": quiz.DOMAINS}
+
+
+class QuizIn(BaseModel):
+    answers: dict
+
+
+@router.post("/quiz")
+def quiz_submit(request: Request, body: QuizIn):
+    _csrf(request)
+    rate_limit(request, "quiz", config.RATE_PRIVATE_PER_MIN)
+    with session_scope() as s:
+        try:
+            row = services.run_assessment(s, body.answers, current_user(request, s), source="web")
+        except quiz.AnswerError as e:
+            raise HTTPException(400, str(e))
+        return services.assessment_dict(row)
+
+
+@router.get("/quiz/result/{public_id}")
+def quiz_result(request: Request, public_id: str):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    with session_scope() as s:
+        try:
+            return services.assessment_dict(services.find_assessment(s, public_id))
+        except services.RuleError as e:
+            raise HTTPException(404, str(e))
+
+
+def _read_upload(file: UploadFile, limit: int) -> bytes:
+    data = file.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(400, f"ไฟล์ใหญ่เกิน {limit // (1024 * 1024)} MB")
+    return data
+
+
+@router.post("/quiz/transcript")
+def quiz_transcript(request: Request, file: UploadFile = File(...)):
+    """Reads grades from a transcript PDF in memory; the file is not stored."""
+    _csrf(request)
+    rate_limit(request, "transcript", config.RATE_PRIVATE_PER_MIN)
+    try:
+        grades, gpax = quiz.read_transcript(_read_upload(file, quiz.MAX_TRANSCRIPT_BYTES))
+    except quiz.AnswerError as e:
+        raise HTTPException(400, str(e))
+    return {"grades": grades, "gpax": gpax}
+
+
+# --- application documents (proof files 1-4) --------------------------------------------------
+@router.post("/me/applications/{app_id}/documents")
+def doc_upload(request: Request, app_id: int, kind: str = Form(..., max_length=20), file: UploadFile = File(...)):
+    _csrf(request)
+    rate_limit(request, "upload", config.RATE_PRIVATE_PER_MIN)
+    data = _read_upload(file, services.DOC_MAX_BYTES)
+    with session_scope() as s:
+        u = _user(request, s)
+        try:
+            services.add_document(s, u, app_id, kind, file.filename or "", data)
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+        return {"documents": services.document_checklist(s, app_id)}
+
+
+@router.post("/me/applications/{app_id}/documents/{kind}/delete")
+def doc_delete(request: Request, app_id: int, kind: str):
+    _csrf(request)
+    with session_scope() as s:
+        u = _user(request, s)
+        try:
+            services.remove_document(s, u, app_id, kind[:20])
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+        return {"documents": services.document_checklist(s, app_id)}
+
+
+def document_response(doc) -> Response:
+    """Always a download, never rendered inline, so an uploaded file cannot run in the site's origin."""
+    return Response(doc.data, media_type=doc.content_type, headers={
+        "Content-Disposition": f"attachment; filename=\"document-{doc.id}{doc.filename[doc.filename.rfind('.'):]}\"",
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@router.get("/me/applications/{app_id}/documents/{kind}")
+def doc_download(request: Request, app_id: int, kind: str):
+    from ..models import Application, ApplicationDocument
+
+    with session_scope() as s:
+        u = _user(request, s)
+        app = s.get(Application, app_id)
+        doc = s.scalar(select(ApplicationDocument).where(ApplicationDocument.application_id == app_id,
+                                                         ApplicationDocument.kind == kind[:20])) if app else None
+        if not app or app.user_id != u.id or not doc:
+            raise HTTPException(404, "ไม่พบเอกสาร")
+        return document_response(doc)
