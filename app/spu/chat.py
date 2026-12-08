@@ -9,6 +9,7 @@ the answer is returned as plain text (the page renders it with textContent, neve
 """
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 
@@ -93,6 +94,37 @@ def call_llm(messages: list[dict]) -> str:
     return text
 
 
+async def _mcp_search_async(question: str) -> list[Hit]:
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamablehttp_client
+
+    async with streamablehttp_client(config.CHAT_MCP_URL, timeout=config.CHAT_MCP_TIMEOUT_S) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            res = await session.call_tool("search_spu_info", {"query": question, "top_k": TOP_K})
+    data = json.loads(res.content[0].text) if res.content else {}
+    if "results" not in data:
+        raise ValueError(data.get("error", "no results field"))
+    return [Hit(r["title"], r["url"], r["excerpt"], r["score"], r.get("category", "page")) for r in data["results"]]
+
+
+def find_sources(s: Session, question: str) -> tuple[list[Hit], str]:
+    """The website chatbot asks the public MCP server, the same engine AI apps use. If it is off, asleep or too
+    slow, search the database directly so the chat never waits long."""
+    if config.CHAT_VIA_MCP and len(question) >= 2:
+        import anyio
+
+        async def bounded() -> list[Hit]:
+            with anyio.fail_after(config.CHAT_MCP_TIMEOUT_S):
+                return await _mcp_search_async(question)
+
+        try:
+            return anyio.run(bounded), "mcp"
+        except Exception as e:  # noqa: BLE001  (any failure falls back to the direct search)
+            log.warning("chat via MCP failed (%s): searching directly", type(e).__name__)
+    return search(s, question, TOP_K), "db"
+
+
 def search_answer(hits: list[Hit]) -> str:
     lines = ["ข้อมูลที่เกี่ยวข้องที่พบ:"]
     lines += [f"[{i}] {h.title}: {h.text}" for i, h in enumerate(hits, 1)]
@@ -101,7 +133,7 @@ def search_answer(hits: list[Hit]) -> str:
 
 def answer(s: Session, question: str, history=None) -> Answer:
     question = (question or "").strip()[:MAX_QUESTION]
-    hits = search(s, question, TOP_K)
+    hits, _via = find_sources(s, question)
     if not hits and not enabled():
         return Answer("ยังไม่พบข้อมูลที่ตรงกับคำถามนี้ ลองใช้คำอื่น หรือติดต่อฝ่ายรับสมัครของมหาวิทยาลัย", [], "empty")
     if enabled():
