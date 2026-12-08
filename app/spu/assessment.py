@@ -22,6 +22,8 @@ DOMAINS: dict[str, str] = {
     "service": "การบริการ การบิน และท่องเที่ยว",
 }
 D = tuple(DOMAINS)
+SHORT = {"tech": "เทคโนโลยี", "engineering": "วิศวกรรม", "business": "ธุรกิจ", "creative": "ศิลปะ/ออกแบบ",
+         "communication": "ภาษา/สื่อสาร", "service": "บริการ/การบิน"}  # chart labels
 
 # --- questions -------------------------------------------------------------------------
 LEVELS = {"m6": "ม.6 (มัธยมปลาย)", "pvc": "ปวช.", "pvs": "ปวส."}

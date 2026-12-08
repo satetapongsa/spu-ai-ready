@@ -362,7 +362,8 @@ def run_assessment(s: Session, raw: dict, user: User | None = None, source: str 
 def assessment_dict(a: Assessment) -> dict:
     ranking = [r | {"url": f"{config.SITE_URL}/programs/{r['slug']}"} for r in a.ranking]
     return {"assessment_id": a.public_id, "created_at": a.created_at.isoformat().replace("+00:00", "Z"),
-            "scores": [{"domain": d, "label": quiz.DOMAINS[d], "score": a.scores.get(d, 50)} for d in quiz.D],
+            "scores": [{"domain": d, "label": quiz.DOMAINS[d], "short": quiz.SHORT[d], "score": a.scores.get(d, 50)}
+                       for d in quiz.D],
             "summary": quiz.summary(a.scores), "top": ranking[:3], "also": ranking[3:],
             "result_url": f"{config.SITE_URL}/quiz/result/{a.public_id}"}
 
