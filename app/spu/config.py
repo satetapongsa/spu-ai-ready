@@ -98,6 +98,11 @@ MCP_APPLICANT_URL = _host_url("MCP_APPLICANT_URL", "MCP_APPLICANT_HOST", "http:/
 OAUTH_ACCESS_MINUTES = int(os.getenv("OAUTH_ACCESS_MINUTES", "60"))
 OAUTH_REFRESH_DAYS = int(os.getenv("OAUTH_REFRESH_DAYS", "30"))
 OAUTH_SCOPE = "applications"
+# staff endpoint: admissions staff and admins ask about applications through their AI app. Its tokens carry
+# STAFF_SCOPE only, so they never work on the applicant endpoint and applicant tokens never work here.
+MCP_STAFF_URL = _host_url("MCP_STAFF_URL", "MCP_STAFF_HOST", "http://localhost:8303/mcp", "/mcp")
+STAFF_SCOPE = "staff"
+STAFF_ROLES = ("staff", "admin")
 
 # Admissions system integration: "local" keeps applications here, "http" sends them to the real system
 ADMISSIONS_BACKEND = os.getenv("ADMISSIONS_BACKEND", "local").strip().lower()

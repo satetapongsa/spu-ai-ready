@@ -49,7 +49,7 @@ def metadata() -> dict:
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
-        "scopes_supported": [config.OAUTH_SCOPE],
+        "scopes_supported": [config.OAUTH_SCOPE, config.STAFF_SCOPE],
         "service_documentation": f"{base}/connect",
     }
 
@@ -108,7 +108,11 @@ def check_authorize(s: Session, q: dict) -> tuple[OAuthClient, dict]:
         raise OAuthError("invalid_request", "PKCE with code_challenge_method=S256 is required")
     # AI clients may add generic scopes (offline_access, openid ...); only OAUTH_SCOPE is ever granted
     # (RFC 6749 3.3 lets the server issue fewer scopes than requested), so unknown ones are ignored
-    if params["resource"] and params["resource"].rstrip("/") != config.MCP_APPLICANT_URL.rstrip("/"):
+    # the scope follows the MCP endpoint the token is for (RFC 8707 resource), never what the client asks for
+    resource = params["resource"].rstrip("/")
+    if resource == config.MCP_STAFF_URL.rstrip("/"):
+        params["scope"] = config.STAFF_SCOPE
+    elif resource and resource != config.MCP_APPLICANT_URL.rstrip("/"):
         raise OAuthError("invalid_target", "unknown resource")
     return client, params
 

@@ -89,10 +89,14 @@ def authorize_form(request: Request):
         if not user:
             nxt = quote(f"/oauth/authorize?{request.url.query}", safe="")
             return RedirectResponse(f"/login?next={nxt}", status_code=303)
-        has_consent = services.has_consent(s, user.id)
+        staff = params["scope"] == config.STAFF_SCOPE
+        if staff and user.role not in config.STAFF_ROLES:
+            return render(request, "error.html", user, 403, code=403,
+                          message="การเชื่อมต่อนี้สำหรับเจ้าหน้าที่รับสมัครเท่านั้น")
+        has_consent = staff or services.has_consent(s, user.id)  # PDPA consent is the applicant's, not staff's
         resp = render(request, "oauth_consent.html", user, client_name=client.client_name, params=params,
                       redirect_host=urlsplit(params["redirect_uri"]).netloc, has_consent=has_consent,
-                      access_minutes=config.OAUTH_ACCESS_MINUTES)
+                      access_minutes=config.OAUTH_ACCESS_MINUTES, staff=staff)
     # browsers apply form-action to the redirect after the POST, so the client's origin must be allowed
     p = urlsplit(params["redirect_uri"])
     resp.headers["Content-Security-Policy"] = CSP.replace("form-action 'self'", f"form-action 'self' {p.scheme}://{p.netloc}")
@@ -119,10 +123,14 @@ def authorize(request: Request, decision: str = Form(""), csrf: str = Form(""), 
         if decision != "allow":
             services.audit(s, f"user:{user.id}", "oauth.deny", client.client_id)
             return _redirect_error(params, oauth.OAuthError("access_denied", "the user declined"))
-        if consent == "yes" and not services.has_consent(s, user.id):
-            services.set_consent(s, user, True)
-        if not services.has_consent(s, user.id):
-            return _redirect_error(params, oauth.OAuthError("access_denied", "consent for AI connectors is required"))
+        if params["scope"] == config.STAFF_SCOPE:
+            if user.role not in config.STAFF_ROLES:
+                return _redirect_error(params, oauth.OAuthError("access_denied", "staff only"))
+        else:
+            if consent == "yes" and not services.has_consent(s, user.id):
+                services.set_consent(s, user, True)
+            if not services.has_consent(s, user.id):
+                return _redirect_error(params, oauth.OAuthError("access_denied", "consent for AI connectors is required"))
         code = oauth.issue_code(s, user, params)
         services.audit(s, f"user:{user.id}", "oauth.authorize", client.client_id)
     sep = "&" if "?" in params["redirect_uri"] else "?"

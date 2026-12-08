@@ -2,6 +2,24 @@
 {% block title %}อนุญาตให้แอป AI เชื่อมต่อ{% endblock %}
 {% block content %}
 <div class="formbox">
+  {% if staff %}
+  <h1>อนุญาตให้ {{ client_name }} ช่วยงานเจ้าหน้าที่รับสมัคร</h1>
+  <p class="lead">แอปนี้จะส่งคุณกลับไปที่ <b>{{ redirect_host }}</b></p>
+  <div class="panel">
+    <p><b>แอปจะทำได้</b></p>
+    <ul>
+      <li>ดูสรุปและรายการใบสมัคร ข้อมูลผู้สมัครถูกปิดบังบางส่วน (ชื่อย่อ อีเมลบางส่วน ไม่มีเบอร์โทร)</li>
+      <li>ดูคำถามยอดนิยมและสถิติการใช้งาน</li>
+      <li>เตรียมการเปลี่ยนสถานะใบสมัคร (คุณต้องเปิดลิงก์และกดบันทึกบนเว็บนี้เอง)</li>
+    </ul>
+    <p><b>แอปทำไม่ได้</b></p>
+    <ul>
+      <li>เปลี่ยนสถานะ แก้ข้อมูล หรือลบอะไรเอง และดูข้อมูลผู้สมัครแบบเต็ม</li>
+    </ul>
+    <p class="small muted">ทุกการเรียกใช้ถูกบันทึก สิทธิ์ใช้ได้ครั้งละ {{ access_minutes }} นาทีและต่ออายุอัตโนมัติ
+      และหยุดทันทีถ้าบัญชีไม่ได้เป็นเจ้าหน้าที่แล้ว</p>
+  </div>
+  {% else %}
   <h1>อนุญาตให้ {{ client_name }} เข้าถึงใบสมัครของคุณ</h1>
   <p class="lead">แอปนี้จะส่งคุณกลับไปที่ <b>{{ redirect_host }}</b></p>
   <div class="panel">
@@ -16,6 +34,7 @@
     </ul>
     <p class="small muted">สิทธิ์ใช้ได้ครั้งละ {{ access_minutes }} นาทีและต่ออายุอัตโนมัติ ยกเลิกได้ทุกเมื่อที่หน้า <a href="/me#tokens">บัญชีของฉัน</a></p>
   </div>
+  {% endif %}
   <form method="post" action="/oauth/authorize">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     {% for k in ['client_id', 'redirect_uri', 'state', 'code_challenge', 'resource', 'scope'] %}
