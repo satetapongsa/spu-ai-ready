@@ -285,12 +285,8 @@ def recommend_programs(
 
 
 # --- major-fit assessment (แบบทดสอบหาสาขาที่ใช่) --------------------------------------------------
-LevelId = Literal["m6", "pvc", "pvs"]
-TrackId = Literal["sci_math", "arts_math", "arts_lang", "arts_general", "voc_business", "voc_industrial",
-                  "voc_computer", "voc_arts", "voc_tourism", "other"]
+LevelId = Literal["m6", "pvc", "pvs", "other"]
 SubjectId = Literal["math", "science", "computer", "english", "thai", "social", "art"]
-HobbyId = Literal["coding", "gaming", "drawing", "music", "media", "making", "selling", "numbers", "speaking",
-                  "reading", "languages", "travel", "helping", "sports"]
 
 
 @_public_tool
@@ -300,7 +296,7 @@ def get_quiz_questions(ctx: Context = None):  # type: ignore[assignment]
     แล้วส่ง id ที่ผู้ใช้เลือกไปที่ assess_major_fit"""
     data = _gw(ctx, "GET", "/assessment/questions")
     data["how_to_ask"] = ("ถามทีละข้อ แสดงตัวเลือกเป็นรายการมีหมายเลข 1, 2, 3 ให้ผู้ใช้ตอบด้วยหมายเลขหรือข้อความ "
-                          "ข้อ grades ให้ถามเกรดแต่ละวิชาหรือให้ผู้ใช้แนบใบ ปพ.1 แล้วอ่านเกรดเอง ข้อที่ผู้ใช้ไม่ตอบให้ข้ามได้ "
+                          "ทุกข้อเลือกข้อเดียว ข้อ level และ grades ไม่บังคับ (grades ถามหลังจบคำถามอื่น หรือให้แนบใบ ปพ.1 แล้วอ่านเกรดเอง) "
                           "ห้ามถามชื่อ เลขบัตรประชาชน เบอร์โทร หรือที่อยู่")
     return data, len(data["questions"]), ""
 
@@ -308,21 +304,20 @@ def get_quiz_questions(ctx: Context = None):  # type: ignore[assignment]
 @_public_tool
 @logged("assess_major_fit")
 def assess_major_fit(
-    level: Annotated[LevelId, Field(description="ระดับ: m6 = ม.6, pvc = ปวช., pvs = ปวส.")],
-    track: Annotated[TrackId, Field(description="แผนการเรียน/สาขาที่เรียนมา (id จาก get_quiz_questions)")],
+    picks: Annotated[dict[str, str], Field(
+        description="คำตอบ {id คำถาม: id ตัวเลือก} จาก get_quiz_questions เช่น "
+                    "{\"weekend\": \"game\", \"friends\": \"tech\", \"subject\": \"computer\"} ตอบอย่างน้อย 3 ข้อ")],
+    level: Annotated[Optional[LevelId], Field(description="ระดับ: m6 = ม.6, pvc = ปวช., pvs = ปวส., other")] = None,
     grades: Annotated[Optional[dict[SubjectId, float]],
-                      Field(description="เกรดเฉลี่ยแต่ละกลุ่มวิชา 0-4 เช่น {\"math\": 3.5, \"english\": 3}")] = None,
-    gpax: Annotated[Optional[float], Field(ge=0, le=4, description="เกรดเฉลี่ยสะสม")] = None,
-    liked: Annotated[list[SubjectId], Field(max_length=3, description="วิชาที่ชอบ")] = [],
-    disliked: Annotated[list[SubjectId], Field(max_length=3, description="วิชาที่ไม่ชอบ")] = [],
-    hobbies: Annotated[list[HobbyId], Field(max_length=5, description="งานอดิเรก/ทักษะ")] = [],
+                      Field(description="(ไม่บังคับ) เกรดเฉลี่ยแต่ละกลุ่มวิชา 0-4 เช่น {\"math\": 3.5}")] = None,
+    gpax: Annotated[Optional[float], Field(ge=0, le=4, description="(ไม่บังคับ) เกรดเฉลี่ยสะสม")] = None,
     ctx: Context = None,  # type: ignore[assignment]
 ):
-    """ประเมินว่าเหมาะกับสาขาไหน: คะแนน 6 ด้าน (0-100 ใช้วาดกราฟเรดาร์) และ 3 สาขาที่เหมาะที่สุด พร้อมเหตุผล
-    ผลถูกเก็บโดยไม่มีชื่อหรือข้อมูลติดต่อ เปิดดูกราฟได้ที่ result_url หลังแสดงผลให้ถามว่า "สนใจสมัครเลยไหม"
+    """ประเมินว่าเหมาะกับสาขาไหน จากคำตอบแบบทดสอบสั้น ๆ: ความสนใจเด่น คะแนน 6 ด้าน (ใช้วาดกราฟเรดาร์)
+    และสาขาที่เหมาะเรียงอันดับพร้อมเหตุผล ผลถูกเก็บโดยไม่มีชื่อหรือข้อมูลติดต่อ เปิดดูกราฟได้ที่ result_url
+    หลังแสดงผลให้ถามว่า "สนใจสมัครเลยไหม"
     """
-    answers = {"level": level, "track": track, "grades": grades or {}, "gpax": gpax,
-               "liked": liked, "disliked": disliked, "hobbies": hobbies}
+    answers = {"picks": picks, "level": level, "grades": grades or {}, "gpax": gpax}
     data = _gw(ctx, "POST", "/assessments", json={"answers": answers})
     data["next"] = ("แสดงคะแนนรายด้าน สรุปจุดเด่น และ 3 สาขาที่เหมาะพร้อมเหตุผลและลิงก์ ให้ลิงก์ result_url ดูกราฟ "
                     "แล้วถามผู้ใช้ว่าสนใจสมัครสาขาไหนเลยไหม ถ้าสนใจใช้ prompt apply_now หรือ get_admission_rounds")
@@ -455,7 +450,7 @@ def _menu(title: str, items: list[str]) -> str:
 
 
 @mcp.prompt(name="find_my_major", title="ช่วยเลือกสาขาที่เหมาะกับฉัน",
-            description="แนะแนวทีละขั้นด้วยตัวเลือก จากระดับการศึกษา เกรด วิชาที่ชอบ และงานอดิเรก ไปจนถึงสาขาที่ใช่")
+            description="แบบทดสอบสั้น 7 ข้อแบบกดตัวเลือก (วันหยุดชอบทำอะไร วิชาที่ชอบ งานในฝัน ...) แล้วแนะนำสาขาที่ใช่")
 def find_my_major() -> str:
     return (
         f"คุณคือครูแนะแนวของ{config.UNIVERSITY_NAME} ช่วยนักเรียนที่ยังไม่รู้จะเรียนสาขาไหน ตอบเป็นภาษาไทย เป็นกันเอง\n"

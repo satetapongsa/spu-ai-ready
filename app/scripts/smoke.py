@@ -122,15 +122,16 @@ async def main():
        "MCP prompts listed and find_my_major guides the quiz")
     ok(any(f["programs"] for f in fac.get("faculties", [])), "spu://faculties read through the gateway")
     qs = await call(MCP_PUBLIC, None, "get_quiz_questions", {})
-    ok(qs["questions"][1]["id"] == "track" and qs["questions"][1]["options"], "get_quiz_questions has options")
+    ok(qs["questions"][1]["id"] == "weekend" and qs["questions"][1]["options"], "get_quiz_questions has options")
     fit = await call(MCP_PUBLIC, None, "assess_major_fit", {
-        "level": "m6", "track": "sci_math", "grades": {"math": 4, "computer": 4}, "liked": ["computer"],
-        "disliked": ["art"], "hobbies": ["coding", "gaming"]})
-    ok(len(fit["top"]) == 3 and fit["scores"][0]["domain"] == "tech" and fit["scores"][0]["score"] > 70,
+        "level": "m6", "grades": {"math": 4, "computer": 4},
+        "picks": {"weekend": "game", "friends": "tech", "subject": "computer", "team": "builder",
+                  "future": "create", "feed": "gadget", "strength": "logic"}})
+    ok(len(fit["top"]) == 3 and fit["scores"][0]["domain"] == "tech" and fit["scores"][0]["score"] == 100 and fit["interests"],
        "assess_major_fit scores 6 domains and ranks 3 programs")
     again = await call(MCP_PUBLIC, None, "get_assessment_result", {"assessment_id": fit["assessment_id"]})
     ok(again["top"][0]["slug"] == fit["top"][0]["slug"], "assessment stored and read back")
-    bad = await call(MCP_PUBLIC, None, "assess_major_fit", {"level": "m6", "track": "nope"})
+    bad = await call(MCP_PUBLIC, None, "assess_major_fit", {"picks": {"weekend": "nope"}})
     ok("error" in bad, "bad quiz answer refused")
     web_q = c.get("/api/v1/quiz/questions").json()
     ok(web_q["questions"] == qs["questions"], "website and MCP ask the same questions")
