@@ -95,9 +95,8 @@ class RegisterIn(BaseModel):
     password: str = Field(max_length=200)
 
 
-@router.post("/auth/register")
-def register(request: Request, body: RegisterIn):
-    _csrf(request)
+def _new_account(request: Request, s: Session, body: RegisterIn) -> User:
+    """Checks shared by sign-up and quick apply; the caller starts the session after the commit."""
     if not limiter.hit(f"register:{client_ip(request)}", 5, 3600):
         raise HTTPException(429, "สมัครถี่เกินไป กรุณาลองใหม่ภายหลัง")
     email, full_name = body.email.strip().lower(), " ".join(body.full_name.split())
@@ -108,13 +107,20 @@ def register(request: Request, body: RegisterIn):
     problem = password_problem(body.password)
     if problem:
         raise HTTPException(400, problem)
+    if s.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(400, "อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ")
+    u = User(email=email, full_name=full_name, password_hash=hash_password(body.password), role="applicant")
+    s.add(u)
+    s.flush()
+    services.audit(s, f"user:{u.id}", "user.register")
+    return u
+
+
+@router.post("/auth/register")
+def register(request: Request, body: RegisterIn):
+    _csrf(request)
     with session_scope() as s:
-        if s.scalar(select(User.id).where(User.email == email)):
-            raise HTTPException(400, "อีเมลนี้ถูกใช้แล้ว")
-        u = User(email=email, full_name=full_name, password_hash=hash_password(body.password), role="applicant")
-        s.add(u)
-        s.flush()
-        services.audit(s, f"user:{u.id}", "user.register")
+        u = _new_account(request, s, body)
         uid, out = u.id, _user_dict(u)
     _new_session(request, uid)
     return {"user": out, "csrf": csrf_token(request)}
@@ -300,6 +306,39 @@ def apply(request: Request, body: ApplyIn):
         except services.RuleError as e:
             raise HTTPException(400, str(e))
     return {"confirm_token": link.rsplit("/", 1)[1]}
+
+
+class QuickApplyIn(ApplyIn):
+    consent: bool
+    account: Optional[RegisterIn] = None  # needed only when nobody is signed in
+
+
+@router.post("/apply")
+def quick_apply(request: Request, body: QuickApplyIn):
+    """One step from a quiz result to a draft: create the account (if needed), record consent, save the draft."""
+    _csrf(request)
+    if not body.consent:
+        raise HTTPException(400, "กรุณายินยอมให้ใช้ข้อมูลเพื่อการรับสมัคร (PDPA) ก่อน")
+    with session_scope() as s:
+        u = current_user(request, s)
+        created = u is None
+        if created:
+            if not body.account:
+                raise HTTPException(400, "กรุณากรอกชื่อ อีเมล และตั้งรหัสผ่าน")
+            u = _new_account(request, s, body.account)
+        if not services.has_consent(s, u.id):
+            services.set_consent(s, u, True)
+        try:
+            app, link = services.start_application(s, u, body.program_id, body.round_id,
+                                                   {"school": body.school, "gpa": body.gpa, "phone": body.phone})
+        except services.RuleError as e:  # session_scope rolls back the new account too
+            raise HTTPException(400, str(e))
+        uid, out, app_id = u.id, _user_dict(u), app.id
+        docs = services.document_checklist(s, app.id)
+    if created:
+        _new_session(request, uid)
+    return {"user": out, "csrf": csrf_token(request), "application_id": app_id,
+            "confirm_token": link.rsplit("/", 1)[1], "documents": docs}
 
 
 @router.get("/applications/confirm/{token}")

@@ -256,6 +256,24 @@ async def main():
         await asyncio.sleep(3)
     ok(a["status"] == "accepted" and a["note"] == "ยินดีด้วย", "status synced back to the platform")
 
+    # quick apply from a quiz result: one form makes the account, records consent and saves the draft
+    qa = httpx.Client(base_url=WEB, follow_redirects=False, timeout=20)
+    hdr = {"X-CSRF-Token": qa.get("/api/v1/session").json()["csrf"]}
+    home = qa.get("/api/v1/home").json()
+    prog = next(p["id"] for f in home["faculties"] for p in f["programs"] if p["is_open"])
+    rnd = next(r["id"] for r in home["rounds"] if r["state"] == "open")
+    form = {"program_id": prog, "round_id": rnd, "phone": "0812345678", "consent": True}
+    ok(qa.post("/api/v1/apply", json=form, headers=hdr).status_code == 400, "quick apply needs an account when signed out")
+    ok(qa.post("/api/v1/apply", json={**form, "consent": False, "account": {"full_name": "นักเรียน ด่วน",
+       "email": f"quick-{secrets.token_hex(4)}@example.com", "password": password}}, headers=hdr).status_code == 400,
+       "quick apply needs PDPA consent")
+    quick = qa.post("/api/v1/apply", json={**form, "account": {"full_name": "นักเรียน ด่วน",
+                    "email": f"quick-{secrets.token_hex(4)}@example.com", "password": password}}, headers=hdr)
+    qj = quick.json()
+    ok(quick.status_code == 200 and qj["confirm_token"] and len(qj["documents"]) == 4, "quick apply makes account + draft")
+    mine_q = qa.get("/api/v1/me").json()
+    ok(mine_q["consent"] and mine_q["applications"][0]["status"] == "draft", "quick applicant is signed in with a draft")
+
     # admin makes a staff account; staff sees applications (read-only while connected to the real system)
     admin = httpx.Client(base_url=WEB, follow_redirects=False, timeout=20)
     ok(sign_in(admin, os.environ["ADMIN_EMAIL"], os.environ["ADMIN_PASSWORD"]).headers["location"] == "/admin", "admin sign-in")
