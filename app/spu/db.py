@@ -9,7 +9,10 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from . import config
 
-engine = create_engine(config.DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=5)
+# Neon (and any PgBouncer in transaction mode): the "-pooler" host cannot keep server-side prepared statements
+_connect_args = {"prepare_threshold": None} if "-pooler." in config.DATABASE_URL else {}
+engine = create_engine(config.DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=5, pool_recycle=280,
+                       connect_args=_connect_args)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
