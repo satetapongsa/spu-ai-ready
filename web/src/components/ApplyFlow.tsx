@@ -50,7 +50,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
 }
 
 /** Apply in one place: account + PDPA + program in one form, then proof documents, then send. */
-export default function ApplyFlow({ programId }: { programId?: number }) {
+export default function ApplyFlow({ programId, roundId }: { programId?: number; roundId?: number }) {
   const session = useSession();
   const { data, error } = useApi<{ faculties: Faculty[]; rounds: Round[] }>("/api/v1/home");
   const [form, setForm] = useState({ program_id: programId ? String(programId) : "", round_id: "", phone: "", school: "", gpa: "" });
@@ -66,8 +66,12 @@ export default function ApplyFlow({ programId }: { programId?: number }) {
   const open = data?.rounds.filter((r) => r.state === "open") ?? [];
   useEffect(() => { if (programId) setForm((f) => ({ ...f, program_id: String(programId) })); }, [programId]);
   useEffect(() => {
-    if (open.length === 1 && !form.round_id) setForm((f) => ({ ...f, round_id: String(open[0].id) }));
-  }, [open, form.round_id]);
+    if (form.round_id || !open.length) return;
+    // a link from a chat (?round=) picks its round when that round is open; one open round is picked anyway
+    const wanted = roundId && open.find((r) => r.id === roundId);
+    if (wanted) setForm((f) => ({ ...f, round_id: String(wanted.id) }));
+    else if (open.length === 1) setForm((f) => ({ ...f, round_id: String(open[0].id) }));
+  }, [open, form.round_id, roundId]);
 
   if (!session.ready || !data) return error ? <ErrorBox error={error} /> : <Loading />;
 
