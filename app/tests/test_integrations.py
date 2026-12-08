@@ -206,3 +206,33 @@ def test_indexnow_only_for_public_https_site(monkeypatch):
     assert p["host"] == "site.example" and p["keyLocation"] == "https://site.example/" + "a" * 32 + ".txt"
     monkeypatch.setattr(config, "INDEXNOW_KEY", "not-a-key")
     assert not indexnow.enabled()
+
+
+def test_staff_tools_mask_applicant_data():
+    from spu.mcp_server import mask_email, mask_name
+    assert mask_name("สมชาย ใจดี") == "ส*** ใ***" and mask_name("") == "-"
+    assert mask_email("somchai@example.com") == "so***@example.com" and mask_email("bad") == "-"
+
+
+@pytest.mark.parametrize("resource,scope", [("", "applications"), ("http://localhost:8302/mcp", "applications"),
+                                            ("http://localhost:8303/mcp/", "staff")])
+def test_oauth_scope_follows_the_mcp_resource(monkeypatch, resource, scope):
+    from types import SimpleNamespace
+    from spu import config, oauth
+    monkeypatch.setattr(config, "MCP_APPLICANT_URL", "http://localhost:8302/mcp")
+    monkeypatch.setattr(config, "MCP_STAFF_URL", "http://localhost:8303/mcp")
+    monkeypatch.setattr(oauth, "get_client", lambda s, cid: SimpleNamespace(client_id=cid, redirect_uris=["http://localhost/cb"]))
+    q = {"client_id": "c1", "redirect_uri": "http://localhost/cb", "response_type": "code", "code_challenge_method": "S256",
+         "code_challenge": "a" * 43, "scope": "staff applications", "resource": resource}
+    _client, params = oauth.check_authorize(None, q)
+    assert params["scope"] == scope
+
+
+def test_oauth_refuses_unknown_resource(monkeypatch):
+    from types import SimpleNamespace
+    from spu import oauth
+    monkeypatch.setattr(oauth, "get_client", lambda s, cid: SimpleNamespace(client_id=cid, redirect_uris=["http://localhost/cb"]))
+    q = {"client_id": "c1", "redirect_uri": "http://localhost/cb", "response_type": "code", "code_challenge_method": "S256",
+         "code_challenge": "a" * 43, "resource": "https://evil.example/mcp"}
+    with pytest.raises(oauth.OAuthError):
+        oauth.check_authorize(None, q)

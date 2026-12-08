@@ -94,6 +94,20 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
+  # admissions staff through their AI app; local only until it is added to render.yaml
+  mcp-staff:
+    <<: *app
+    container_name: spu-mcp-staff
+    command: ["python", "-m", "spu.mcp_server"]
+    environment:
+      <<: *app-env
+      MCP_MODE: staff
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8303:8303"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
   worker:
     <<: *app
     container_name: spu-worker
