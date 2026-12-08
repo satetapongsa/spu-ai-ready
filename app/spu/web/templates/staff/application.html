@@ -23,12 +23,14 @@
     <p class="small muted">ส่งเมื่อ {{ app.submitted_at | thdatetime }}</p>
     {% if app.status_note %}<p><b>หมายเหตุ:</b> {{ app.status_note }}</p>{% endif %}
     {% if reviews_here and next_statuses %}
+    {% if pre_status %}<p class="panel warn">มีการเตรียมเปลี่ยนสถานะเป็น <b>{{ status_th[pre_status] }}</b> จากแอป AI
+      ตรวจข้อมูลแล้วกด "บันทึกสถานะ" ถ้าเห็นด้วย ยังไม่มีอะไรเปลี่ยนจนกว่าจะกด</p>{% endif %}
     <form method="post" action="/staff/applications/{{ app.id }}/review">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label for="st">เปลี่ยนสถานะเป็น</label>
-      <select id="st" name="status">{% for st in next_statuses %}<option value="{{ st }}">{{ status_th[st] }}</option>{% endfor %}</select>
+      <select id="st" name="status">{% for st in next_statuses %}<option value="{{ st }}"{% if st == pre_status %} selected{% endif %}>{{ status_th[st] }}</option>{% endfor %}</select>
       <label for="note">หมายเหตุถึงผู้สมัคร (ไม่บังคับ)</label>
-      <textarea id="note" name="note" maxlength="500"></textarea>
+      <textarea id="note" name="note" maxlength="500">{{ pre_note }}</textarea>
       <p><button class="btn">บันทึกสถานะ</button></p>
     </form>
     {% elif not reviews_here %}<p class="muted">สถานะเปลี่ยนที่ระบบรับสมัครของมหาวิทยาลัย</p>{% endif %}

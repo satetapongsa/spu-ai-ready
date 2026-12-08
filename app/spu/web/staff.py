@@ -50,7 +50,8 @@ def applications(request: Request, status: str = "", program: str = "", page: st
 
 
 @router.get("/staff/applications/{app_id}")
-def application_detail(request: Request, app_id: int):
+def application_detail(request: Request, app_id: int, status: str = "", note: str = ""):
+    """status/note in the query only pre-fill the form (links from the staff MCP); saving still needs the POST."""
     with session_scope() as s:
         user = require_staff(request, s)
         app = s.get(Application, app_id)
@@ -61,9 +62,11 @@ def application_detail(request: Request, app_id: int):
                                                    AuditLog.action.like("application.%"))
                             .order_by(AuditLog.id)).all()
         services.audit(s, f"user:{user.id}", "application.view", str(app.id))
+        next_statuses = sorted(services.REVIEW_FLOW.get(app.status, set()))
         return render(request, "staff/application.html", user, app=app, applicant=applicant, history=history,
-                      status_th=services.STATUS_TH, next_statuses=sorted(services.REVIEW_FLOW.get(app.status, set())),
-                      reviews_here=get_backend().reviews_here)
+                      status_th=services.STATUS_TH, next_statuses=next_statuses,
+                      reviews_here=get_backend().reviews_here,
+                      pre_status=status if status in next_statuses else "", pre_note=note.strip()[:500])
 
 
 @router.post("/staff/applications/{app_id}/review")
