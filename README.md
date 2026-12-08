@@ -27,14 +27,18 @@
 | **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง |
 | **ข้อมูลจริงจาก spu.ac.th** | ดึงหลักสูตร 47 สาขา ค่าเทอมปี 2570 รอบ TCAS และข้อมูลทุน จากเว็บไซต์มหาวิทยาลัยทุก 6 ชั่วโมง (รายละเอียด [docs/data-sync.md](docs/data-sync.md)) |
 | **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 มีหน้าคณะ ลิงก์หลักสูตรที่เกี่ยวข้อง รูปพรีวิวลิงก์ และรองรับ Search Console (รายละเอียด [docs/seo.md](docs/seo.md)) |
-| **MCP Server** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้ว AI เรียก tools ค้นหา แนะนำสาขา และเริ่มใบสมัครได้ (สาธารณะ 5 tools, ผู้สมัคร 7 tools ผ่าน OAuth 2.1) |
+| **MCP Server ครบ 3 ระดับ** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (ค้นหา ทำแบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ ผลแบบทดสอบ) และ **prompts** (หาสาขาที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) สาธารณะ 8 tools, ผู้สมัคร 12 tools ผ่าน OAuth 2.1 |
+| **แบบทดสอบหาสาขาที่ใช่** | ถามระดับชั้น สายการเรียน เกรด วิชาที่ชอบ/ไม่ชอบ และงานอดิเรก (หรืออัปโหลดใบ ปพ. เป็น PDF ให้อ่านเกรดอัตโนมัติ) แล้วให้คะแนน 6 ด้านเป็นกราฟ radar พร้อม 3 สาขาที่เหมาะที่สุด ทำได้ทั้งบนเว็บ (`/quiz`) และในแชต AI |
+| **API Gateway** | MCP ทุกตัวเรียกข้อมูลผ่าน `/api/v1/gateway/*` เท่านั้น ตรวจ `X-Gateway-Key` สิทธิ์ผู้ใช้ (bearer token + scope) และจำกัดจำนวนคำขอ ก่อนอ่าน/เขียนฐานข้อมูล |
 | **แชทบอท (RAG)** | ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
 | **Hybrid search** | ค้นด้วยความหมาย (pgvector, HNSW) ร่วมกับความใกล้เคียงของคำ (pg_trgm) รองรับภาษาไทยไม่ต้องตัดคำ |
 | **แนะนำสาขา** | จับคู่ความสนใจ ทักษะ และอาชีพที่อยากเป็น กับหลักสูตร พร้อมเหตุผล |
-| **รับสมัคร** | ผู้สมัครสร้างฉบับร่าง (ทั้งจากเว็บหรือผ่าน AI) แล้วต้องกดยืนยันเองบนเว็บ ระบบส่งต่อไประบบรับสมัครด้วย outbox + worker และดึงสถานะกลับ |
+| **รับสมัคร** | ยินยอม PDPA สร้างฉบับร่าง แนบเอกสาร 1–4 (PDF/JPG/PNG ไม่เกิน 5 MB) แล้วยืนยันส่ง ทำได้ทั้งบนเว็บหรือในแชต AI (AI ต้องได้คำยืนยันจากผู้สมัครก่อนส่ง) ระบบส่งต่อไประบบรับสมัครด้วย outbox + worker และดึงสถานะกลับ |
 | **หลังบ้าน** | ผู้ดูแลจัดการหลักสูตร เอกสาร ไฟล์ AEO ผู้ใช้ ดู log; เจ้าหน้าที่พิจารณาใบสมัคร ทุกการกระทำบันทึก audit log |
 
 ## สถาปัตยกรรม
+
+แผนภาพแบบรูป: [docs/diagrams/system-architecture.png](docs/diagrams/system-architecture.png) · สไลด์ที่แก้ไขได้: [system-architecture.pptx](docs/diagrams/system-architecture.pptx)
 
 ```mermaid
 flowchart LR
@@ -50,11 +54,12 @@ flowchart LR
     end
 
     subgraph Render["Render (Singapore)"]
-        WEB["spu-web<br/>FastAPI: JSON API, OAuth 2.1,<br/>admin/staff, AEO, worker"]
-        MCP["spu-mcp<br/>MCP public (5 tools)"]
-        MCPA["spu-mcp-applicant<br/>MCP + OAuth (7 tools)"]
-        DB[("PostgreSQL<br/>pgvector + pg_trgm")]
+        WEB["spu-web<br/>FastAPI: JSON API, API Gateway,<br/>OAuth 2.1, admin/staff, AEO, worker"]
+        MCP["spu-mcp<br/>MCP public (8 tools)"]
+        MCPA["spu-mcp-applicant<br/>MCP + OAuth (12 tools)"]
     end
+
+    DB[("Neon PostgreSQL<br/>pgvector + pg_trgm")]
 
     LLM["LLM API<br/>Groq / Ollama"]
     ADM["ระบบรับสมัคร<br/>ของมหาวิทยาลัย"]
@@ -66,8 +71,9 @@ flowchart LR
     AI -->|Bearer token| MCPA
     AI -.->|OAuth login + consent| WEB
     WEB --> DB
-    MCP --> DB
-    MCPA --> DB
+    MCP -->|gateway key| WEB
+    MCPA -->|gateway key + bearer| WEB
+    WEB -->|chat ผ่าน MCP| MCP
     WEB -->|chat| LLM
     WEB -->|outbox worker| ADM
 ```
@@ -78,7 +84,7 @@ flowchart LR
 | Edge proxy | Cloudflare Worker (หรือ Pages Function) | `web/edge/` |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Jinja2 (หน้าหลังบ้าน) | `app/spu/` บน Render |
 | MCP | MCP Python SDK (FastMCP), Streamable HTTP | `app/spu/mcp_server.py` |
-| ฐานข้อมูล | PostgreSQL 16+ พร้อม pgvector และ pg_trgm | Render PostgreSQL / Docker |
+| ฐานข้อมูล | PostgreSQL 16+ พร้อม pgvector และ pg_trgm | Neon (Singapore) / Docker บนเครื่อง ([docs/database-neon.md](docs/database-neon.md)) |
 | Rate limit | Redis (ถ้ามี) หรือตาราง `rate_limits` ใน PostgreSQL | `app/spu/security.py` |
 | แชทบอท | OpenAI-compatible API (Groq, Ollama, OpenAI) | `app/spu/chat.py` |
 | CI | GitHub Actions: unit test, smoke test, pip-audit, web build, npm audit | `.github/workflows/` |
@@ -86,8 +92,8 @@ flowchart LR
 **หลักการออกแบบ**
 
 - **หน้าเว็บกับหลังบ้านแยกกัน แต่โดเมนเดียวกัน**: React app เรียก `/api/*` บนโดเมนตัวเอง worker ที่ edge ส่งต่อไป Render ทำให้ session cookie เป็น first-party ไม่ต้องเปิด CORS
-- **AI ใช้ข้อมูลชุดเดียวกับเว็บ**: หน้าค้นหา แชทบอท และ MCP tool `search_spu_info` ใช้ฟังก์ชันค้นหาเดียวกัน
-- **AI ส่งใบสมัครเองไม่ได้**: tool สร้างได้แค่ฉบับร่าง ผู้สมัครต้องเปิดลิงก์และกดยืนยันบนเว็บ
+- **AI → MCP → API Gateway → ฐานข้อมูล**: MCP ไม่แตะฐานข้อมูลเอง ทุกคำขอผ่าน gateway ที่ตรวจ key สิทธิ์ และ rate limit; แชทบอทบนเว็บก็ค้นข้อมูลผ่าน MCP ตัวเดียวกัน (`CHAT_VIA_MCP=true`) ถ้า MCP ไม่ตอบจะค้นฐานข้อมูลตรงแทน
+- **AI ส่งใบสมัครแทนไม่ได้ถ้าผู้สมัครไม่ยืนยัน**: `submit_application` ต้องได้ `user_confirmed=true` หลังผู้สมัครตอบยืนยันในแชต ตรวจ consent และรอบเปิดรับก่อนส่ง
 - **เชื่อมระบบภายนอกแบบไม่สูญหาย**: การส่งใบสมัครเขียนลง `outbox_events` ใน transaction เดียวกับใบสมัคร แล้ว worker ส่งต่อพร้อม retry (exponential backoff)
 - **เปลี่ยนผู้ให้บริการได้ด้วย config**: embedding, LLM และระบบรับสมัครเป็น adapter เลือกผ่าน environment
 
@@ -332,7 +338,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | ส่วน | ที่ | คู่มือ |
 |---|---|---|
 | หน้าเว็บ React | Cloudflare Workers (`*.workers.dev` ไม่ต้องมี domain) | [docs/deploy-cloudflare-pages.md](docs/deploy-cloudflare-pages.md) |
-| Backend, MCP, PostgreSQL | Render Blueprint (`render.yaml`) | [docs/deploy-render.md](docs/deploy-render.md) |
+| Backend, MCP | Render Blueprint (`render.yaml`) | [docs/deploy-render.md](docs/deploy-render.md) |
+| ฐานข้อมูล | Neon PostgreSQL (ใส่ `DATABASE_URL` ใน Render) | [docs/database-neon.md](docs/database-neon.md) |
 | ทั้งระบบบน server ของตัวเอง | Docker + Cloudflare Tunnel | [docs/deploy-cloudflare-tunnel.md](docs/deploy-cloudflare-tunnel.md) |
 | เชื่อมระบบรับสมัครจริง | สัญญา API | [docs/integration.md](docs/integration.md) |
 
@@ -345,11 +352,36 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `get_program_detail` | สาธารณะ | รายละเอียดหลักสูตร |
 | `get_admission_rounds` | สาธารณะ | รอบรับสมัคร |
 | `recommend_programs` | สาธารณะ | แนะนำ 3-5 สาขาพร้อมเหตุผล |
-| `start_application` | ผู้สมัคร | สร้างฉบับร่าง + ลิงก์ยืนยัน 30 นาที |
-| `get_application_status` | ผู้สมัคร | สถานะใบสมัครของตนเอง |
+| `get_quiz_questions` | สาธารณะ | คำถามและตัวเลือกของแบบทดสอบหาสาขาที่ใช่ |
+| `assess_major_fit` | สาธารณะ | ให้คะแนน 6 ด้าน + 3 สาขาที่เหมาะ พร้อมลิงก์กราฟ radar |
+| `get_assessment_result` | สาธารณะ | เปิดผลแบบทดสอบเดิมจากรหัสผล |
+| `start_application` | ผู้สมัคร | สร้างฉบับร่าง (ต้องยินยอม PDPA) |
+| `get_application_status` | ผู้สมัคร | สถานะใบสมัครและเอกสารของตนเอง |
+| `upload_document` | ผู้สมัคร | แนบเอกสาร 1–4 (base64, ตรวจชนิดไฟล์จากเนื้อไฟล์) |
+| `submit_application` | ผู้สมัคร | ส่งใบสมัคร เมื่อผู้สมัครยืนยันในแชตแล้วเท่านั้น |
+
+**Resources**
+
+| URI | เนื้อหา |
+|---|---|
+| `spu://overview` | ภาพรวมมหาวิทยาลัย |
+| `spu://faculties` | คณะและหลักสูตรทั้งหมด |
+| `spu://programs/{slug}` | รายละเอียดหลักสูตร |
+| `spu://admission-rounds` | รอบรับสมัคร |
+| `spu://quiz/questions` | คำถามแบบทดสอบ |
+| `spu://assessments/{assessment_id}` | ผลแบบทดสอบ |
+
+**Prompts** (แอป AI แสดงเป็นเมนูให้กดเลือก)
+
+| prompt | ใช้เมื่อ |
+|---|---|
+| `find_my_major` | ช่วยเลือกสาขา: ถามทีละข้อเป็นตัวเลือก แล้วสรุปผล |
+| `apply_now` | สนใจสมัครเลย: พาไล่ PDPA ฉบับร่าง เอกสาร และยืนยันส่ง |
+| `compare_programs` | เทียบ 2 หลักสูตร |
+| `admission_help` | ถามเรื่องการรับสมัคร |
 
 **MCP สำหรับเจ้าหน้าที่** (`MCP_MODE=staff`, พอร์ต 8303, ตอนนี้รันบนเครื่องเท่านั้น ยังไม่อยู่ใน `render.yaml`)
-มี 5 tools สาธารณะ + 6 tools ด้านล่าง เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
+มี 8 tools สาธารณะ + 6 tools ด้านล่าง เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
 และตรวจสิทธิ์ใหม่ทุกครั้งที่เรียก token ของผู้สมัครใช้กับ endpoint นี้ไม่ได้ และกลับกันก็ใช้ไม่ได้
 
 | tool | หน้าที่ |
@@ -422,7 +454,7 @@ spu-ai-ready/
 
 ## งานถัดไป
 
-- นำเข้าข้อมูลจริงจากเว็บไซต์มหาวิทยาลัยและเชื่อมระบบรับสมัครจริง (เมื่อได้รับอนุญาตจากมหาวิทยาลัย)
+- เชื่อมระบบรับสมัครจริงและฐานข้อมูลนักศึกษาของมหาวิทยาลัย (เมื่อได้รับอนุญาต)
 - embedding model จริงแทน n-gram (`EMBEDDING_PROVIDER=openai` แล้ว `manage reindex`)
 - ยืนยันอีเมลและลืมรหัสผ่าน
 - ชุดคำถามวัดผลความถูกต้องของคำตอบ AI ก่อน-หลังใช้ AEO และ MCP
