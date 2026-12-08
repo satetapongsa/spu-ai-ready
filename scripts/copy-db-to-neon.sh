@@ -9,7 +9,8 @@
 # ~/spu-neon-backup-<time>.dump (outside the repo: it holds personal data) and Neon's public schema is replaced.
 # Restart spu-web afterwards: it runs the migrations at start, so an older copied schema is upgraded.
 #
-# Needs only Docker (pg_dump and pg_restore run in the postgres:17 image, new enough for both servers).
+# Needs only Docker. pg_dump and pg_restore run in the postgres:18 image: pg_dump must be at least as new as both
+# servers (Neon runs PostgreSQL 18).
 # Use Neon's direct host (without "-pooler") for the copy. The URLs carry passwords: they are passed to the
 # container as environment variables, never written to disk or printed.
 set -euo pipefail
@@ -20,7 +21,7 @@ case "$NEON_DATABASE_URL" in *-pooler.*) echo "use the direct Neon host (without
 
 BACKUP_NAME="spu-neon-backup-$(date +%Y%m%d-%H%M%S).dump"
 MSYS_NO_PATHCONV=1 docker run --rm -e SRC="$SOURCE_DATABASE_URL" -e DST="$NEON_DATABASE_URL" \
-  -e REPLACE="${REPLACE_NEON:-no}" -e BACKUP="/backup/$BACKUP_NAME" -v "$HOME:/backup" postgres:17 bash -ceu '
+  -e REPLACE="${REPLACE_NEON:-no}" -e BACKUP="/backup/$BACKUP_NAME" -v "$HOME:/backup" postgres:18 bash -ceu '
   psql "$SRC" -Atqc "SELECT 1" >/dev/null || { echo "cannot reach the source database (Render > spu-db > Access Control)" >&2; exit 1; }
   if [ "$(psql "$DST" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = '\''public'\''")" != "0" ]; then
     if [ "$REPLACE" != "yes" ]; then
