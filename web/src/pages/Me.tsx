@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import { api, ApiError, type Application, type Round, type User } from "../api";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { api, apiForm, ApiError, type Application, type DocSlot, type Round, type User } from "../api";
 import { ErrorBox, Loading } from "../components/Status";
 import { thDate } from "../format";
 import { useSession } from "../session";
@@ -11,14 +11,60 @@ interface MeData {
   programs: { id: number; name_th: string }[]; open_rounds: Round[];
 }
 
+const DOC_EDITABLE = ["draft", "submitted", "received"];
+const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
+
+function Documents({ app, onChange, run }: {
+  app: Application; onChange: (docs: DocSlot[]) => void; run: (fn: () => Promise<void>) => Promise<void>;
+}) {
+  const editable = DOC_EDITABLE.includes(app.status);
+  const base = `/api/v1/me/applications/${app.id}/documents`;
+  const upload = (kind: string, f: File | undefined) => f && run(async () => {
+    const fd = new FormData();
+    fd.append("kind", kind);
+    fd.append("file", f);
+    onChange((await apiForm<{ documents: DocSlot[] }>(base, fd)).documents);
+  });
+  const remove = (kind: string) => run(async () => {
+    onChange((await api<{ documents: DocSlot[] }>(`${base}/${kind}/delete`, { body: {} })).documents);
+  });
+  const done = app.documents?.filter((d) => d.uploaded).length ?? 0;
+  return (
+    <details className="docs" id={`app-${app.id}`} open={app.status === "draft"}>
+      <summary>เอกสารหลักฐาน {done}/{app.documents?.length ?? 4}</summary>
+      <ol className="doc-list">
+        {app.documents?.map((d) => (
+          <li key={d.kind}>
+            <span className="doc-name">{d.kind_th}</span>
+            {d.uploaded && d.file ? (
+              <span className="doc-file">
+                <a href={`${base}/${d.kind}`} download>{d.file.filename}</a> <span className="muted small">({kb(d.file.size)})</span>
+                {editable && <button type="button" className="btn link" onClick={() => void remove(d.kind)}>ลบ</button>}
+              </span>
+            ) : editable ? (
+              <label className="btn ghost small">แนบไฟล์
+                <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+                       onChange={(e) => { void upload(d.kind, e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+            ) : <span className="muted small">ไม่ได้แนบ</span>}
+          </li>
+        ))}
+      </ol>
+      {editable && <p className="small muted">PDF, JPG หรือ PNG ไม่เกิน 5 MB ต่อไฟล์ แก้ได้จนกว่าจะเริ่มพิจารณา</p>}
+    </details>
+  );
+}
+
 export default function Me() {
   const session = useSession();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { data, error, loading, setData } = useApi<MeData>(session.user ? "/api/v1/me" : null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
-  const [form, setForm] = useState({ program_id: "", round_id: "", school: "", gpa: "", phone: "" });
+  const [form, setForm] = useState({ program_id: params.get("program") ?? "", round_id: "", school: "", gpa: "", phone: "" });
   const [password, setPassword] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => { if (window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView(); }, [data]);
 
@@ -33,6 +79,8 @@ export default function Me() {
   }
 
   const reload = async () => setData(await api<MeData>("/api/v1/me"));
+  const setDocs = (id: number, docs: DocSlot[]) =>
+    setData({ ...data, applications: data.applications.map((x) => (x.id === id ? { ...x, documents: docs } : x)) });
 
   const consent = (accept: boolean) => run(async () => {
     await api("/api/v1/me/consent", { body: { accept } });
@@ -44,7 +92,10 @@ export default function Me() {
   const apply = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     const r = await api<{ confirm_token: string }>("/api/v1/me/applications", { body: {
       ...form, program_id: Number(form.program_id), round_id: Number(form.round_id) } });
-    navigate(`/applications/confirm/${r.confirm_token}`);
+    await reload();
+    setPending(r.confirm_token);
+    setMsg("บันทึกฉบับร่างแล้ว ขั้นต่อไป: แนบเอกสารหลักฐานในตารางด้านล่าง แล้วกดตรวจและยืนยันส่ง");
+    document.getElementById("applications")?.scrollIntoView();
   }); };
 
   const cancel = (id: number) => run(async () => {
@@ -98,27 +149,34 @@ export default function Me() {
                                     onChange={(e) => setForm({ ...form, gpa: e.target.value })} /></label>
             <label>เบอร์โทร<input value={form.phone} maxLength={20} inputMode="tel" autoComplete="tel"
                                   onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-            <button className="btn">บันทึกฉบับร่าง แล้วไปยืนยัน</button>
+            <button className="btn">บันทึกฉบับร่าง แล้วแนบเอกสาร</button>
           </form>
         )}
       </section>
 
       <section id="applications">
         <h2>ใบสมัครของฉัน</h2>
+        {pending && (
+          <p className="panel ok">แนบเอกสารแล้ว (หรือจะแนบทีหลังก็ได้) ให้ตรวจข้อมูลและยืนยันส่งภายใน 30 นาที{" "}
+            <Link to={`/applications/confirm/${pending}`} className="btn small">ตรวจและยืนยันส่งใบสมัคร</Link></p>
+        )}
         {!data.applications.length ? <p className="muted">ยังไม่มีใบสมัคร</p> : (
           <div className="table-wrap">
             <table>
               <thead><tr><th>หลักสูตร</th><th>รอบ</th><th>สถานะ</th><th>เลขอ้างอิง</th><th /></tr></thead>
               <tbody>
-                {data.applications.map((a) => (
+                {data.applications.flatMap((a) => [
                   <tr key={a.id}>
                     <td><Link to={`/programs/${a.program_slug}`}>{a.program}</Link></td>
                     <td>{a.round}</td>
                     <td><span className={`status status-${a.status}`}>{a.status_th}</span>{a.note && <div className="muted">{a.note}</div>}</td>
                     <td>{a.reference ?? "-"}</td>
                     <td>{a.status === "draft" && <button type="button" className="btn link" onClick={() => void cancel(a.id)}>ยกเลิก</button>}</td>
-                  </tr>
-                ))}
+                  </tr>,
+                  <tr key={`${a.id}-docs`} className="doc-row">
+                    <td colSpan={5}><Documents app={a} run={run} onChange={(d) => setDocs(a.id, d)} /></td>
+                  </tr>,
+                ])}
               </tbody>
             </table>
           </div>
