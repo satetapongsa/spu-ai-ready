@@ -350,8 +350,10 @@ def program_infos(s: Session) -> list[quiz.ProgramInfo]:
 def run_assessment(s: Session, raw: dict, user: User | None = None, source: str = "web") -> Assessment:
     """Score the answers, rank the open programs and keep the result (no name or contact details)."""
     answers = quiz.parse_answers(raw)
-    scores = quiz.domain_scores(answers)
-    ranking = [m.__dict__ for m in quiz.rank_programs(scores, program_infos(s))]
+    vec = quiz.interest_vector(answers)
+    scores = quiz.domain_scores(vec)
+    ranking = [m.__dict__ for m in quiz.rank_programs(vec, program_infos(s))]
+    scores = scores | {"_interests": quiz.top_interests(vec)}
     row = Assessment(public_id=secrets.token_urlsafe(12), user_id=user.id if user else None, source=source,
                      answers=answers.as_dict(), scores=scores, ranking=ranking)
     s.add(row)
@@ -364,7 +366,8 @@ def assessment_dict(a: Assessment) -> dict:
     return {"assessment_id": a.public_id, "created_at": a.created_at.isoformat().replace("+00:00", "Z"),
             "scores": [{"domain": d, "label": quiz.DOMAINS[d], "short": quiz.SHORT[d], "score": a.scores.get(d, 50)}
                        for d in quiz.D],
-            "summary": quiz.summary(a.scores), "top": ranking[:3], "also": ranking[3:],
+            "summary": quiz.summary(a.scores), "interests": a.scores.get("_interests", []),
+            "top": ranking[:3], "also": ranking[3:],
             "result_url": f"{config.SITE_URL}/quiz/result/{a.public_id}"}
 
 

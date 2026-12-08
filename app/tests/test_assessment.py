@@ -6,58 +6,72 @@ import pytest
 from spu import assessment as quiz
 
 
-def _answers(**kw):
-    base = {"level": "m6", "track": "sci_math", "grades": {"math": 4, "computer": 4, "art": 1.5},
-            "liked": ["computer", "math"], "disliked": ["art"], "hobbies": ["coding", "gaming"]}
-    base.update(kw)
-    return quiz.parse_answers(base)
+CODER = {"weekend": "game", "friends": "tech", "subject": "computer", "team": "builder", "future": "create",
+         "feed": "gadget", "strength": "logic"}
+ARTIST = {"weekend": "draw", "friends": "design", "subject": "art", "team": "idea", "future": "showbiz",
+          "feed": "anime", "strength": "imagine"}
 
 
-def test_every_question_option_is_a_known_id():
-    qs = {q["id"]: q for q in quiz.questions()}
-    assert list(qs) == ["level", "track", "grades", "gpax", "liked", "disliked", "hobbies"]
-    assert {o["id"] for o in qs["track"]["options"]} == set(quiz.TRACKS)
-    assert {o["id"] for o in qs["hobbies"]["options"]} == set(quiz.HOBBIES)
+def _answers(picks=None, **kw):
+    return quiz.parse_answers({"picks": CODER if picks is None else picks, **kw})
 
 
-@pytest.mark.parametrize("bad, msg", [
-    ({"level": "uni"}, "ระดับ"), ({"track": "x"}, "แผนการเรียน"), ({"grades": {"math": 5}}, "0-4"),
-    ({"grades": {"chemistry": 3}}, "ไม่มีวิชา"), ({"hobbies": ["coding", "gaming", "drawing", "music", "media", "making"]}, "ไม่เกิน 5"),
-    ({"liked": ["<script>"]}, "ไม่มีตัวเลือก"),
+def test_every_question_has_single_choice_options():
+    qs = quiz.questions()
+    assert [q["id"] for q in qs] == ["level", *quiz.QUESTION_IDS, "grades"]
+    for q in qs[1:-1]:
+        assert q["type"] == "single" and 4 <= len(q["options"]) <= 6
+        assert all(set(w) <= set(quiz.I) for _, _, w in next(x for x in quiz.QUESTIONS if x[0] == q["id"])[2])
+
+
+@pytest.mark.parametrize("raw, msg", [
+    ({"picks": {"weekend": "game"}}, "อย่างน้อย 3"),
+    ({"picks": {**CODER, "weekend": "<script>"}}, "ไม่มีตัวเลือก"),
+    ({"picks": {**CODER, "nope": "x"}}, "ไม่มีคำถาม"),
+    ({"picks": CODER, "level": "uni"}, "ระดับ"),
+    ({"picks": CODER, "grades": {"math": 5}}, "0-4"),
+    ({"picks": CODER, "grades": {"chemistry": 3}}, "ไม่มีวิชา"),
+    ({"picks": "weekend=game"}, "picks"),
 ])
-def test_answers_are_validated(bad, msg):
+def test_answers_are_validated(raw, msg):
     with pytest.raises(quiz.AnswerError, match=msg):
-        _answers(**bad)
+        quiz.parse_answers(raw)
 
 
 def test_scores_follow_the_answers():
-    tech = quiz.domain_scores(_answers())
-    assert tech["tech"] > 75 and tech["creative"] < 50
-    artist = quiz.domain_scores(_answers(track="voc_arts", grades={"art": 4}, liked=["art"], disliked=["math"],
-                                         hobbies=["drawing", "media"]))
-    assert artist["creative"] > 75 and artist["engineering"] < 50
-    assert all(0 <= v <= 100 for v in artist.values())
-    empty = quiz.domain_scores(quiz.parse_answers({"level": "pvs", "track": "other"}))
-    assert set(empty.values()) == {50}
+    tech = quiz.domain_scores(quiz.interest_vector(_answers()))
+    assert tech["tech"] == 100 and tech["creative"] < 50
+    artist = quiz.domain_scores(quiz.interest_vector(_answers(ARTIST)))
+    assert artist["creative"] == 100 and artist["engineering"] < 50
+    assert all(10 <= v <= 100 for v in artist.values())
+
+
+def test_grades_sharpen_but_do_not_go_negative():
+    base = quiz.interest_vector(_answers())
+    good = quiz.interest_vector(_answers(grades={"math": 4}))
+    weak = quiz.interest_vector(_answers(grades={"art": 0}))
+    assert good["math"] > base["math"] and weak["drawing"] == 0
 
 
 def _programs():
     P = quiz.ProgramInfo
-    return [P(1, "computer-engineering", "วิศวกรรมคอมพิวเตอร์", "วิศวะ", "engineer", ["เขียนโปรแกรม"]),
-            P(2, "information-technology", "เทคโนโลยีสารสนเทศ", "ไอที", "informatics", ["เขียนโปรแกรม"]),
-            P(3, "computer-science", "วิทยาการคอมพิวเตอร์", "ไอที", "informatics", ["ai"]),
-            P(4, "data-science", "วิทยาการข้อมูล", "ไอที", "informatics", ["ข้อมูล"]),
-            P(5, "graphic-design", "การออกแบบกราฟิก", "ดิจิทัลมีเดีย", "digitalmedia", ["วาดรูป"]),
-            P(6, "closed", "หลักสูตรปิด", "ไอที", "informatics", ["เขียนโปรแกรม"], is_open=False)]
+    return [P(1, "computer-engineering", "วิศวกรรมคอมพิวเตอร์", "ไอที", "informatics", ["เขียนโปรแกรม", "อิเล็กทรอนิกส์"]),
+            P(2, "information-technology", "เทคโนโลยีสารสนเทศ", "ไอที", "informatics", ["เครือข่าย", "เว็บ"]),
+            P(3, "computer-science", "วิทยาการคอมพิวเตอร์", "ไอที", "informatics", ["เขียนโปรแกรม", "ai"]),
+            P(4, "game-animation", "การออกแบบอินเทอร์แอคทีฟและเกม", "ดิจิทัลมีเดีย", "digitalmedia", ["เกม", "วาดรูป"]),
+            P(5, "graphic-design", "การออกแบบกราฟิก", "ดิจิทัลมีเดีย", "digitalmedia", ["วาดรูป", "ออกแบบ"]),
+            P(6, "aviation-business", "ธุรกิจการบิน", "การบิน", "cath", ["การบิน", "บริการ"]),
+            P(7, "closed", "หลักสูตรปิด", "ไอที", "informatics", ["เขียนโปรแกรม"], is_open=False)]
 
 
-def test_ranking_puts_matching_programs_first_and_skips_closed():
-    ranked = quiz.rank_programs(quiz.domain_scores(_answers()), _programs())
-    slugs = [m.slug for m in ranked]
-    assert slugs[0] in ("information-technology", "computer-science", "computer-engineering", "data-science")
-    assert "closed" not in slugs and slugs.index("graphic-design") == len(slugs) - 1
-    assert sum(1 for m in ranked if m.faculty == "ไอที") <= 2  # at most two per faculty
-    assert ranked[0].reasons and 0 <= ranked[0].fit <= 100
+def test_ranking_tells_programs_apart_and_skips_closed():
+    coder = [m.slug for m in quiz.rank_programs(quiz.interest_vector(_answers()), _programs())]
+    assert coder[0] in ("computer-science", "computer-engineering") and "closed" not in coder
+    assert sum(1 for s in coder if s in ("computer-engineering", "information-technology", "computer-science")) <= 2
+    artist = quiz.rank_programs(quiz.interest_vector(_answers(ARTIST)), _programs())
+    assert artist[0].slug == "graphic-design" and artist[0].reasons and 0 < artist[0].fit <= 100
+    flyer = {"weekend": "trip", "friends": "translate", "subject": "language", "future": "fly"}
+    assert quiz.rank_programs(quiz.interest_vector(_answers(flyer)), _programs())[0].slug == "aviation-business"
 
 
 def test_grades_from_transcript_text():
