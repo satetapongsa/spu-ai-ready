@@ -45,7 +45,24 @@ async def call(url: str, token: str | None, tool: str, args: dict) -> dict:
         async with ClientSession(r, w) as s:
             await s.initialize()
             res = await s.call_tool(tool, args)
-            return json.loads(res.content[0].text)
+            text = res.content[0].text
+            try:
+                return json.loads(text)
+            except json.JSONDecodeError:  # arguments the tool schema refuses come back as plain text
+                return {"error": text, "isError": res.isError}
+
+
+async def blocks(url: str) -> tuple[set[str], set[str], set[str], str, dict]:
+    """Resources, resource templates and prompts of an endpoint, one prompt's text and one resource's data."""
+    async with streamablehttp_client(url) as (r, w, _):
+        async with ClientSession(r, w) as s:
+            await s.initialize()
+            res = {str(x.uri) for x in (await s.list_resources()).resources}
+            tpl = {x.uriTemplate for x in (await s.list_resource_templates()).resourceTemplates}
+            prm = {x.name for x in (await s.list_prompts()).prompts}
+            text = (await s.get_prompt("find_my_major")).messages[0].content.text
+            fac = json.loads((await s.read_resource("spu://faculties")).contents[0].text)
+            return res, tpl, prm, text, fac
 
 
 async def tool_names(url: str, token: str | None = None) -> set[str]:
@@ -95,9 +112,29 @@ async def main():
     token = re.search(r'class="token">(spu_[^<]+)<', c.get("/me").text).group(1)
     ok(token.startswith("spu_"), "personal token shown once")
 
-    # public MCP endpoint: read-only tools only
+    # public MCP endpoint: public tools, resources and prompts; no application tools
     names = await tool_names(MCP_PUBLIC)
-    ok(len(names) == 5 and "start_application" not in names, "public MCP has 5 read-only tools")
+    ok(len(names) == 8 and "start_application" not in names and "assess_major_fit" in names, "public MCP has 8 tools")
+    res, tpl, prm, text, fac = await blocks(MCP_PUBLIC)
+    ok({"spu://overview", "spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= res
+       and "spu://programs/{slug}" in tpl, "MCP resources listed")
+    ok({"find_my_major", "apply_now", "compare_programs", "admission_help"} <= prm and "assess_major_fit" in text,
+       "MCP prompts listed and find_my_major guides the quiz")
+    ok(any(f["programs"] for f in fac.get("faculties", [])), "spu://faculties read through the gateway")
+    qs = await call(MCP_PUBLIC, None, "get_quiz_questions", {})
+    ok(qs["questions"][1]["id"] == "track" and qs["questions"][1]["options"], "get_quiz_questions has options")
+    fit = await call(MCP_PUBLIC, None, "assess_major_fit", {
+        "level": "m6", "track": "sci_math", "grades": {"math": 4, "computer": 4}, "liked": ["computer"],
+        "disliked": ["art"], "hobbies": ["coding", "gaming"]})
+    ok(len(fit["top"]) == 3 and fit["scores"][0]["domain"] == "tech" and fit["scores"][0]["score"] > 70,
+       "assess_major_fit scores 6 domains and ranks 3 programs")
+    again = await call(MCP_PUBLIC, None, "get_assessment_result", {"assessment_id": fit["assessment_id"]})
+    ok(again["top"][0]["slug"] == fit["top"][0]["slug"], "assessment stored and read back")
+    bad = await call(MCP_PUBLIC, None, "assess_major_fit", {"level": "m6", "track": "nope"})
+    ok("error" in bad, "bad quiz answer refused")
+    web_q = c.get("/api/v1/quiz/questions").json()
+    ok(web_q["questions"] == qs["questions"], "website and MCP ask the same questions")
+    ok(c.get("/api/v1/gateway/rounds").status_code == 401, "gateway refuses calls without the key")
     res = await call(MCP_PUBLIC, None, "search_spu_info", {"query": "ทุนเรียนดี"})
     ok(res["results"] and "scholarships" in res["results"][0]["url"], "search_spu_info finds scholarships")
     internal = await call(MCP_PUBLIC, None, "search_spu_info", {"query": "แผนจำนวนรับภายใน"})
@@ -110,7 +147,7 @@ async def main():
     # applicant MCP endpoint: authentication required
     ok(mcp_status(None) == 401, "applicant MCP without token -> 401")
     ok(mcp_status("spu_not-a-real-token") == 401, "applicant MCP with a wrong token -> 401")
-    ok(len(await tool_names(MCP_APPLICANT, token)) == 7, "applicant MCP with personal token has 7 tools")
+    ok(len(await tool_names(MCP_APPLICANT, token)) == 12, "applicant MCP with personal token has 12 tools")
 
     # OAuth 2.1: discovery, dynamic registration, authorization code + PKCE, refresh rotation
     prm = httpx.get(MCP_APPLICANT.rsplit("/mcp", 1)[0] + "/.well-known/oauth-protected-resource/mcp", timeout=10).json()
@@ -163,8 +200,29 @@ async def main():
     draft = await call(MCP_APPLICANT, oauth_token, "start_application",
                        {"program_id": recs[0]["program_id"], "round_id": open_round["id"], "school": "โรงเรียนทดสอบ", "gpa": "3.4"})
     ok(draft.get("status") == "draft" and "/applications/confirm/" in draft["confirm_url"], "start_application (OAuth)")
+    pdf = base64.b64encode(b"%PDF-1.4 smoke transcript").decode()
+    up = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": draft["application_id"],
+                    "kind": "transcript", "filename": "transcript.pdf", "content_base64": pdf})
+    ok(up.get("documents") and up["documents"][0]["uploaded"], "upload_document attaches proof 1 through the gateway")
+    fake = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": draft["application_id"],
+                      "kind": "photo", "filename": "x.jpg", "content_base64": base64.b64encode(b"<html>").decode()})
+    ok("error" in fake, "a file that is not PDF/JPG/PNG is refused")
     status = await call(MCP_APPLICANT, oauth_token, "get_application_status", {})
     ok(status["applications"][0]["status"] == "draft", "status is draft until the user confirms")
+
+    # apply from the chat: a second draft submitted with the user's typed confirmation
+    other = next(r for r in recs if r["program_id"] != recs[0]["program_id"])
+    d2 = await call(MCP_APPLICANT, oauth_token, "start_application",
+                    {"program_id": other["program_id"], "round_id": open_round["id"]})
+    no = await call(MCP_APPLICANT, oauth_token, "submit_application",
+                    {"application_id": d2["application_id"], "user_confirmed": False})
+    ok("error" in no, "submit_application refuses without the user's confirmation")
+    yes = await call(MCP_APPLICANT, oauth_token, "submit_application",
+                     {"application_id": d2["application_id"], "user_confirmed": True})
+    ok(yes.get("status") == "submitted", "submit_application sends the draft from the chat")
+    twice = await call(MCP_APPLICANT, oauth_token, "submit_application",
+                       {"application_id": d2["application_id"], "user_confirmed": True})
+    ok("error" in twice, "a sent application cannot be sent twice")
 
     path = "/applications/confirm/" + draft["confirm_url"].rsplit("/", 1)[1]
     page = c.get(path)
@@ -174,7 +232,8 @@ async def main():
 
     # worker delivers the outbox to the admissions system and stores its reference
     async def app_status():
-        return (await call(MCP_APPLICANT, token, "get_application_status", {}))["applications"][0]
+        apps = (await call(MCP_APPLICANT, token, "get_application_status", {}))["applications"]
+        return next(x for x in apps if x["application_id"] == draft["application_id"])
 
     end, a = time.time() + 40, None
     while time.time() < end:
@@ -228,7 +287,7 @@ async def main():
     ok(mcp_status(token, MCP_STAFF) in (401, 403), "personal token refused on staff MCP")
     ok(mcp_status(staff_token) in (401, 403), "staff token refused on applicant MCP")
     names = await tool_names(MCP_STAFF, staff_token)
-    ok(len(names) == 11 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 11 tools")
+    ok(len(names) == 14 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 14 tools")
     summ = await call(MCP_STAFF, staff_token, "application_summary", {})
     ok(summ.get("total", 0) >= 1, "application summary")
     rows = (await call(MCP_STAFF, staff_token, "list_applications", {}))["applications"]
