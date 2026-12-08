@@ -55,6 +55,13 @@ COOKIE_SECURE = _bool("COOKIE_SECURE")
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP. Only when the ports are reachable solely through
 # a proxy you control (Cloudflare Tunnel, BIND_ADDR=127.0.0.1); otherwise clients could fake their IP.
 TRUST_PROXY_HEADERS = _bool("TRUST_PROXY_HEADERS")
+# Secret shared with the Cloudflare Worker (wrangler secret EDGE_KEY). With it the backend trusts the worker's
+# X-SPU-Client-IP and otherwise only CF-Connecting-IP (Cloudflare in front of Render overwrites that one), never the
+# client-editable X-Forwarded-For. Empty: the old behaviour (address from the ASGI server).
+EDGE_KEY = os.getenv("EDGE_KEY", "").strip()
+if EDGE_KEY and len(EDGE_KEY) < 32:
+    log.warning("EDGE_KEY shorter than 32 chars: ignored")
+    EDGE_KEY = ""
 
 # The first admin account is created from these on startup (only if both are set).
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()

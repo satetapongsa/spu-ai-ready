@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..models import User
-from ..security import limiter
+from ..security import client_ip_from, limiter
 
 BASE = Path(__file__).parent
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
@@ -37,7 +37,7 @@ templates.env.filters.update(baht=baht, thdate=thdate, thdatetime=thdatetime)
 
 
 def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return client_ip_from(request.headers, request.client.host if request.client else "unknown")
 
 
 def csrf_token(request: Request) -> str:

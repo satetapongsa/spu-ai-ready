@@ -43,7 +43,7 @@ from . import gateway_client as gw
 from .db import session_scope
 from .integrations.admissions import get_backend
 from .models import AccessToken, AdmissionRound, Application, AuditLog, Program, ToolCall, User
-from .security import limiter, subject_hash, token_hash
+from .security import client_ip_from, limiter, subject_hash, token_hash
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("spu.mcp")
@@ -130,11 +130,8 @@ def _ip(ctx: Context | None) -> str:
     req = _request(ctx)
     if req is None:
         return "unknown"
-    if config.TRUST_PROXY_HEADERS:
-        fwd = req.headers.get("cf-connecting-ip") or req.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        if fwd:
-            return fwd[:64]
-    return req.client.host if req.client else "unknown"
+    # MCP clients connect straight to Render (no worker in between): CF-Connecting-IP, else the peer
+    return client_ip_from(req.headers, req.client.host if req.client else "unknown", edge=False)
 
 
 def _bearer(ctx: Context | None) -> str | None:

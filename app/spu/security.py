@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import logging
 import secrets
 import threading
@@ -56,6 +57,31 @@ def token_hash(raw: str) -> str:
 def subject_hash(value: str) -> str:
     """Keyed hash so logs can count unique users without storing who they are."""
     return hmac.new(config.SECRET_KEY.encode(), value.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+# --- client address (rate-limit key) -------------------------------------------------
+def _ip_or_none(value: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address((value or "").strip()))
+    except ValueError:
+        return None
+
+
+def client_ip_from(headers, peer: str, edge: bool = True) -> str:
+    """Address used for rate limits. Order: the Cloudflare Worker's X-SPU-Client-IP (only with the right EDGE_KEY),
+    then CF-Connecting-IP (set by Cloudflare, which callers cannot override) when TRUST_PROXY_HEADERS, then the
+    connecting address. X-Forwarded-For is never read here: a direct caller can put anything at its start."""
+    if edge and config.EDGE_KEY:
+        sent = headers.get("x-spu-edge-key", "")
+        if sent and hmac.compare_digest(sent, config.EDGE_KEY):
+            ip = _ip_or_none(headers.get("x-spu-client-ip", ""))
+            if ip:
+                return ip
+    if config.TRUST_PROXY_HEADERS and (config.EDGE_KEY or not edge):
+        ip = _ip_or_none(headers.get("cf-connecting-ip", ""))
+        if ip:
+            return ip
+    return peer
 
 
 # --- rate limiting ------------------------------------------------------------
