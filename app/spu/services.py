@@ -14,7 +14,7 @@ from .integrations.admissions import get_backend
 from . import assessment as quiz
 from .models import (AccessToken, AdmissionRound, Application, ApplicationDocument, Assessment, AuditLog, Consent,
                      Faculty, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
-from .recommend import ProgramProfile
+from .recommend import ProgramProfile, recommend
 from .security import new_token, token_hash
 
 PURPOSE_ADMISSION = "admission"
@@ -345,6 +345,18 @@ def program_infos(s: Session) -> list[quiz.ProgramInfo]:
     progs = s.scalars(select(Program).options(selectinload(Program.skills), selectinload(Program.faculty)))
     return [quiz.ProgramInfo(p.id, p.slug, p.name_th, p.faculty.name_th, p.faculty.slug, [k.skill for k in p.skills],
                              p.is_open) for p in progs]
+
+
+def recommend_programs(s: Session, interests: list[str], skills: list[str], career_goal: str | None,
+                       limit: int = 5) -> list[dict]:
+    """Free-text recommendation with the same interest ranking as the quiz; keyword matching only when no word
+    maps to an interest."""
+    vec = quiz.interests_from_text(interests, skills, career_goal)
+    if any(vec.values()):
+        return [{"program_id": m.program_id, "slug": m.slug, "name_th": m.name_th, "faculty": m.faculty,
+                 "score": round(m.fit / 100, 2), "reasons": m.reasons}
+                for m in quiz.rank_programs(vec, program_infos(s), limit)]
+    return [r.__dict__ for r in recommend(program_profiles(s), interests, skills, career_goal, limit)]
 
 
 def run_assessment(s: Session, raw: dict, user: User | None = None, source: str = "web") -> Assessment:

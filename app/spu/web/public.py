@@ -14,7 +14,6 @@ from .. import aeo, chat, config, services
 from ..db import session_scope
 from ..knowledge import search
 from ..models import AdmissionRound, AeoFile, KbDocument, Program, ToolCall
-from ..recommend import recommend
 from ..security import limiter, subject_hash
 from .common import check_csrf, client_ip, current_user, rate_limit, render
 
@@ -96,7 +95,7 @@ def recommend_submit(request: Request, interests: str = Form(""), skills: str = 
     check_csrf(request, csrf)
     rate_limit(request, "recommend", config.RATE_PUBLIC_PER_MIN)
     with session_scope() as s:
-        results = recommend(services.program_profiles(s), _split(interests), _split(skills), career_goal[:100] or None)
+        results = services.recommend_programs(s, _split(interests), _split(skills), career_goal[:100] or None)
         return render(request, "recommend.html", current_user(request, s), results=results,
                       form={"interests": interests[:600], "skills": skills[:600], "career_goal": career_goal[:100]})
 

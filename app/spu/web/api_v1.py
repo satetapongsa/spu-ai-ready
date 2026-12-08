@@ -22,7 +22,6 @@ from .. import config, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
 from ..models import AdmissionRound, Faculty, KbDocument, Program, User
-from ..recommend import recommend
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
 from .. import spu_sync
 from .. import aeo
@@ -234,9 +233,8 @@ def recommend_api(request: Request, body: RecommendIn):
     rate_limit(request, "recommend", config.RATE_PUBLIC_PER_MIN)
     clean = lambda xs: [x.strip()[:60] for x in xs if x.strip()]  # noqa: E731
     with session_scope() as s:
-        recs = recommend(services.program_profiles(s), clean(body.interests), clean(body.skills),
-                         body.career_goal.strip() or None)
-        return {"results": [r.__dict__ for r in recs]}
+        recs = services.recommend_programs(s, clean(body.interests), clean(body.skills), body.career_goal.strip() or None)
+        return {"results": recs}
 
 
 @router.get("/connect")

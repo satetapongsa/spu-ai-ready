@@ -132,3 +132,13 @@ def test_submit_tool_refuses_without_user_confirmation():
     from spu import mcp_server as m
     out = asyncio.run(m.submit_application(application_id=1, user_confirmed=False))
     assert "error" in out and "ยืนยัน" in out["error"]
+
+
+def test_free_text_interests_use_the_quiz_ranking():
+    vec = quiz.interests_from_text(["เกม", "วาดรูป"], ["คอมพิวเตอร์"], "นักออกแบบเกม")
+    assert vec["game"] > vec["coding"] > 0 and vec["drawing"] > 0 and vec["machine"] == 0
+    assert quiz.rank_programs(vec, _programs())[0].slug == "game-animation"
+    flyer = quiz.interests_from_text(["อยากเป็นแอร์"], [], None)
+    assert quiz.rank_programs(flyer, _programs())[0].slug == "aviation-business"
+    assert quiz.interests_from_text(["thai food"], [])["coding"] == 0  # "ai" must stand alone
+    assert not any(quiz.interests_from_text(["อะไรก็ได้"], []).values())

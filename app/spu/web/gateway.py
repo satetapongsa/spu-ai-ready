@@ -26,7 +26,6 @@ from .. import config, services
 from ..db import session_scope
 from ..knowledge import search
 from ..models import AccessToken, AdmissionRound, Application, Faculty, Program, User
-from ..recommend import recommend
 from ..security import limiter, token_hash
 
 router = APIRouter(prefix="/api/v1/gateway", tags=["gateway"])
@@ -133,10 +132,10 @@ def recommend_api(body: RecommendIn, subject: str = Depends(gateway_caller)):
     if not interests and not skills:
         raise HTTPException(400, "ต้องมีความสนใจหรือทักษะอย่างน้อย 1 อย่าง ลองถามผู้ใช้เพิ่ม")
     with session_scope() as s:
-        recs = recommend(services.program_profiles(s), interests, skills, body.career_goal.strip() or None, body.limit)
-    return {"recommendations": [{"program_id": r.program_id, "name_th": r.name_th, "faculty": r.faculty,
-                                 "score": r.score, "reasons": r.reasons,
-                                 "url": f"{config.SITE_URL}/programs/{r.slug}"} for r in recs]}
+        recs = services.recommend_programs(s, interests, skills, body.career_goal.strip() or None, body.limit)
+    return {"recommendations": [{"program_id": r["program_id"], "name_th": r["name_th"], "faculty": r["faculty"],
+                                 "score": r["score"], "reasons": r["reasons"],
+                                 "url": f"{config.SITE_URL}/programs/{r['slug']}"} for r in recs]}
 
 
 # --- major-fit assessment ----------------------------------------------------------------

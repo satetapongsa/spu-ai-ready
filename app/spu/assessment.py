@@ -312,6 +312,56 @@ def rank_programs(vec: dict[str, float], programs: list[ProgramInfo], limit: int
     return picked
 
 
+# Everyday words students type in a chat, mapped to interests (on top of the INTERESTS word lists).
+TEXT_WORDS: dict[str, dict[str, float]] = {
+    "โค้ด": {"coding": 1}, "code": {"coding": 1}, "แอป": {"coding": 1}, "app": {"coding": 1}, "โปรแกรม": {"coding": 1},
+    "คอม": {"coding": 1}, "แฮก": {"coding": 1}, "hack": {"coding": 1}, "software": {"coding": 1},
+    "ซอฟต์แวร์": {"coding": 1}, "เว็บไซต์": {"coding": 1}, "data": {"data": 1, "coding": 0.4},
+    "ออกแบบ": {"drawing": 0.7, "space": 0.4}, "design": {"drawing": 0.7, "space": 0.4}, "สถาปนิก": {"space": 1},
+    "บ้าน": {"space": 0.6}, "แอนิเมชั่น": {"space": 0.6, "drawing": 0.5, "video": 0.4},
+    "ยูทูบ": {"video": 1}, "youtube": {"video": 1}, "tiktok": {"video": 1}, "ถ่ายรูป": {"video": 1}, "หนัง": {"video": 0.8},
+    "เต้น": {"stage": 1}, "ดนตรี": {"stage": 0.8}, "นักแสดง": {"stage": 1},
+    "หุ่นยนต์": {"machine": 1}, "รถ": {"machine": 0.8}, "ซ่อม": {"machine": 0.8}, "วิศวะ": {"machine": 1},
+    "เลข": {"math": 1}, "โจทย์": {"math": 1}, "ฟิสิกส์": {"math": 0.8, "machine": 0.3},
+    "หุ้น": {"money": 1}, "เงิน": {"money": 0.8}, "ขาย": {"selling": 1}, "ค้าขาย": {"selling": 0.6, "owner": 0.6},
+    "ธุรกิจ": {"owner": 1, "lead": 0.4}, "สตาร์ทอัพ": {"owner": 1}, "startup": {"owner": 1}, "หัวหน้า": {"lead": 1},
+    "อังกฤษ": {"language": 1}, "แปล": {"language": 1}, "นักข่าว": {"talk": 1, "video": 0.4}, "พิธีกร": {"talk": 1, "stage": 0.5},
+    "เที่ยว": {"service": 1}, "อาหาร": {"service": 0.6}, "แอร์": {"aviation": 1}, "นักบิน": {"aviation": 1},
+    "สนามบิน": {"aviation": 1}, "ทนาย": {"law": 1}, "ตำรวจ": {"law": 0.8}, "ขนส่ง": {"trade": 1},
+}
+
+
+def _has(word: str, text: str) -> bool:
+    """Thai has no spaces, so a word anywhere counts; short English words must stand alone ("ai" not in "thai")."""
+    if word.isascii() and len(word) <= 4:
+        return re.search(rf"{re.escape(word)}", text) is not None
+    return word in text
+
+
+def interests_from_text(interests: list[str], skills: list[str] = (), career_goal: str | None = None) -> dict[str, float]:
+    """Free-text answers ("เกม", "วาดรูป", "อยากเป็นนักบิน") as an interest vector, for rank_programs.
+
+    Likes weigh more than skills; an empty vector means none of the words were understood.
+    """
+    vec = {i: 0.0 for i in I}
+    parts = [(t, 1.5) for t in interests] + [(t, 1.0) for t in skills] + ([(career_goal, 1.2)] if career_goal else [])
+    for text, weight in parts:
+        t = (text or "").strip().lower()
+        if not t:
+            continue
+        hit = {i: 0.0 for i in I}
+        for i, (label, words) in INTERESTS.items():
+            if any(_has(w, t) for w in words) or (len(t) >= 3 and t in label.lower()):
+                hit[i] = 1.0
+        for word, ws in TEXT_WORDS.items():
+            if _has(word, t):
+                for i, w in ws.items():
+                    hit[i] = max(hit[i], w)
+        for i, w in hit.items():
+            vec[i] += weight * w
+    return vec
+
+
 def top_interests(vec: dict[str, float], n: int = 3) -> list[str]:
     return [INTERESTS[i][0] for i in sorted(I, key=lambda i: -vec[i])[:n] if vec[i] > 0]
 
