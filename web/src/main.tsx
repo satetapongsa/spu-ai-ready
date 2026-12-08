@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./styles.css";
 import Layout from "./components/Layout";
 import { SessionProvider } from "./session";
@@ -11,9 +11,9 @@ import Faculty from "./pages/Faculty";
 import Admissions from "./pages/Admissions";
 import InfoPage from "./pages/InfoPage";
 import Search from "./pages/Search";
-import Recommend from "./pages/Recommend";
 import Quiz from "./pages/Quiz";
 import QuizResult from "./pages/QuizResult";
+import Apply from "./pages/Apply";
 import Chat from "./pages/Chat";
 import Connect from "./pages/Connect";
 import { Login, Register } from "./pages/Auth";
@@ -34,9 +34,10 @@ createRoot(document.getElementById("root")!).render(
             <Route path="admissions" element={<Admissions />} />
             <Route path="pages/:slug" element={<InfoPage />} />
             <Route path="search" element={<Search />} />
-            <Route path="recommend" element={<Recommend />} />
+            <Route path="recommend" element={<Navigate to="/quiz" replace />} />
             <Route path="quiz" element={<Quiz />} />
             <Route path="quiz/result/:id" element={<QuizResult />} />
+            <Route path="apply" element={<Apply />} />
             <Route path="chat" element={<Chat />} />
             <Route path="connect" element={<Connect />} />
             <Route path="login" element={<Login />} />

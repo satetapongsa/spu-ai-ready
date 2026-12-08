@@ -7,12 +7,11 @@ import { useSession } from "../session";
 
 // each menu item has an icon and a tint, like the service row of the university's e-Student site
 const NAV: [string, string, IconName, string][] = [
+  ["/", "หาสาขาที่ใช่", "star", "purple"],
   ["/programs", "หลักสูตร", "book", "blue"],
-  ["/admissions", "รับสมัคร", "calendar", "pink"],
-  ["/quiz", "หาสาขาที่ใช่", "star", "purple"],
-  ["/search", "ค้นหา", "search", "teal"],
-  ["/chat", "ถามแชทบอท", "chat", "green"],
-  ["/connect", "เชื่อมต่อ AI", "plug", "amber"],
+  ["/admissions", "รอบรับสมัคร", "calendar", "pink"],
+  ["/chat", "ถาม AI", "chat", "green"],
+  ["/apply", "สมัครเรียน", "user", "amber"],
 ];
 
 function ThemeToggle() {
@@ -88,7 +87,7 @@ export default function Layout() {
             <ThemeToggle />
             {user ? (
               <>
-                <NavLink to="/me" className="who"><Icon name="user" size={18} /> {user.full_name}</NavLink>
+                <NavLink to="/me" className="who" title="ใบสมัครของฉัน"><Icon name="user" size={18} /> {user.full_name}</NavLink>
                 <button type="button" className="icon-btn" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
                   <Icon name="logout" />
                 </button>
@@ -96,7 +95,7 @@ export default function Layout() {
             ) : (
               <>
                 <NavLink to="/login" className="login-link">เข้าสู่ระบบ</NavLink>
-                <Link to="/register" className="btn small">สร้างบัญชี</Link>
+                <Link to="/apply" className="btn small">สมัครเรียน</Link>
               </>
             )}
           </div>
@@ -104,7 +103,7 @@ export default function Layout() {
         <nav className="services" aria-label="เมนูหลัก">
           <div className="wrap services-row">
             {NAV.map(([to, label, icon, tint]) => (
-              <NavLink key={to} to={to} className={`svc tint-${tint}`}>
+              <NavLink key={to} to={to} end={to === "/"} className={`svc tint-${tint}`}>
                 <span className="svc-ico"><Icon name={icon} /></span>
                 <span>{label}</span>
               </NavLink>
