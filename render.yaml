@@ -1,5 +1,6 @@
 # Render Blueprint: Dashboard > New > Blueprint > pick this repository. See docs/deploy-render.md
-# Creates: PostgreSQL (pgvector), web, public MCP, applicant MCP.
+# Creates: web (+ API gateway), public MCP, applicant MCP. The database is Neon PostgreSQL (pgvector), outside
+# Render: paste its connection string as DATABASE_URL on the three services (docs/database-neon.md).
 # No Redis: rate limits are shared through PostgreSQL (Render allows one free Key Value per workspace).
 # To use Redis later, add a keyvalue service and set REDIS_URL on the three services.
 # All plans are "free" for a demo; change plan to "starter" (services) / "basic-256mb" (database) for real use.
@@ -21,6 +22,8 @@ envVarGroups:
         value: "false"
       - key: INGEST_ALLOWED_HOSTS
         value: www.spu.ac.th,spu.ac.th
+      - key: GATEWAY_KEY                # MCP servers -> web API gateway; same value on every service
+        generateValue: true
 
 services:
   - type: web
@@ -42,6 +45,8 @@ services:
         value: "true"
       - key: SPU_SYNC_HOURS             # pull programs, tuition and TCAS rounds from www.spu.ac.th every 6 hours
         value: "6"
+      - key: CHAT_VIA_MCP               # the website chatbot searches through spu-mcp (falls back to the database)
+        value: "true"
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
@@ -58,8 +63,8 @@ services:
         sync: false
       - key: INDEXNOW_KEY               # public; the web app serves it at /<key>.txt (wrangler.jsonc)
         value: 8cc1db00eb5628817a57b4b7bd713c75
-      - key: DATABASE_URL
-        fromDatabase: { name: spu-db, property: connectionString }
+      - key: DATABASE_URL               # Neon connection string (sslmode=require); see docs/database-neon.md
+        sync: false
       - key: PUBLIC_HOST
         fromService: { type: web, name: spu-web, property: host }
       - key: MCP_PUBLIC_HOST
@@ -81,10 +86,12 @@ services:
       - fromGroup: spu-shared
       - key: MCP_MODE
         value: public
+      - key: GATEWAY_HOST               # tools and resources call https://<spu-web>/api/v1/gateway
+        fromService: { type: web, name: spu-web, property: host }
       - key: PORT
         value: "8301"
-      - key: DATABASE_URL
-        fromDatabase: { name: spu-db, property: connectionString }
+      - key: DATABASE_URL               # Neon connection string (sslmode=require); see docs/database-neon.md
+        sync: false
       - key: PUBLIC_HOST
         fromService: { type: web, name: spu-web, property: host }
       - key: MCP_PUBLIC_HOST
@@ -106,10 +113,12 @@ services:
       - fromGroup: spu-shared
       - key: MCP_MODE
         value: applicant
+      - key: GATEWAY_HOST
+        fromService: { type: web, name: spu-web, property: host }
       - key: PORT
         value: "8302"
-      - key: DATABASE_URL
-        fromDatabase: { name: spu-db, property: connectionString }
+      - key: DATABASE_URL               # Neon connection string (sslmode=require); see docs/database-neon.md
+        sync: false
       - key: PUBLIC_HOST
         fromService: { type: web, name: spu-web, property: host }
       - key: MCP_PUBLIC_HOST
@@ -117,9 +126,5 @@ services:
       - key: MCP_APPLICANT_HOST
         fromService: { type: web, name: spu-mcp-applicant, property: host }
 
-databases:
-  - name: spu-db
-    plan: free
-    region: singapore
-    databaseName: spu
-    ipAllowList: []          # no access from the internet
+# The old Render database (spu-db) is no longer used: after copying its data to Neon, delete it in the dashboard
+# (Render does not delete resources that leave this file).
