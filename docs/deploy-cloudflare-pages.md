@@ -31,6 +31,17 @@ repo มี `wrangler.jsonc` และ `package.json` ที่ root แล้�
 ที่อยู่หลังบ้านตั้งไว้ใน `wrangler.jsonc` (`vars.BACKEND_URL`) ถ้าชื่อ service บน Render เปลี่ยน ให้แก้ที่ไฟล์นี้แล้ว push
 push ขึ้น `main` เมื่อไร Cloudflare build และ deploy ใหม่ให้เอง
 
+### EDGE_KEY: ให้หลังบ้านรู้ IP จริงของผู้ใช้
+
+Render อยู่หลัง Cloudflare ซึ่งตั้ง `CF-Connecting-IP` เป็นที่อยู่ของ worker ถ้าไม่มี key นี้ ผู้ใช้ทุกคนที่มาทางเว็บจะใช้
+rate limit ก้อนเดียวกัน ตั้งค่าเดียวกัน (สุ่มยาว 32 ตัวขึ้นไป) ไว้ 2 ที่:
+
+1. Cloudflare: `npx wrangler secret put EDGE_KEY` (หรือ Worker > Settings > Variables and Secrets > แบบ Secret)
+2. Render > `spu-web` > Environment: `EDGE_KEY`
+
+worker ส่ง `X-SPU-Client-IP` พร้อม `X-SPU-Edge-Key` หลังบ้านเชื่อ IP นั้นเฉพาะเมื่อ key ตรง ถ้าไม่ตรงใช้ `CF-Connecting-IP`
+และไม่อ่าน `X-Forwarded-For` เลย (คนที่ยิงตรงไปที่ onrender.com ใส่อะไรไว้ต้นรายการก็ได้)
+
 ### ถ้าใช้ Cloudflare Pages แทน
 
 Root directory `web`, Build command `npm run build`, Output `dist`, ตั้ง environment variable `BACKEND_URL`
