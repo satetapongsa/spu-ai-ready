@@ -12,6 +12,8 @@ import Admissions from "./pages/Admissions";
 import InfoPage from "./pages/InfoPage";
 import Search from "./pages/Search";
 import Recommend from "./pages/Recommend";
+import Quiz from "./pages/Quiz";
+import QuizResult from "./pages/QuizResult";
 import Chat from "./pages/Chat";
 import Connect from "./pages/Connect";
 import { Login, Register } from "./pages/Auth";
@@ -33,6 +35,8 @@ createRoot(document.getElementById("root")!).render(
             <Route path="pages/:slug" element={<InfoPage />} />
             <Route path="search" element={<Search />} />
             <Route path="recommend" element={<Recommend />} />
+            <Route path="quiz" element={<Quiz />} />
+            <Route path="quiz/result/:id" element={<QuizResult />} />
             <Route path="chat" element={<Chat />} />
             <Route path="connect" element={<Connect />} />
             <Route path="login" element={<Login />} />

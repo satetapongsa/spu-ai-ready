@@ -51,6 +51,20 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
 }
 
+/** multipart upload (files); the browser sets the boundary, the CSRF header is added here */
+export async function apiForm<T>(path: string, form: FormData): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: { Accept: "application/json", "X-CSRF-Token": csrf },
+      credentials: "same-origin", body: form });
+  } catch {
+    throw new ApiError(0, "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
+  }
+  const body = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
+  if (!res.ok) throw new ApiError(res.status, messageOf(body, res.status));
+  return body as T;
+}
+
 // ---- types (snake_case, as the API returns them) ----
 export interface User { id: number; email: string; full_name: string; role: "applicant" | "staff" | "admin" }
 export interface Session { user: User | null; csrf: string; consent: boolean; console_url: string | null }
@@ -65,7 +79,22 @@ export interface Round {
 }
 export interface Hit { title: string; url: string; text: string; score: number; kind: string }
 export interface Recommendation { program_id: number; slug: string; name_th: string; faculty: string; score: number; reasons: string[] }
+export interface DocSlot {
+  kind: string; kind_th: string; uploaded: boolean;
+  file?: { id: number; filename: string; size: number; content_type: string; uploaded_at: string };
+}
 export interface Application {
   id: number; program: string; program_slug: string; round: string; status: string; status_th: string;
-  note: string; reference: string | null; created_at: string;
+  note: string; reference: string | null; created_at: string; program_id?: number; round_id?: number;
+  documents?: DocSlot[];
+}
+export interface QuizOption { id: string; label: string }
+export interface QuizQuestion {
+  id: string; type: "single" | "multi" | "grades" | "number"; required: boolean; question: string;
+  options?: QuizOption[]; subjects?: QuizOption[]; scale?: number[]; max?: number;
+}
+export interface Match { program_id: number; slug: string; name_th: string; faculty: string; fit: number; reasons: string[]; url: string }
+export interface QuizResult {
+  assessment_id: string; created_at: string; summary: string; result_url: string;
+  scores: { domain: string; label: string; short?: string; score: number }[]; top: Match[]; also: Match[];
 }
