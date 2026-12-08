@@ -144,6 +144,8 @@ def test_seo_result_escapes_and_marks_private_pages_noindex():
     assert seo.page_seo(None, "/me")["robots"].startswith("noindex")
     assert seo.page_seo(None, "/applications/confirm/abc")["robots"].startswith("noindex")
     assert seo.not_found("/nope")["status"] == 404
+    # links the AI tools hand out must not answer 404 at the edge
+    assert seo.page_seo(None, "/apply")["status"] == 200
 
 
 def test_seo_moved_pages_answer_301_to_the_new_address(monkeypatch):
