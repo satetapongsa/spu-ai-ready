@@ -64,9 +64,25 @@ def application_detail(request: Request, app_id: int, status: str = "", note: st
         services.audit(s, f"user:{user.id}", "application.view", str(app.id))
         next_statuses = sorted(services.REVIEW_FLOW.get(app.status, set()))
         return render(request, "staff/application.html", user, app=app, applicant=applicant, history=history,
-                      status_th=services.STATUS_TH, next_statuses=next_statuses,
+                      documents=services.document_checklist(s, app.id), status_th=services.STATUS_TH, next_statuses=next_statuses,
                       reviews_here=get_backend().reviews_here,
                       pre_status=status if status in next_statuses else "", pre_note=note.strip()[:500])
+
+
+@router.get("/staff/applications/{app_id}/documents/{kind}")
+def document(request: Request, app_id: int, kind: str):
+    from ..models import ApplicationDocument
+    from .api_v1 import document_response
+
+    with session_scope() as s:
+        user = require_staff(request, s)
+        app = s.get(Application, app_id)
+        doc = s.scalar(select(ApplicationDocument).where(ApplicationDocument.application_id == app_id,
+                                                         ApplicationDocument.kind == kind[:20]))
+        if not app or app.status == "draft" or not doc:
+            return render(request, "error.html", user, 404, code=404, message="ไม่พบเอกสาร")
+        services.audit(s, f"user:{user.id}", "document.view", str(app.id), kind=doc.kind)
+        return document_response(doc)
 
 
 @router.post("/staff/applications/{app_id}/review")

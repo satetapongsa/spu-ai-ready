@@ -15,7 +15,15 @@
       <tr><th>ผลการเรียน</th><td>{{ app.form.get('gpa', '-') }}</td></tr>
       <tr><th>เบอร์โทร</th><td>{{ app.form.get('phone', '-') }}</td></tr>
     </table>
-    <p class="small muted">การเปิดดูหน้านี้ถูกบันทึกใน audit log</p>
+    <h3>เอกสารหลักฐาน</h3>
+    <table>
+      {% for d in documents %}
+      <tr><th>{{ loop.index }}. {{ d.kind_th }}</th>
+        <td>{% if d.uploaded %}<a href="/staff/applications/{{ app.id }}/documents/{{ d.kind }}">{{ d.file.filename }}</a>
+          <span class="small muted">({{ (d.file.size / 1024) | round | int }} KB)</span>{% else %}<span class="muted">ยังไม่แนบ</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="small muted">การเปิดดูหน้านี้และการดาวน์โหลดเอกสารถูกบันทึกใน audit log</p>
   </section>
   <section class="panel">
     <h2>หลักสูตร</h2>

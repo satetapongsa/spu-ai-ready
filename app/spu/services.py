@@ -1,15 +1,19 @@
 """Business rules shared by the web app and the MCP server: applications, tokens, consent, audit."""
 from __future__ import annotations
 
+import hashlib
+import re
+import secrets
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from . import config
 from .integrations.admissions import get_backend
-from .models import (AccessToken, AdmissionRound, Application, AuditLog, Consent, Faculty, OAuthRefreshToken,
-                     OutboxEvent, Program, User, utcnow)
+from . import assessment as quiz
+from .models import (AccessToken, AdmissionRound, Application, ApplicationDocument, Assessment, AuditLog, Consent,
+                     Faculty, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
 from .recommend import ProgramProfile
 from .security import new_token, token_hash
 
@@ -142,11 +146,30 @@ def find_by_confirm_token(s: Session, user: User, raw: str) -> Application:
 def confirm_application(s: Session, user: User, raw: str) -> Application:
     """The user's own confirmation. The hand-off to the admissions system happens through the outbox,
     in the same transaction, so a submitted application is never lost if that system is down."""
-    app = find_by_confirm_token(s, user, raw)
+    return _submit(s, user, find_by_confirm_token(s, user, raw), via="web")
+
+
+def submit_draft(s: Session, user: User, app_id: int, via: str = "mcp") -> Application:
+    """Submit from a chat: the AI app acts with the user's own OAuth sign-in and only after the user said yes.
+    Same checks as the web: own draft, PDPA consent, round still open."""
+    app = s.get(Application, app_id)
+    if not app or app.user_id != user.id:
+        raise RuleError("ไม่พบใบสมัคร")
+    if app.status != "draft":
+        raise RuleError(f"ใบสมัครนี้อยู่ในสถานะ {STATUS_TH.get(app.status, app.status)} ส่งซ้ำไม่ได้")
+    if not has_consent(s, user.id):
+        raise RuleError("ต้องยินยอมให้ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครก่อน")
+    now = utcnow()
+    if not (app.round.open_at <= now <= app.round.close_at):
+        raise RuleError("รอบรับสมัครนี้ปิดแล้ว")
+    return _submit(s, user, app, via=via)
+
+
+def _submit(s: Session, user: User, app: Application, via: str) -> Application:
     app.status, app.submitted_at = "submitted", utcnow()
     app.confirm_token_hash, app.confirm_expires_at = None, None
     s.add(OutboxEvent(kind="application.submitted", aggregate_id=app.id, payload=submission_payload(user, app)))
-    audit(s, f"user:{user.id}", "application.submit", str(app.id))
+    audit(s, f"user:{user.id}", "application.submit", str(app.id), via=via)
     return app
 
 
@@ -191,6 +214,10 @@ def delete_account(s: Session, user: User) -> None:
     for r in s.scalars(select(OAuthRefreshToken).where(OAuthRefreshToken.user_id == user.id,
                                                        OAuthRefreshToken.revoked_at.is_(None))):
         r.revoked_at = now
+    s.execute(delete(ApplicationDocument).where(ApplicationDocument.application_id.in_(
+        select(Application.id).where(Application.user_id == user.id))))
+    for a in s.scalars(select(Assessment).where(Assessment.user_id == user.id)):
+        a.user_id = None  # the quiz answers hold no personal data; unlink them from the person
     for a in s.scalars(select(Application).where(Application.user_id == user.id)):
         if a.status == "draft":
             a.status = "cancelled"
@@ -231,3 +258,117 @@ def round_dict(r: AdmissionRound) -> dict:
     state = "open" if r.open_at <= now <= r.close_at else ("upcoming" if now < r.open_at else "closed")
     return {"id": r.id, "name": r.name, "year": r.year, "open_at": r.open_at.isoformat().replace("+00:00", "Z"),
             "close_at": r.close_at.isoformat().replace("+00:00", "Z"), "state": state, "requirements": r.requirements}
+
+
+# --- application documents (proof files 1-4) ---------------------------------------------
+DOC_KINDS = {"transcript": "ใบแสดงผลการเรียน (ปพ.1)", "photo": "รูปถ่ายหน้าตรง",
+             "portfolio": "แฟ้มสะสมผลงาน / เกียรติบัตร", "other": "เอกสารอื่น ๆ"}
+DOC_MAX_BYTES = 5 * 1024 * 1024
+DOC_EDITABLE = ("draft", "submitted", "received")
+_MAGIC = ((b"%PDF-", "application/pdf"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
+
+
+def sniff_type(data: bytes) -> str | None:
+    """File type from its first bytes; the name and the browser's content type prove nothing."""
+    return next((t for magic, t in _MAGIC if data.startswith(magic)), None)
+
+
+def safe_filename(name: str, content_type: str) -> str:
+    base = re.split(r"[\\/]", name or "")[-1]
+    base = re.sub(r"[^\w.\- ก-๙]", "_", base).strip(". ")[:100]
+    ext = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg"}[content_type]
+    stem = base.rsplit(".", 1)[0] if "." in base else base
+    return (stem or "document") + ext
+
+
+def _own_app(s: Session, user: User, app_id: int) -> Application:
+    app = s.get(Application, app_id)
+    if not app or app.user_id != user.id:
+        raise RuleError("ไม่พบใบสมัคร")
+    return app
+
+
+def add_document(s: Session, user: User, app_id: int, kind: str, filename: str, data: bytes,
+                 via: str = "web") -> ApplicationDocument:
+    app = _own_app(s, user, app_id)
+    if kind not in DOC_KINDS:
+        raise RuleError("ประเภทเอกสารไม่ถูกต้อง: " + ", ".join(DOC_KINDS))
+    if app.status not in DOC_EDITABLE:
+        raise RuleError("ใบสมัครนี้อยู่ระหว่างพิจารณาแล้ว แนบเอกสารเพิ่มไม่ได้")
+    if not data:
+        raise RuleError("ไฟล์ว่าง")
+    if len(data) > DOC_MAX_BYTES:
+        raise RuleError("ไฟล์ใหญ่เกิน 5 MB")
+    ctype = sniff_type(data)
+    if not ctype:
+        raise RuleError("รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG")
+    doc = s.scalar(select(ApplicationDocument).where(ApplicationDocument.application_id == app.id,
+                                                     ApplicationDocument.kind == kind))
+    if doc is None:
+        doc = ApplicationDocument(application_id=app.id, kind=kind)
+        s.add(doc)
+    doc.filename, doc.content_type, doc.size = safe_filename(filename, ctype), ctype, len(data)
+    doc.sha256, doc.data, doc.uploaded_at = hashlib.sha256(data).hexdigest(), data, utcnow()
+    s.flush()
+    audit(s, f"user:{user.id}", "document.upload", str(app.id), kind=kind, size=len(data), via=via)
+    return doc
+
+
+def remove_document(s: Session, user: User, app_id: int, kind: str) -> None:
+    app = _own_app(s, user, app_id)
+    if app.status not in DOC_EDITABLE:
+        raise RuleError("ใบสมัครนี้อยู่ระหว่างพิจารณาแล้ว แก้เอกสารไม่ได้")
+    s.execute(delete(ApplicationDocument).where(ApplicationDocument.application_id == app.id,
+                                                ApplicationDocument.kind == kind))
+    audit(s, f"user:{user.id}", "document.remove", str(app.id), kind=kind)
+
+
+def documents_of(s: Session, app_id: int) -> list[ApplicationDocument]:
+    return list(s.scalars(select(ApplicationDocument).where(ApplicationDocument.application_id == app_id)
+                          .order_by(ApplicationDocument.kind)))
+
+
+def document_dict(d: ApplicationDocument) -> dict:
+    return {"id": d.id, "kind": d.kind, "kind_th": DOC_KINDS.get(d.kind, d.kind), "filename": d.filename,
+            "content_type": d.content_type, "size": d.size,
+            "uploaded_at": d.uploaded_at.isoformat().replace("+00:00", "Z")}
+
+
+def document_checklist(s: Session, app_id: int) -> list[dict]:
+    have = {d.kind: d for d in documents_of(s, app_id)}
+    return [{"kind": k, "kind_th": v, "uploaded": k in have,
+             **({"file": document_dict(have[k])} if k in have else {})} for k, v in DOC_KINDS.items()]
+
+
+# --- major-fit assessment --------------------------------------------------------------------
+def program_infos(s: Session) -> list[quiz.ProgramInfo]:
+    progs = s.scalars(select(Program).options(selectinload(Program.skills), selectinload(Program.faculty)))
+    return [quiz.ProgramInfo(p.id, p.slug, p.name_th, p.faculty.name_th, p.faculty.slug, [k.skill for k in p.skills],
+                             p.is_open) for p in progs]
+
+
+def run_assessment(s: Session, raw: dict, user: User | None = None, source: str = "web") -> Assessment:
+    """Score the answers, rank the open programs and keep the result (no name or contact details)."""
+    answers = quiz.parse_answers(raw)
+    scores = quiz.domain_scores(answers)
+    ranking = [m.__dict__ for m in quiz.rank_programs(scores, program_infos(s))]
+    row = Assessment(public_id=secrets.token_urlsafe(12), user_id=user.id if user else None, source=source,
+                     answers=answers.as_dict(), scores=scores, ranking=ranking)
+    s.add(row)
+    s.flush()
+    return row
+
+
+def assessment_dict(a: Assessment) -> dict:
+    ranking = [r | {"url": f"{config.SITE_URL}/programs/{r['slug']}"} for r in a.ranking]
+    return {"assessment_id": a.public_id, "created_at": a.created_at.isoformat().replace("+00:00", "Z"),
+            "scores": [{"domain": d, "label": quiz.DOMAINS[d], "score": a.scores.get(d, 50)} for d in quiz.D],
+            "summary": quiz.summary(a.scores), "top": ranking[:3], "also": ranking[3:],
+            "result_url": f"{config.SITE_URL}/quiz/result/{a.public_id}"}
+
+
+def find_assessment(s: Session, public_id: str) -> Assessment:
+    a = s.scalar(select(Assessment).where(Assessment.public_id == (public_id or "")[:32]))
+    if not a:
+        raise RuleError("ไม่พบผลการประเมินนี้")
+    return a
