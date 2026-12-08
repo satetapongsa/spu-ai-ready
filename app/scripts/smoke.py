@@ -114,7 +114,11 @@ async def main():
 
     # public MCP endpoint: public tools, resources and prompts; no application tools
     names = await tool_names(MCP_PUBLIC)
-    ok(len(names) == 8 and "start_application" not in names and "assess_major_fit" in names, "public MCP has 8 tools")
+    ok(len(names) == 9 and "start_application" not in names and {"assess_major_fit", "apply_for_program"} <= names,
+       "public MCP has 9 tools")
+    handoff = await call(MCP_PUBLIC, None, "apply_for_program", {"program": "computer-engineering"})
+    ok("/apply?program=" in handoff.get("apply_url", "") and "&round=" in handoff["apply_url"]
+       and handoff["in_chat"]["connector_url"], "apply_for_program gives a prefilled apply link and the in-chat option")
     res, tpl, prm, text, fac = await blocks(MCP_PUBLIC)
     ok({"spu://overview", "spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= res
        and "spu://programs/{slug}" in tpl, "MCP resources listed")
