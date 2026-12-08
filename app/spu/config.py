@@ -104,6 +104,22 @@ MCP_STAFF_URL = _host_url("MCP_STAFF_URL", "MCP_STAFF_HOST", "http://localhost:8
 STAFF_SCOPE = "staff"
 STAFF_ROLES = ("staff", "admin")
 
+# API gateway: the MCP servers do not open the database for their tools; they call the web app's
+# /api/v1/gateway/* (same rules, rate limits and audit as the website). GATEWAY_URL empty = call the web app
+# inside the same process (tests, single-container setups). GATEWAY_KEY proves the caller is our MCP server.
+GATEWAY_URL = _host_url("GATEWAY_URL", "GATEWAY_HOST", "")
+GATEWAY_KEY = os.getenv("GATEWAY_KEY", "").strip()
+if len(GATEWAY_KEY) < 32:
+    GATEWAY_KEY = secrets.token_urlsafe(32)  # only works in-process; set the same value on web and MCP services
+    if GATEWAY_URL:
+        log.warning("GATEWAY_KEY missing or shorter than 32 chars: MCP calls to %s will be refused", GATEWAY_URL)
+GATEWAY_TIMEOUT_S = float(os.getenv("GATEWAY_TIMEOUT_S", "30"))
+# The website chatbot reaches the knowledge base through the public MCP server (one engine for every channel);
+# off, or when the MCP server does not answer in time, it searches the database directly.
+CHAT_VIA_MCP = _bool("CHAT_VIA_MCP")
+CHAT_MCP_TIMEOUT_S = float(os.getenv("CHAT_MCP_TIMEOUT_S", "8"))
+CHAT_MCP_URL = os.getenv("CHAT_MCP_URL", "").strip() or MCP_PUBLIC_URL  # inside docker: http://mcp:8301/mcp
+
 # Admissions system integration: "local" keeps applications here, "http" sends them to the real system
 ADMISSIONS_BACKEND = os.getenv("ADMISSIONS_BACKEND", "local").strip().lower()
 ADMISSIONS_API_URL = os.getenv("ADMISSIONS_API_URL", "").rstrip("/")

@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .. import config
-from . import account, admin, api_v1, oauth_routes, public, staff
+from . import account, admin, api_v1, gateway, oauth_routes, public, staff
 from .common import BASE, CSP, templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -36,7 +36,7 @@ app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cook
 
 SEPARATE_SITE = config.SITE_URL != config.PUBLIC_BASE_URL
 # public pages that the React app on SITE_URL serves; the old server versions here only send people there
-PUBLIC_PAGES = ("/", "/programs", "/admissions", "/search", "/recommend", "/connect", "/chat")
+PUBLIC_PAGES = ("/", "/programs", "/admissions", "/search", "/recommend", "/connect", "/chat", "/quiz")
 
 
 def _public_page(path: str) -> bool:
@@ -71,6 +71,7 @@ app.include_router(admin.router)
 app.include_router(staff.router)
 app.include_router(oauth_routes.router)
 app.include_router(api_v1.router)
+app.include_router(gateway.router)
 
 
 @app.exception_handler(HTTPException)

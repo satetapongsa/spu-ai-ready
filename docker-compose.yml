@@ -8,8 +8,12 @@ x-app: &app
   image: spu-ai-ready-app
   env_file: .env
   environment: &app-env
-    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu
+    # DATABASE_URL in .env (e.g. Neon) wins; without it the local db container is used
+    DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-spu}:${POSTGRES_PASSWORD}@db:5432/spu}
     REDIS_URL: redis://redis:6379/0
+    # MCP servers -> API gateway on the web container; the website chatbot -> public MCP server
+    GATEWAY_URL: http://web:8300
+    CHAT_MCP_URL: http://mcp:8301/mcp
   restart: unless-stopped
 
 services:
