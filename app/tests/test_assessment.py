@@ -114,10 +114,17 @@ def test_gateway_client_returns_quiz_questions_in_process():
     assert data["questions"][0]["id"] == "level" and "tech" in data["domains"]
 
 
+def test_gateway_skill_test_hides_the_answer_key():
+    from spu import gateway_client as gw
+    data = gw.call("GET", "/skills/test", subject="test")
+    assert len(data["questions"]) == 12 and data["web_url"].endswith("/skills") and "right" not in str(data)
+
+
 def test_mcp_has_tools_resources_and_prompts():
     from spu import mcp_server as m
     tools = {t.name for t in asyncio.run(m.mcp.list_tools())}
-    assert {"get_quiz_questions", "assess_major_fit", "get_assessment_result", "search_spu_info"} <= tools
+    assert {"get_quiz_questions", "assess_major_fit", "get_assessment_result", "search_spu_info",
+            "get_skill_test", "check_skill_readiness"} <= tools
     resources = {str(r.uri) for r in asyncio.run(m.mcp.list_resources())}
     assert {"spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= resources
     templates = {t.uriTemplate for t in asyncio.run(m.mcp.list_resource_templates())}

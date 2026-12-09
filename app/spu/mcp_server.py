@@ -340,6 +340,41 @@ def get_assessment_result(
     return _gw(ctx, "GET", f"/assessments/{quote(assessment_id, safe='')}"), 1, ""
 
 
+# --- skill check (ประเมินทักษะ: พร้อมเรียนสาขาไหน) -------------------------------------------------
+SkillId = Literal["logic", "numeracy", "english", "digital", "visual", "communication"]
+
+
+@_public_tool
+@logged("get_skill_test")
+def get_skill_test(ctx: Context = None):  # type: ignore[assignment]
+    """เริ่มแบบประเมินทักษะ 6 ด้าน (โจทย์สั้น 12 ข้อ มีคำตอบถูก) เรียกเมื่อผู้ใช้อยากรู้ว่าทักษะตอนนี้พร้อมเรียนสาขาไหน
+    หรือพร้อมเรียนสาขาที่อยากเข้าแค่ไหน ใช้โจทย์และตัวเลือกจากผลนี้เท่านั้น ห้ามบอกเฉลย แล้วส่งคำตอบไป check_skill_readiness"""
+    data = _gw(ctx, "GET", "/skills/test")
+    data["how_to_ask"] = ("ถามทีละข้อตามลำดับ แสดงตัวเลือกให้กดหรือเป็นรายการมีหมายเลข ห้ามแต่งโจทย์เอง ห้ามบอกเฉลยหรือใบ้ "
+                          "จำ id ตัวเลือกที่ผู้ใช้เลือก ตอนท้ายถามว่าให้คะแนนตัวเองแต่ละทักษะ 1-5 ไหม (ข้ามได้) "
+                          "แล้วเรียก check_skill_readiness ห้ามถามชื่อหรือข้อมูลติดต่อ")
+    return data, len(data["questions"]), ""
+
+
+@_public_tool
+@logged("check_skill_readiness")
+def check_skill_readiness(
+    picks: Annotated[dict[str, str], Field(description="คำตอบ {id ข้อ: id ตัวเลือก} จาก get_skill_test เช่น {\"l1\": \"c\"} "
+                                                       "ตอบอย่างน้อย 6 ข้อ")],
+    self_rating: Annotated[Optional[dict[SkillId, int]],
+                           Field(description="(ไม่บังคับ) คะแนนที่ผู้ใช้ให้ตัวเอง 1-5 ต่อทักษะ")] = None,
+    program: Annotated[Optional[str], Field(max_length=80, description="(ไม่บังคับ) slug ของสาขาที่อยากเรียน")] = None,
+    ctx: Context = None,  # type: ignore[assignment]
+):
+    """ตรวจคำตอบแบบประเมินทักษะ: คะแนน 6 ด้าน สาขาที่ทักษะตอนนี้พร้อมที่สุด (readiness %) ทักษะที่ยังขาดพร้อมวิธีฝึก
+    และถ้าระบุ program จะบอกความพร้อมสำหรับสาขานั้น ไม่มีการเก็บคำตอบ"""
+    body = {"answers": {"picks": picks, "self_rating": self_rating or {}}, "program": program}
+    data = _gw(ctx, "POST", "/skills/assess", json=body)
+    data["next"] = ("สรุปคะแนนแต่ละทักษะ จุดแข็ง สาขาที่พร้อมที่สุดพร้อม % และทักษะที่ควรฝึก (ใช้ tip) "
+                    "บอกว่าเป็นการประเมินเบื้องต้น แล้วถามว่าสนใจสมัครสาขาไหนเลยไหม")
+    return data, len(data["top"]), program or ""  # answers are not logged
+
+
 def _public_only_tool(fn):
     """Tools that only make sense where the user is not signed in (the public endpoint)."""
     return fn if APPLICANT or STAFF else mcp.tool()(fn)
