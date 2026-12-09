@@ -40,7 +40,7 @@
 
 ## สถาปัตยกรรม
 
-แผนภาพแบบรูป: [docs/diagrams/system-architecture.png](docs/diagrams/system-architecture.png) · สไลด์ที่แก้ไขได้: [system-architecture.pptx](docs/diagrams/system-architecture.pptx)
+แผนภาพแบบรูป: [docs/diagrams/system-architecture.png](docs/diagrams/system-architecture.png) · สไลด์ 16:9: [system-architecture.pptx](docs/diagrams/system-architecture.pptx)
 
 ```mermaid
 flowchart LR
