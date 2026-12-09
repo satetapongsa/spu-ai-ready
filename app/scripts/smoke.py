@@ -114,11 +114,17 @@ async def main():
 
     # public MCP endpoint: public tools, resources and prompts; no application tools
     names = await tool_names(MCP_PUBLIC)
-    ok(len(names) == 9 and "start_application" not in names and {"assess_major_fit", "apply_for_program"} <= names,
-       "public MCP has 9 tools")
+    ok(len(names) == 11 and "start_application" not in names
+       and {"assess_major_fit", "apply_for_program", "check_skill_readiness"} <= names, "public MCP has 11 tools")
     handoff = await call(MCP_PUBLIC, None, "apply_for_program", {"program": "computer-engineering"})
     ok("/apply?program=" in handoff.get("apply_url", "") and "&round=" in handoff["apply_url"]
        and handoff["in_chat"]["connector_url"], "apply_for_program gives a prefilled apply link and the in-chat option")
+    test = await call(MCP_PUBLIC, None, "get_skill_test", {})
+    picks = {q["id"]: q["options"][0]["id"] for q in test["questions"]}
+    ready = await call(MCP_PUBLIC, None, "check_skill_readiness",
+                       {"picks": picks, "self_rating": {"digital": 4}, "program": "computer-engineering"})
+    ok(len(test["questions"]) == 12 and ready["target"]["slug"] == "computer-engineering" and ready["top"]
+       and ready["top"][0]["url"].startswith("http"), "skill check through MCP gives readiness per program")
     res, tpl, prm, text, fac = await blocks(MCP_PUBLIC)
     ok({"spu://overview", "spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= res
        and "spu://programs/{slug}" in tpl, "MCP resources listed")
@@ -152,7 +158,7 @@ async def main():
     # applicant MCP endpoint: authentication required
     ok(mcp_status(None) == 401, "applicant MCP without token -> 401")
     ok(mcp_status("spu_not-a-real-token") == 401, "applicant MCP with a wrong token -> 401")
-    ok(len(await tool_names(MCP_APPLICANT, token)) == 12, "applicant MCP with personal token has 12 tools")
+    ok(len(await tool_names(MCP_APPLICANT, token)) == 14, "applicant MCP with personal token has 14 tools")
 
     # OAuth 2.1: discovery, dynamic registration, authorization code + PKCE, refresh rotation
     prm = httpx.get(MCP_APPLICANT.rsplit("/mcp", 1)[0] + "/.well-known/oauth-protected-resource/mcp", timeout=10).json()
@@ -310,7 +316,7 @@ async def main():
     ok(mcp_status(token, MCP_STAFF) in (401, 403), "personal token refused on staff MCP")
     ok(mcp_status(staff_token) in (401, 403), "staff token refused on applicant MCP")
     names = await tool_names(MCP_STAFF, staff_token)
-    ok(len(names) == 14 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 14 tools")
+    ok(len(names) == 16 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 16 tools")
     summ = await call(MCP_STAFF, staff_token, "application_summary", {})
     ok(summ.get("total", 0) >= 1, "application summary")
     rows = (await call(MCP_STAFF, staff_token, "list_applications", {}))["applications"]
