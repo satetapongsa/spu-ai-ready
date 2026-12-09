@@ -149,6 +149,9 @@ FACULTY_NEEDS: dict[str, dict[str, int]] = {
     "law": dict(zip(S, (80, 35, 50, 40, 25, 75))),
     "graduate": dict(zip(S, (55, 50, 80, 50, 40, 60))),
 }
+# short faculty slugs of the offline demo seed (seed_data.py) -> the slugs synced from spu.ac.th
+FACULTY_ALIASES = {"it": "informatics", "eng": "engineer", "bus": "business", "acc": "account", "comm": "commarts",
+                   "dm": "digitalmedia"}
 DEFAULT_NEEDS = dict(zip(S, (55, 50, 55, 50, 45, 55)))
 # words in a program name that raise one need (Thai and English names)
 NAME_NEEDS: list[tuple[tuple[str, ...], str, int]] = [
@@ -162,7 +165,7 @@ NAME_NEEDS: list[tuple[tuple[str, ...], str, int]] = [
 
 
 def program_needs(p: ProgramInfo) -> dict[str, int]:
-    needs = dict(FACULTY_NEEDS.get(p.faculty_slug, DEFAULT_NEEDS))
+    needs = dict(FACULTY_NEEDS.get(FACULTY_ALIASES.get(p.faculty_slug, p.faculty_slug), DEFAULT_NEEDS))
     name = f"{p.name_th} {p.slug}".lower()
     for words, skill, plus in NAME_NEEDS:
         if any(w in name for w in words):

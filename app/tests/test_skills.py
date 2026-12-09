@@ -50,6 +50,11 @@ def test_scores_blend_test_and_self_rating():
     assert per["logic"]["score"] == 30 and per["numeracy"]["score"] == 0
 
 
+def test_demo_seed_faculty_slugs_use_the_same_needs():
+    seeded = ProgramInfo(9, "x", "x", "x", "it", [])
+    assert skills.program_needs(seeded) == skills.FACULTY_NEEDS["informatics"]
+
+
 def test_program_name_raises_its_need():
     base = skills.FACULTY_NEEDS["liberal-arts"]["english"]
     assert skills.program_needs(PROGRAMS[2])["english"] == min(95, base + 15)
