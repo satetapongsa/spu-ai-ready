@@ -98,3 +98,20 @@ export interface QuizResult {
   assessment_id: string; created_at: string; summary: string; result_url: string; interests?: string[];
   scores: { domain: string; label: string; short?: string; score: number }[]; top: Match[]; also: Match[];
 }
+
+// ---- skill check (/skills) ----
+export interface SkillQuestion { id: string; skill: string; question: string; options: { id: string; label: string }[] }
+export interface SkillTest {
+  skills: { id: string; label: string }[];
+  questions: SkillQuestion[];
+  self_rating: { min: number; max: number; optional: boolean; question: string };
+}
+export interface SkillGap { skill: string; label: string; score: number; need: number; gap: number; tip: string }
+export interface SkillFit {
+  program_id: number; slug: string; name_th: string; faculty: string; readiness: number;
+  needs: Record<string, number>; gaps: SkillGap[];
+}
+export interface SkillResult {
+  skills: { id: string; label: string; test: number; self: number | null; score: number; right: number; asked: number }[];
+  strengths: string[]; correct: number; total: number; top: SkillFit[]; target: SkillFit | null; note: string;
+}
