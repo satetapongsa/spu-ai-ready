@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import assessment as quiz
+from .. import skills as skillcheck
 from .. import config, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
@@ -430,6 +431,29 @@ def quiz_result(request: Request, public_id: str):
             return services.assessment_dict(services.find_assessment(s, public_id))
         except services.RuleError as e:
             raise HTTPException(404, str(e))
+
+
+# --- skill check: is the student ready for a program (no sign-in, nothing stored) ---------------
+@router.get("/skills/test")
+def skills_test(request: Request):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    return skillcheck.questions()
+
+
+class SkillsIn(BaseModel):
+    answers: dict
+    program: str | None = Field(None, max_length=120)
+
+
+@router.post("/skills/assess")
+def skills_assess(request: Request, body: SkillsIn):
+    _csrf(request)
+    rate_limit(request, "quiz", config.RATE_PRIVATE_PER_MIN)
+    with session_scope() as s:
+        try:
+            return skillcheck.evaluate(body.answers, services.program_infos(s), body.program)
+        except quiz.AnswerError as e:
+            raise HTTPException(400, str(e))
 
 
 def _read_upload(file: UploadFile, limit: int) -> bytes:
