@@ -8,6 +8,7 @@ import { useSession } from "../session";
 // each menu item has an icon and a tint, like the service row of the university's e-Student site
 const NAV: [string, string, IconName, string][] = [
   ["/", "หาสาขาที่ใช่", "star", "purple"],
+  ["/skills", "ประเมินทักษะ", "spark", "teal"],
   ["/programs", "หลักสูตร", "book", "blue"],
   ["/admissions", "รอบรับสมัคร", "calendar", "pink"],
   ["/chat", "ถาม AI", "chat", "green"],
