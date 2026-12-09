@@ -417,3 +417,18 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
 .doc-list li.has .doc-name::after { content: " ✓"; color: var(--ok); }
 .apply-done h3 { margin-top: 0; }
 .row-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* skill check (/skills) */
+.radar-target { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.radar-legend { display: flex; align-items: center; gap: 6px; justify-content: center; }
+.radar-legend .key { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--accent); }
+.radar-legend .key.need { border-top: 2px dashed var(--muted); margin-left: 10px; }
+.skills-target { display: grid; gap: 6px; font-weight: 600; max-width: 460px; width: 100%; }
+.skills-target select { font-weight: 400; padding: 10px 12px; border-radius: 10px; }
+.skills-list { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-left: 18px; margin: 0; }
+.skill-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.skill-table th, .skill-table td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+.skill-table th { color: var(--muted); font-weight: 600; }
+.skill-table td:not(:first-child), .skill-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.gaps li { margin-bottom: 4px; }
+.result-grid .matches + h2 { margin-top: 22px; }

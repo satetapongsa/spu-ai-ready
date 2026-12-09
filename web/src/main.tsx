@@ -13,6 +13,7 @@ import InfoPage from "./pages/InfoPage";
 import Search from "./pages/Search";
 import Quiz from "./pages/Quiz";
 import QuizResult from "./pages/QuizResult";
+import Skills from "./pages/Skills";
 import Apply from "./pages/Apply";
 import Chat from "./pages/Chat";
 import Connect from "./pages/Connect";
@@ -37,6 +38,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="recommend" element={<Navigate to="/quiz" replace />} />
             <Route path="quiz" element={<Quiz />} />
             <Route path="quiz/result/:id" element={<QuizResult />} />
+            <Route path="skills" element={<Skills />} />
             <Route path="apply" element={<Apply />} />
             <Route path="chat" element={<Chat />} />
             <Route path="connect" element={<Connect />} />
