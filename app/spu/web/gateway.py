@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import assessment as quiz
+from .. import skills as skillcheck
 from .. import config, services
 from ..db import session_scope
 from ..knowledge import search
@@ -169,6 +170,31 @@ def assessment(public_id: str, subject: str = Depends(gateway_caller)):
             return services.assessment_dict(services.find_assessment(s, public_id))
         except services.RuleError as e:
             raise HTTPException(404, str(e))
+
+
+# --- skill check (nothing is stored) ------------------------------------------------------
+@router.get("/skills/test")
+def skills_test(subject: str = Depends(gateway_caller)):
+    _limit(subject, "read", config.RATE_PUBLIC_PER_MIN)
+    return {**skillcheck.questions(), "web_url": f"{config.SITE_URL}/skills"}
+
+
+class SkillsIn(BaseModel):
+    answers: dict
+    program: str | None = Field(None, max_length=120)
+
+
+@router.post("/skills/assess")
+def skills_assess(body: SkillsIn, subject: str = Depends(gateway_caller)):
+    _limit(subject, "assess", config.RATE_PRIVATE_PER_MIN)
+    with session_scope() as s:
+        try:
+            out = skillcheck.evaluate(body.answers, services.program_infos(s), body.program)
+        except quiz.AnswerError as e:
+            raise _rule(e)
+    for f in [*out["top"], *([out["target"]] if out["target"] else [])]:
+        f["url"] = f"{config.SITE_URL}/programs/{f['slug']}"
+    return out
 
 
 # --- the signed-in applicant (bearer token required) -------------------------------------------
