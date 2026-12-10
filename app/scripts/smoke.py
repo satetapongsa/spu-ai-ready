@@ -25,8 +25,10 @@ MCP_APPLICANT = os.getenv("SMOKE_MCP_APPLICANT", "http://mcp-applicant:8302/mcp"
 MCP_STAFF = os.getenv("SMOKE_MCP_STAFF", "http://mcp-staff:8303/mcp")
 STAFF_RESOURCE = os.getenv("MCP_STAFF_URL", "http://localhost:8303/mcp")  # the URL the web app knows it by
 MOCK = os.getenv("SMOKE_MOCK", "http://mock-admissions:8310")
+MAILPIT = os.getenv("SMOKE_MAILPIT", "http://mailpit:8025")  # local mail catcher (docker compose)
 MOCK_KEY = os.getenv("MOCK_ADMISSIONS_KEY", "")
 REDIRECT = "http://localhost:9999/callback"
+POLL_S = 7  # status polling stays under the per-tool limit (RATE_PRIVATE_PER_MIN, 10 a minute)
 
 
 def ok(cond, msg):
@@ -80,6 +82,24 @@ def mcp_status(token: str | None, url: str = MCP_APPLICANT) -> int:
     body = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "smoke", "version": "1"}}}
     return httpx.post(url, json=body, headers=headers, timeout=10).status_code
+
+
+def mail_link(to: str, path: str, tries: int = 20) -> str | None:
+    """The newest link to <path> mailed to <to>, read from Mailpit."""
+    for _ in range(tries):
+        found = httpx.get(f"{MAILPIT}/api/v1/search", params={"query": f'to:"{to}"'}, timeout=10).json()
+        for m in found.get("messages", []):
+            text = httpx.get(f"{MAILPIT}/api/v1/message/{m['ID']}", timeout=10).json().get("Text", "")
+            hit = re.search(rf"https?://\S+/{path}#t=[\w-]+", text)
+            if hit:
+                return hit.group(0)
+        time.sleep(0.5)
+    return None
+
+
+def api(cl: httpx.Client, path: str, body: dict) -> httpx.Response:
+    """POST to the JSON API with the CSRF token of this client's session."""
+    return cl.post(path, json=body, headers={"X-CSRF-Token": cl.get("/api/v1/session").json()["csrf"]})
 
 
 def sign_in(c: httpx.Client, email: str, password: str) -> httpx.Response:
@@ -252,24 +272,24 @@ async def main():
         apps = (await call(MCP_APPLICANT, token, "get_application_status", {}))["applications"]
         return next(x for x in apps if x["application_id"] == draft["application_id"])
 
-    end, a = time.time() + 40, None
+    end, a = time.time() + 60, None
     while time.time() < end:
         a = await app_status()
         if a["status"] == "received":
             break
-        await asyncio.sleep(2)
+        await asyncio.sleep(POLL_S)
     ok(a["status"] == "received" and (a["reference"] or "").startswith("ADM-"), "delivered to admissions system")
 
     # an officer changes the status in the admissions system; the worker syncs it back
     m = httpx.post(f"{MOCK}/applications/{a['reference']}/status", json={"status": "accepted", "note": "ยินดีด้วย"},
                    headers={"Authorization": f"Bearer {MOCK_KEY}"}, timeout=10)
     ok(m.status_code == 200, "status changed in admissions system")
-    end = time.time() + 60
+    end = time.time() + 90
     while time.time() < end:
         a = await app_status()
         if a["status"] == "accepted":
             break
-        await asyncio.sleep(3)
+        await asyncio.sleep(POLL_S)
     ok(a["status"] == "accepted" and a["note"] == "ยินดีด้วย", "status synced back to the platform")
 
     # quick apply from a quiz result: one form makes the account, records consent and saves the draft
@@ -322,7 +342,10 @@ async def main():
     ok(mcp_status(token, MCP_STAFF) in (401, 403), "personal token refused on staff MCP")
     ok(mcp_status(staff_token) in (401, 403), "staff token refused on applicant MCP")
     names = await tool_names(MCP_STAFF, staff_token)
-    ok(len(names) == 18 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 18 tools")
+    ok(len(names) == 19 and "prepare_status_change" in names and "admissions_dashboard" in names
+       and "start_application" not in names, "staff MCP has 19 tools")
+    dash = await call(MCP_STAFF, staff_token, "admissions_dashboard", {"days": 30})
+    ok(dash.get("kpi", {}).get("applications", 0) >= 1 and "by_faculty" in dash, "admissions dashboard through MCP")
     summ = await call(MCP_STAFF, staff_token, "application_summary", {})
     ok(summ.get("total", 0) >= 1, "application summary")
     rows = (await call(MCP_STAFF, staff_token, "list_applications", {}))["applications"]
@@ -336,6 +359,49 @@ async def main():
     ok("error" in await call(MCP_STAFF, staff_token, "get_application", {"application_id": 10**9}), "unknown id")
     admin.post(f"/admin/users/{uid}/role", data={"role": "applicant", "csrf": csrf_of(admin.get("/admin/users").text)})
     ok("error" in await call(MCP_STAFF, staff_token, "application_summary", {}), "role removed -> staff tools stop")
+
+    # executive: dashboard numbers only, no staff tools, no applicant lists
+    ok(c.get("/api/v1/exec/overview").status_code == 403, "applicant cannot open the executive dashboard")
+    exec_email = f"exec-{secrets.token_hex(4)}@example.com"
+    ec = httpx.Client(base_url=WEB, follow_redirects=False, timeout=20)
+    ec.post("/register", data={"email": exec_email, "full_name": "ผู้บริหาร ทดสอบ", "password": password,
+                               "csrf": csrf_of(ec.get("/register").text)})
+    users = admin.get("/admin/users", params={"q": exec_email}).text
+    eid = re.search(r'/admin/users/(\d+)/role', users).group(1)
+    admin.post(f"/admin/users/{eid}/role", data={"role": "executive", "csrf": csrf_of(users)})
+    ov = ec.get("/api/v1/exec/overview", params={"days": 90})
+    body = ov.json() if ov.status_code == 200 else {}
+    ok(body.get("kpi", {}).get("applications", 0) >= 1 and len(body.get("weekly", [])) == 12, "executive dashboard")
+    ok("email" not in json.dumps(body) and "@" not in json.dumps(body), "dashboard has no personal data")
+    ok(ec.get("/api/v1/exec/overview", params={"days": 5}).status_code == 400, "dashboard period is checked")
+    ok(ec.get("/staff/applications").status_code == 404, "executive cannot open staff pages")
+
+    # email verification and password reset (JSON API; Mailpit catches the mail)
+    mc = httpx.Client(base_url=WEB, timeout=20)
+    em, pw1, pw2 = f"mail-{secrets.token_hex(4)}@example.com", "Smoke-pass-1234", "Smoke-pass-5678"
+    r = api(mc, "/api/v1/auth/register", {"email": em, "full_name": "ทดสอบ อีเมล", "password": pw1})
+    ok(r.status_code == 200 and r.json()["user"]["email_verified"] is False, "new account starts unverified")
+    link = mail_link(em, "verify-email")
+    ok(bool(link), "verification email arrives")
+    vtok = link.split("#t=")[1]
+    r = api(mc, "/api/v1/auth/verify", {"token": vtok})
+    ok(r.status_code == 200 and r.json()["user"]["email_verified"] is True, "email confirmed by the link")
+    ok(api(mc, "/api/v1/auth/verify", {"token": vtok}).status_code == 400, "verification link works once")
+    anon = httpx.Client(base_url=WEB, timeout=20)
+    ok(api(anon, "/api/v1/auth/forgot", {"email": f"nobody-{secrets.token_hex(4)}@example.com"}).json() == {"ok": True},
+       "forgot password: same answer for an unknown address")
+    ok(api(anon, "/api/v1/auth/forgot", {"email": em}).json() == {"ok": True}, "forgot password request")
+    link = mail_link(em, "reset-password")
+    ok(bool(link), "reset email arrives")
+    rtok = link.split("#t=")[1]
+    ok(api(anon, "/api/v1/auth/reset", {"token": rtok, "password": "short"}).status_code == 400, "weak new password refused")
+    ok(api(anon, "/api/v1/auth/reset", {"token": rtok, "password": pw2}).status_code == 200, "password reset")
+    ok(mc.get("/api/v1/me").status_code == 401, "sessions from before the reset are signed out")
+    ok(api(anon, "/api/v1/auth/reset", {"token": rtok, "password": pw2}).status_code == 400, "reset link works once")
+    ok(api(anon, "/api/v1/auth/login", {"email": em, "password": pw1}).status_code == 401, "old password no longer works")
+    nc = httpx.Client(base_url=WEB, timeout=20)
+    ok(api(nc, "/api/v1/auth/login", {"email": em, "password": pw2}).status_code == 200
+       and nc.get("/api/v1/me").status_code == 200, "sign in with the new password")
 
     # PDPA: delete account -> tokens stop working, sign-in fails
     r = c.post("/me/delete", data={"password": password, "csrf": csrf_of(c.get("/me").text)})
