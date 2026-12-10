@@ -5,7 +5,7 @@
   serve                    init (waits for the database), then start the web server on $PORT
   reindex                  re-embed the knowledge base (after changing EMBEDDING_PROVIDER)
   rebuild-aeo              rebuild robots.txt, sitemap.xml, llms.txt, llms-full.txt
-  set-role EMAIL ROLE      ROLE = applicant | staff | admin
+  set-role EMAIL ROLE      ROLE = applicant | staff | executive | admin
   import-catalog FILE      load faculties/programs from a JSON file exported from the university system
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from . import aeo, bootstrap, indexnow, spu_sync
+from . import aeo, bootstrap, config, indexnow, spu_sync
 from .db import session_scope
 from .knowledge import reindex_all, sync_program
 from .models import Faculty, Program, ProgramSkill, User
@@ -72,8 +72,8 @@ def serve() -> None:
 
 
 def set_role(email: str, role: str) -> None:
-    if role not in ("applicant", "staff", "admin"):
-        raise SystemExit("role must be applicant, staff or admin")
+    if role not in config.ROLES:
+        raise SystemExit("role must be one of: " + ", ".join(config.ROLES))
     with session_scope() as s:
         u = s.scalar(select(User).where(User.email == email.strip().lower(), User.deleted_at.is_(None)))
         if not u:

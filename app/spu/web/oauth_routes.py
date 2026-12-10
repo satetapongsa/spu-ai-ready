@@ -90,7 +90,7 @@ def authorize_form(request: Request):
             nxt = quote(f"/oauth/authorize?{request.url.query}", safe="")
             return RedirectResponse(f"/login?next={nxt}", status_code=303)
         staff = params["scope"] == config.STAFF_SCOPE
-        if staff and user.role not in config.STAFF_ROLES:
+        if staff and user.role not in config.STAFF_ENDPOINT_ROLES:
             return render(request, "error.html", user, 403, code=403,
                           message="การเชื่อมต่อนี้สำหรับเจ้าหน้าที่รับสมัครเท่านั้น")
         has_consent = staff or services.has_consent(s, user.id)  # PDPA consent is the applicant's, not staff's
@@ -124,7 +124,7 @@ def authorize(request: Request, decision: str = Form(""), csrf: str = Form(""), 
             services.audit(s, f"user:{user.id}", "oauth.deny", client.client_id)
             return _redirect_error(params, oauth.OAuthError("access_denied", "the user declined"))
         if params["scope"] == config.STAFF_SCOPE:
-            if user.role not in config.STAFF_ROLES:
+            if user.role not in config.STAFF_ENDPOINT_ROLES:
                 return _redirect_error(params, oauth.OAuthError("access_denied", "staff only"))
         else:
             if consent == "yes" and not services.has_consent(s, user.id):

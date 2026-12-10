@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
-from .. import services
+from .. import config, services
 from ..db import session_scope
 from ..integrations.admissions import get_backend
 from ..models import Application, AuditLog, OutboxEvent, Program, User, utcnow
@@ -14,7 +14,7 @@ from .common import check_csrf, flash, render, require_admin, require_staff
 
 router = APIRouter()
 PAGE = 25
-ROLES = ("applicant", "staff", "admin")
+ROLES = config.ROLES
 
 
 def _go(url: str) -> RedirectResponse:

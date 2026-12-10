@@ -635,6 +635,31 @@ def _staff(s) -> User:
     return user
 
 
+def _executive(s) -> User:
+    uid = _UID.get()
+    user = s.get(User, int(uid)) if uid and uid.isdigit() else None
+    if not user or user.deleted_at or user.role not in config.EXEC_ROLES + config.STAFF_ROLES:
+        raise ToolError("เครื่องมือนี้สำหรับผู้บริหารและเจ้าหน้าที่ ให้ผู้ดูแลระบบให้สิทธิ์ executive ก่อน")
+    return user
+
+
+@_staff_tool
+@logged("admissions_dashboard", private=True)
+def admissions_dashboard(
+    days: Annotated[Literal[7, 30, 90], Field(description="ช่วงเวลาที่นับ (วัน)")] = 30,
+    ctx: Context = None,  # type: ignore[assignment]
+):
+    """ภาพรวมสำหรับผู้บริหาร: ยอดใบสมัคร (ตามคณะ หลักสูตร รอบ สถานะ แนวโน้มรายสัปดาห์), ผู้สนใจจากแบบทดสอบ,
+    การใช้แชตและแอป AI เป็นตัวเลขรวมเท่านั้น ไม่มีชื่อหรือข้อมูลติดต่อ ดูแบบกราฟได้ที่ dashboard_url"""
+    from .stats import admissions_overview
+
+    with session_scope() as s:
+        _executive(s)
+        out = admissions_overview(s, days)
+    out["dashboard_url"] = f"{config.SITE_URL}/exec"
+    return out, out["kpi"]["applications"], ""
+
+
 def mask_name(name: str) -> str:
     """"สมชาย ใจดี" -> "ส*** ใ***": enough to tell rows apart, not to identify the person."""
     return " ".join(w[0] + "***" for w in (name or "").split()) or "-"
