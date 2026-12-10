@@ -66,7 +66,10 @@ export async function apiForm<T>(path: string, form: FormData): Promise<T> {
 }
 
 // ---- types (snake_case, as the API returns them) ----
-export interface User { id: number; email: string; full_name: string; role: "applicant" | "staff" | "admin" }
+export interface User {
+  id: number; email: string; full_name: string; role: "applicant" | "staff" | "executive" | "admin";
+  email_verified: boolean;
+}
 export interface Session { user: User | null; csrf: string; consent: boolean; console_url: string | null }
 export interface Program {
   id: number; slug: string; name_th: string; name_en: string; faculty: string; degree: string; years: number;

@@ -42,6 +42,7 @@ export function Login() {
                               onChange={(e) => setPassword(e.target.value)} required /></label>
         <button className="btn" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}</button>
       </form>
+      <p><Link to="/forgot-password">ลืมรหัสผ่าน?</Link></p>
       <p>ยังไม่มีบัญชี <Link to="/register">สร้างบัญชีผู้สมัคร</Link></p>
     </section>
   );

@@ -4,6 +4,7 @@ import { api, ApiError, type Application, type DocSlot, type Round, type User } 
 import Documents from "../components/Documents";
 import { ErrorBox, Loading } from "../components/Status";
 import { useSession } from "../session";
+import { VerifyBanner } from "./Account";
 import { useApi } from "../useApi";
 
 interface MeData {
@@ -59,6 +60,10 @@ export default function Me() {
     <>
       <h1>บัญชีของฉัน</h1>
       <p className="muted">{data.user.full_name} · {data.user.email}</p>
+      <VerifyBanner />
+      {(data.user.role === "executive" || data.user.role === "admin") && (
+        <p className="panel"><Link to="/exec">เปิดแดชบอร์ดผู้บริหาร</Link> ยอดสมัคร ผู้สนใจ และการใช้งาน AI</p>
+      )}
       {session.console_url && (
         <p className="panel">คุณเป็น{data.user.role === "admin" ? "ผู้ดูแลระบบ" : "เจ้าหน้าที่"} หน้าจัดการอยู่ที่{" "}
           <a href={`${session.console_url}/${data.user.role === "admin" ? "admin" : "staff/applications"}`} rel="noopener">
