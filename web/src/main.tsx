@@ -22,6 +22,8 @@ import Apply from "./pages/Apply";
 import Chat from "./pages/Chat";
 import Connect from "./pages/Connect";
 import { Login, Register } from "./pages/Auth";
+import { ForgotPassword, ResetPassword, VerifyEmail } from "./pages/Account";
+import Exec from "./pages/Exec";
 import Me from "./pages/Me";
 import Confirm from "./pages/Confirm";
 import NotFound from "./pages/NotFound";
@@ -49,6 +51,10 @@ createRoot(document.getElementById("root")!).render(
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
             <Route path="me" element={<Me />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="reset-password" element={<ResetPassword />} />
+            <Route path="verify-email" element={<VerifyEmail />} />
+            <Route path="exec" element={<Exec />} />
             <Route path="applications/confirm/:token" element={<Confirm />} />
             <Route path="*" element={<NotFound />} />
           </Route>

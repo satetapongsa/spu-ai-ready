@@ -20,6 +20,9 @@ const PATHS: Record<string, string> = {
   send: "M4 12l16-8-6 16-3-7zM11 13l9-9",
   refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
   file: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+  chart: "M4 20h16M7 16v-5M12 16V7M17 16v-8",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  key: "M14 9a4 4 0 1 1-1.2-2.8L21 4M17 7l2 2M8 15.5 4 19.5V21h2",
 };
 
 export type IconName = keyof typeof PATHS;
