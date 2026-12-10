@@ -49,8 +49,8 @@ Program pages link to their faculty and to the other programs of the same facult
 
 ## Staying indexed when Render sleeps
 
-- GitHub Actions `keep-awake` pings the backend every 10 minutes, 08:00-20:00 Thai time (repository variable
-  `SPU_WEB_URL`).
+- The Worker's cron (`web/edge/wake.ts`) pings the backend every 10 minutes, 08:00-20:00 Thai time by default;
+  hours, days, interval and services are `WAKE_*` variables in the Cloudflare dashboard.
 - The Worker keeps the last good SEO answer for each page in memory and serves it when the backend is slow, then
   refreshes it in the background.
 - The Search Console tag comes from the Worker config (`GOOGLE_SITE_VERIFICATION` in `wrangler.jsonc`), so

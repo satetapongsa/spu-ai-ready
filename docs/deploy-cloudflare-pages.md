@@ -76,9 +76,22 @@ robots.txt, llms.txt และลิงก์ใน API) หลังบ้า�
 ## หลังบ้านหลับ (Render แผนฟรี)
 
 - หน้าเว็บเปิดทันทีเสมอ แต่ข้อมูลครั้งแรกหลังว่างนาน 15 นาทีอาจรอ 30-60 วินาที หน้าเว็บจะขึ้นแถบ "กำลังเชื่อมต่อเซิร์ฟเวอร์"
-- ปลุกล่วงหน้าอัตโนมัติ: workflow `.github/workflows/keep-awake.yml` เรียก `/healthz` ทุก 10 นาทีช่วง 08:00-20:00 น.
-  เปิดใช้โดยตั้ง GitHub repo > Settings > Secrets and variables > Actions > **Variables** > `SPU_WEB_URL` = ที่อยู่ spu-web
-- ชั่วโมงฟรีของ Render รวม 750 ชม./เดือนต่อบัญชี การปลุก 12 ชม./วัน ใช้ประมาณ 370 ชม. ถ้าบัญชีมี service อื่นที่ไม่หลับด้วยให้ระวังโควตา
+- ปลุกล่วงหน้าอัตโนมัติ: Worker มี Cron ทุก 5 นาที (`web/edge/wake.ts`) เรียก `/healthz` ของ service บน Render ตามที่ตั้งไว้
+  ตั้งค่าได้ที่ Cloudflare > worker `spu-ai-ready` > Settings > Variables and Secrets (แบบ Text) ไม่ต้องแก้โค้ด
+  และ deploy ใหม่จะไม่ลบค่าเหล่านี้ (`keep_vars` ใน `wrangler.jsonc`)
+
+| ตัวแปร | ตัวอย่าง | ค่าเริ่มต้น | ความหมาย |
+|---|---|---|---|
+| `WAKE_ENABLED` | `off` | `on` | ปิด/เปิดตัวปลุก |
+| `WAKE_URLS` | `https://spu-web-xxxx.onrender.com,https://spu-mcp.onrender.com` | `BACKEND_URL` | service ที่จะปลุก (https เท่านั้น สูงสุด 5) |
+| `WAKE_HOURS` | `8-20` หรือ `0-24` | `8-20` | ช่วงเวลาไทยที่ปลุก (ชั่วโมงเริ่ม-ชั่วโมงจบ) |
+| `WAKE_DAYS` | `weekdays` หรือ `mon,wed,fri` | `all` | วันที่ปลุก |
+| `WAKE_EVERY_MIN` | `5`, `10`, `15` | `10` | ปลุกทุกกี่นาที (Render หลับหลังว่าง 15 นาที) |
+
+- ผลการปลุกดูได้ที่ worker > Observability > Logs (บรรทัด `wake ...`)
+- ชั่วโมงฟรีของ Render รวม 750 ชม./เดือนต่อบัญชี (นับทุก service รวมกัน) ปลุก 1 service 12 ชม./วัน ใช้ประมาณ 372 ชม.
+  ปลุก 3 service 12 ชม./วัน ใช้ประมาณ 1,116 ชม. ซึ่งเกินโควตา ถ้าจะปลุกหลาย service ให้ลดชั่วโมง เช่น 2 service `9-18`
+  (ประมาณ 560 ชม.) หรือ 3 service `9-16` (ประมาณ 650 ชม.)
 
 ## ทดสอบบนเครื่อง
 

@@ -453,7 +453,7 @@ spu-ai-ready/
 ├── wrangler.jsonc               Cloudflare Workers deploy
 ├── render.yaml                  Render Blueprint
 ├── docker-compose.yml           ทั้งระบบบนเครื่อง
-└── .github/workflows/           CI, keep-awake
+└── .github/workflows/           CI
 ```
 
 ## งานถัดไป
