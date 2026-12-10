@@ -53,6 +53,8 @@ async def security_headers(request: Request, call_next):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Referrer-Policy"] = "same-origin"
     resp.headers["X-Frame-Options"] = "DENY"
+    # the edge worker swaps this address for the domain the visitor used, so any domain on the worker works
+    resp.headers["X-SPU-Site-Url"] = config.SITE_URL
     if config.COOKIE_SECURE:
         resp.headers["Strict-Transport-Security"] = "max-age=31536000"
     if request.url.path.startswith(("/me", "/admin", "/staff", "/applications", "/oauth", "/api/v1")):

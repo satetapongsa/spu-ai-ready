@@ -149,3 +149,11 @@ def test_free_text_interests_use_the_quiz_ranking():
     assert quiz.rank_programs(flyer, _programs())[0].slug == "aviation-business"
     assert quiz.interests_from_text(["thai food"], [])["coding"] == 0  # "ai" must stand alone
     assert not any(quiz.interests_from_text(["อะไรก็ได้"], []).values())
+
+
+def test_responses_name_the_site_address_for_the_edge_worker():
+    from fastapi.testclient import TestClient
+    from spu import config
+    from spu.web.main import app
+    r = TestClient(app).get("/healthz")
+    assert r.headers["X-SPU-Site-Url"] == config.SITE_URL
