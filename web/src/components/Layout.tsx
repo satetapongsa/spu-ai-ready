@@ -116,13 +116,10 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="foot">
-        <div className="wrap foot-row">
-          <p>SPU AI Ready Platform สำหรับมหาวิทยาลัยศรีปทุม พัฒนาโดย{" "}
-            <a href="https://taisolution.tech" rel="noopener">บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด</a></p>
-          <p>ข้อมูลหลักสูตร ค่าเทอม และรอบรับสมัคร อ้างอิงจาก{" "}
-            <a href="https://www.spu.ac.th" rel="noopener">www.spu.ac.th</a> ระบบนี้ยังเป็นโครงการทดลอง
-            ตรวจสอบกับมหาวิทยาลัยอีกครั้งก่อนสมัคร</p>
-        </div>
+        <p className="wrap foot-line">
+          พัฒนาโดย <a href="https://taisolution.tech" rel="noopener">บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด</a>
+          {" · "}ข้อมูลจาก <a href="https://www.spu.ac.th" rel="noopener">spu.ac.th</a> (ระบบทดลอง ตรวจสอบก่อนสมัคร)
+        </p>
       </footer>
     </>
   );
