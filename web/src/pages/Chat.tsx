@@ -1,14 +1,41 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api";
+import Icon, { type IconName } from "../components/Icon";
 import { safeHref } from "../format";
 
 interface Source { n: number; title: string; url: string }
 interface Msg { role: "user" | "assistant"; content: string; sources?: Source[]; error?: boolean }
 
-const SUGGEST = ["มีทุนอะไรบ้าง", "ค่าเทอมวิทยาการข้อมูลเท่าไร", "สมัครเรียนต้องทำอย่างไร"];
-// first message: guided choices, like the find_my_major prompt the MCP server gives AI apps
-const TOPICS = ["รอบรับสมัครที่เปิดอยู่ตอนนี้", "ค่าเทอมแต่ละคณะ", "ทุนการศึกษามีอะไรบ้าง", "สมัครเรียนต้องใช้เอกสารอะไร"];
+// topic cards on the empty chat: tap a question to ask it; a "to" entry opens a page instead
+interface Topic { title: string; icon: IconName; tint: string; items: { q: string; to?: string }[] }
+const TOPICS: Topic[] = [
+  { title: "เลือกสาขา", icon: "star", tint: "purple", items: [
+    { q: "ทำแบบทดสอบหาคณะที่ใช่ (2 นาที)", to: "/quiz" },
+    { q: "ชอบเขียนโปรแกรม ควรเรียนสาขาไหน" },
+    { q: "ชอบวาดรูปและออกแบบ เรียนอะไรดี" },
+  ] },
+  { title: "หลักสูตร", icon: "book", tint: "blue", items: [
+    { q: "มีคณะและสาขาอะไรบ้าง" },
+    { q: "วิทยาการคอมพิวเตอร์เรียนอะไร จบไปทำงานอะไร" },
+    { q: "หลักสูตรนานาชาติมีอะไรบ้าง" },
+  ] },
+  { title: "การสมัคร", icon: "calendar", tint: "pink", items: [
+    { q: "รอบรับสมัครที่เปิดอยู่ตอนนี้" },
+    { q: "สมัครเรียนต้องใช้เอกสารอะไร" },
+    { q: "ขั้นตอนสมัครเรียนออนไลน์" },
+  ] },
+  { title: "ค่าเทอมและทุน", icon: "wallet", tint: "amber", items: [
+    { q: "ค่าเทอมแต่ละคณะเท่าไร" },
+    { q: "ทุนการศึกษามีอะไรบ้าง" },
+    { q: "ผ่อนชำระค่าเทอมได้ไหม" },
+  ] },
+];
+// short follow-ups under the conversation
+const FOLLOW: { q: string; to?: string }[] = [
+  { q: "หาคณะที่ใช่", to: "/quiz" }, { q: "รอบรับสมัครที่เปิดอยู่" }, { q: "ค่าเทอมเท่าไร" },
+  { q: "มีทุนอะไรบ้าง" }, { q: "ใช้เอกสารอะไรบ้าง" }, { q: "สมัครเรียนเลย", to: "/apply" },
+];
 
 export default function Chat() {
   const [params, setParams] = useSearchParams();
@@ -16,10 +43,16 @@ export default function Chat() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [llm, setLlm] = useState<boolean | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const asked = useRef(false);
 
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
+  // keep the newest message in view inside the chat box (not the whole page)
+  useEffect(() => {
+    const el = log.current;
+    if (el && (msgs.length || busy)) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    else if (el) el.scrollTo({ top: 0 });
+  }, [msgs, busy]);
 
   async function ask(question: string) {
     const q = question.trim();
@@ -36,6 +69,7 @@ export default function Chat() {
       setMsgs((m) => [...m, { role: "assistant", content: (e as ApiError).message, error: true }]);
     } finally {
       setBusy(false);
+      input.current?.focus({ preventScroll: true });
     }
   }
 
@@ -53,49 +87,83 @@ export default function Chat() {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void ask(text); }
   }
 
+  const empty = msgs.length === 0 && !busy;
   return (
-    <>
-      <h1>ถามแชทบอท</h1>
-      <p className="muted">
-        ตอบจากข้อมูลหลักสูตร การรับสมัคร ทุน และค่าเล่าเรียนในระบบนี้ พร้อมลิงก์แหล่งที่มา อย่าพิมพ์ข้อมูลส่วนตัว
-        {llm === false && " (ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน)"}
-      </p>
-      <div className="chat-log" aria-live="polite">
-        <div className="msg bot">
-          <p>สวัสดีครับ อยากรู้เรื่องไหน เลือกหัวข้อหรือพิมพ์ถามได้เลย</p>
-          <ol className="choice-list">
-            <li><Link to="/quiz" className="choice">ยังไม่รู้จะเรียนอะไร ช่วยเลือกสาขาที่เหมาะกับฉัน</Link></li>
-            {TOPICS.map((t) => (
-              <li key={t}><button type="button" className="choice" disabled={busy} onClick={() => void ask(t)}>{t}</button></li>
-            ))}
-          </ol>
+    <section className="chat-shell">
+      <header className="chat-head">
+        <span className="chat-avatar" aria-hidden="true"><Icon name="chat" size={20} /></span>
+        <div>
+          <h1>ถาม AI เรื่องเรียนต่อ</h1>
+          <p className="muted small">หลักสูตร ค่าเทอม ทุน และการสมัคร ตอบพร้อมลิงก์แหล่งที่มา ไม่ต้องพิมพ์ข้อมูลส่วนตัว</p>
         </div>
-        {msgs.map((m, i) => (
-          <div key={i} className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
-            {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <p key={j}>{l}</p>)}
-            {!!m.sources?.length && (
-              <ol className="msg-src">
-                {m.sources.map((s) => {
-                  const href = safeHref(s.url);
-                  return <li key={s.n}>{href?.startsWith("/") ? <Link to={href}>{s.title}</Link>
-                    : href ? <a href={href} rel="noopener">{s.title}</a> : s.title}</li>;
-                })}
-              </ol>
-            )}
+        {!empty && (
+          <button type="button" className="btn ghost small" onClick={() => setMsgs([])} disabled={busy}>
+            <Icon name="refresh" size={16} /> เริ่มใหม่
+          </button>
+        )}
+      </header>
+
+      <div className="chat-log" ref={log} aria-live="polite">
+        {empty ? (
+          <div className="chat-welcome">
+            <p className="chat-hello">สวัสดีครับ อยากรู้เรื่องไหน แตะคำถามได้เลย หรือพิมพ์ถามเองด้านล่าง</p>
+            <div className="topic-grid">
+              {TOPICS.map((t) => (
+                <div key={t.title} className={`topic tint-${t.tint}`}>
+                  <h2><span className="topic-ico"><Icon name={t.icon} size={18} /></span>{t.title}</h2>
+                  {t.items.map((it) => it.to ? (
+                    <Link key={it.q} to={it.to} className="topic-q go">{it.q}<Icon name="arrow" size={16} /></Link>
+                  ) : (
+                    <button key={it.q} type="button" className="topic-q" onClick={() => void ask(it.q)}>{it.q}</button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : msgs.map((m, i) => (
+          <div key={i} className={`msg-row ${m.role === "user" ? "me" : "bot"}`}>
+            {m.role !== "user" && <span className="chat-avatar sm" aria-hidden="true"><Icon name="chat" size={14} /></span>}
+            <div className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
+              {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <p key={j}>{l}</p>)}
+              {!!m.sources?.length && (
+                <div className="msg-src">
+                  <span className="muted small">แหล่งที่มา</span>
+                  <ol>
+                    {m.sources.map((s) => {
+                      const href = safeHref(s.url);
+                      return <li key={s.n}>{href?.startsWith("/") ? <Link to={href}>{s.title}</Link>
+                        : href ? <a href={href} rel="noopener">{s.title}</a> : s.title}</li>;
+                    })}
+                  </ol>
+                </div>
+              )}
+            </div>
           </div>
         ))}
-        {busy && <div className="msg bot pending"><span className="spinner" aria-hidden="true" />กำลังหาคำตอบ...</div>}
-        <div ref={end} />
+        {busy && (
+          <div className="msg-row bot">
+            <span className="chat-avatar sm" aria-hidden="true"><Icon name="chat" size={14} /></span>
+            <div className="msg bot pending"><span className="dots" aria-hidden="true"><i /><i /><i /></span>กำลังหาคำตอบ</div>
+          </div>
+        )}
       </div>
-      <div className="chips">
-        {SUGGEST.map((s) => <button key={s} type="button" className="chip" onClick={() => void ask(s)}>{s}</button>)}
+
+      <div className="chat-dock">
+        {!empty && (
+          <div className="chat-follow" aria-label="คำถามแนะนำ">
+            {FOLLOW.map((f) => f.to
+              ? <Link key={f.q} to={f.to} className="chip">{f.q}</Link>
+              : <button key={f.q} type="button" className="chip" disabled={busy} onClick={() => void ask(f.q)}>{f.q}</button>)}
+          </div>
+        )}
+        <form className="chat-form" onSubmit={submit}>
+          <label htmlFor="ci" className="sr-only">คำถาม</label>
+          <textarea id="ci" ref={input} rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+                    onKeyDown={onKey} placeholder="พิมพ์คำถามเรื่องหลักสูตรหรือการสมัคร..." />
+          <button className="send" disabled={busy || !text.trim()} aria-label="ส่งคำถาม"><Icon name="send" size={20} /></button>
+        </form>
+        {llm === false && <p className="muted small chat-note">ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน</p>}
       </div>
-      <form className="chat-form" onSubmit={submit}>
-        <label htmlFor="ci" className="sr-only">คำถาม</label>
-        <textarea id="ci" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
-                  onKeyDown={onKey} placeholder="พิมพ์คำถาม แล้วกด Enter" />
-        <button className="btn" disabled={busy || !text.trim()}>ส่ง</button>
-      </form>
-    </>
+    </section>
   );
 }

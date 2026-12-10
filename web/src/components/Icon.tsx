@@ -17,6 +17,9 @@ const PATHS: Record<string, string> = {
   building: "M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2",
   wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3zM3 7l12-4v4M16 13h2",
   menu: "M4 6h16M4 12h16M4 18h16",
+  send: "M4 12l16-8-6 16-3-7zM11 13l9-9",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  file: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
 };
 
 export type IconName = keyof typeof PATHS;
