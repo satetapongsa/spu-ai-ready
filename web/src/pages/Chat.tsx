@@ -7,34 +7,33 @@ import { safeHref } from "../format";
 interface Source { n: number; title: string; url: string }
 interface Msg { role: "user" | "assistant"; content: string; sources?: Source[]; error?: boolean }
 
-// topic cards on the empty chat: tap a question to ask it; a "to" entry opens a page instead
-interface Topic { title: string; icon: IconName; tint: string; items: { q: string; to?: string }[] }
+// suggested questions on the empty chat, one small tab per topic; a "to" entry opens a page instead
+interface Topic { title: string; icon: IconName; items: { q: string; to?: string }[] }
 const TOPICS: Topic[] = [
-  { title: "เลือกสาขา", icon: "star", tint: "purple", items: [
+  { title: "เลือกสาขา", icon: "star", items: [
     { q: "ทำแบบทดสอบหาคณะที่ใช่ (2 นาที)", to: "/quiz" },
     { q: "ชอบเขียนโปรแกรม ควรเรียนสาขาไหน" },
     { q: "ชอบวาดรูปและออกแบบ เรียนอะไรดี" },
   ] },
-  { title: "หลักสูตร", icon: "book", tint: "blue", items: [
+  { title: "หลักสูตร", icon: "book", items: [
     { q: "มีคณะและสาขาอะไรบ้าง" },
     { q: "วิทยาการคอมพิวเตอร์เรียนอะไร จบไปทำงานอะไร" },
     { q: "หลักสูตรนานาชาติมีอะไรบ้าง" },
   ] },
-  { title: "การสมัคร", icon: "calendar", tint: "pink", items: [
+  { title: "การสมัคร", icon: "calendar", items: [
     { q: "รอบรับสมัครที่เปิดอยู่ตอนนี้" },
     { q: "สมัครเรียนต้องใช้เอกสารอะไร" },
     { q: "ขั้นตอนสมัครเรียนออนไลน์" },
   ] },
-  { title: "ค่าเทอมและทุน", icon: "wallet", tint: "amber", items: [
+  { title: "ค่าเทอม/ทุน", icon: "wallet", items: [
     { q: "ค่าเทอมแต่ละคณะเท่าไร" },
     { q: "ทุนการศึกษามีอะไรบ้าง" },
     { q: "ผ่อนชำระค่าเทอมได้ไหม" },
   ] },
 ];
-// short follow-ups under the conversation
 const FOLLOW: { q: string; to?: string }[] = [
-  { q: "หาคณะที่ใช่", to: "/quiz" }, { q: "รอบรับสมัครที่เปิดอยู่" }, { q: "ค่าเทอมเท่าไร" },
-  { q: "มีทุนอะไรบ้าง" }, { q: "ใช้เอกสารอะไรบ้าง" }, { q: "สมัครเรียนเลย", to: "/apply" },
+  { q: "หาคณะที่ใช่", to: "/quiz" }, { q: "รอบที่เปิดอยู่" }, { q: "ค่าเทอม" },
+  { q: "ทุน" }, { q: "เอกสารสมัคร" }, { q: "สมัครเรียน", to: "/apply" },
 ];
 
 /** One answer line as React text: "**bold**" becomes <b>, a leading "-" or "*" becomes a bullet. No HTML is parsed. */
@@ -45,22 +44,59 @@ function Line({ text }: { text: string }) {
   return <p className={bullet ? "li" : undefined}>{parts.map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x))}</p>;
 }
 
+/**
+ * Touch devices: while the input has focus the on-screen keyboard covers the bottom of the page, so the chat
+ * panel is pinned to the part of the screen that is still visible (visualViewport) until the input loses focus.
+ */
+function useKeyboardFrame(active: boolean) {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!active || !vv) return undefined;
+    const root = document.documentElement;
+    const fit = () => {
+      root.style.setProperty("--vv-top", `${vv.offsetTop}px`);
+      root.style.setProperty("--vv-h", `${vv.height}px`);
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    root.classList.add("chat-typing");
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      root.classList.remove("chat-typing");
+    };
+  }, [active]);
+}
+
+const touch = () => window.matchMedia("(pointer: coarse), (hover: none)").matches;
+
 export default function Chat() {
   const [params, setParams] = useSearchParams();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [llm, setLlm] = useState<boolean | null>(null);
+  const [tab, setTab] = useState(0);
+  const [typing, setTyping] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const asked = useRef(false);
+  useKeyboardFrame(typing);
 
-  // keep the newest message in view inside the chat box (not the whole page)
   useEffect(() => {
     const el = log.current;
     if (el && (msgs.length || busy)) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     else if (el) el.scrollTo({ top: 0 });
-  }, [msgs, busy]);
+  }, [msgs, busy, typing]);
+
+  // the input grows with the text, up to about four lines
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [text]);
 
   async function ask(question: string) {
     const q = question.trim();
@@ -77,7 +113,6 @@ export default function Chat() {
       setMsgs((m) => [...m, { role: "assistant", content: (e as ApiError).message, error: true }]);
     } finally {
       setBusy(false);
-      input.current?.focus({ preventScroll: true });
     }
   }
 
@@ -90,23 +125,29 @@ export default function Chat() {
     }
   });
 
-  function submit(e: FormEvent) { e.preventDefault(); void ask(text); }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void ask(text);
+    if (touch()) input.current?.blur(); // close the keyboard so the answer gets the whole screen
+  }
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void ask(text); }
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !touch()) { e.preventDefault(); void ask(text); }
   }
 
   const empty = msgs.length === 0 && !busy;
+  const topic = TOPICS[tab];
   return (
-    <section className="chat-shell">
+    <section className={`chat-shell${typing ? " typing" : ""}`}>
       <header className="chat-head">
-        <span className="chat-avatar" aria-hidden="true"><Icon name="chat" size={20} /></span>
-        <div>
+        <span className="chat-avatar" aria-hidden="true"><Icon name="chat" size={18} /></span>
+        <div className="chat-title">
           <h1>ถาม AI เรื่องเรียนต่อ</h1>
-          <p className="muted small">หลักสูตร ค่าเทอม ทุน และการสมัคร ตอบพร้อมลิงก์แหล่งที่มา ไม่ต้องพิมพ์ข้อมูลส่วนตัว</p>
+          <p>หลักสูตร ค่าเทอม ทุน และการสมัคร</p>
         </div>
         {!empty && (
-          <button type="button" className="btn ghost small" onClick={() => setMsgs([])} disabled={busy}>
-            <Icon name="refresh" size={16} /> เริ่มใหม่
+          <button type="button" className="icon-btn sm" onClick={() => setMsgs([])} disabled={busy}
+                  aria-label="เริ่มคุยใหม่" title="เริ่มคุยใหม่">
+            <Icon name="refresh" size={16} />
           </button>
         )}
       </header>
@@ -114,28 +155,30 @@ export default function Chat() {
       <div className="chat-log" ref={log} aria-live="polite">
         {empty ? (
           <div className="chat-welcome">
-            <p className="chat-hello">สวัสดีครับ อยากรู้เรื่องไหน แตะคำถามได้เลย หรือพิมพ์ถามเองด้านล่าง</p>
-            <div className="topic-grid">
-              {TOPICS.map((t) => (
-                <div key={t.title} className={`topic tint-${t.tint}`}>
-                  <h2><span className="topic-ico"><Icon name={t.icon} size={18} /></span>{t.title}</h2>
-                  {t.items.map((it) => it.to ? (
-                    <Link key={it.q} to={it.to} className="topic-q go">{it.q}<Icon name="arrow" size={16} /></Link>
-                  ) : (
-                    <button key={it.q} type="button" className="topic-q" onClick={() => void ask(it.q)}>{it.q}</button>
-                  ))}
-                </div>
+            <p className="chat-hello">สวัสดีครับ เลือกคำถามด้านล่าง หรือพิมพ์ถามเองได้เลย</p>
+            <div className="chat-tabs" role="tablist" aria-label="หัวข้อ">
+              {TOPICS.map((t, i) => (
+                <button key={t.title} type="button" role="tab" aria-selected={i === tab} className="chat-tab"
+                        onClick={() => setTab(i)}>
+                  <Icon name={t.icon} size={15} /> {t.title}
+                </button>
+              ))}
+            </div>
+            <div className="chat-suggest" role="tabpanel" aria-label={topic.title}>
+              {topic.items.map((it) => it.to ? (
+                <Link key={it.q} to={it.to} className="suggest go">{it.q}<Icon name="arrow" size={15} /></Link>
+              ) : (
+                <button key={it.q} type="button" className="suggest" onClick={() => void ask(it.q)}>{it.q}</button>
               ))}
             </div>
           </div>
         ) : msgs.map((m, i) => (
           <div key={i} className={`msg-row ${m.role === "user" ? "me" : "bot"}`}>
-            {m.role !== "user" && <span className="chat-avatar sm" aria-hidden="true"><Icon name="chat" size={14} /></span>}
             <div className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
               {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <Line key={j} text={l} />)}
               {!!m.sources?.length && (
-                <div className="msg-src">
-                  <span className="muted small">แหล่งที่มา</span>
+                <details className="msg-src">
+                  <summary>แหล่งที่มา {m.sources.length} รายการ</summary>
                   <ol>
                     {m.sources.map((s) => {
                       const href = safeHref(s.url);
@@ -143,21 +186,20 @@ export default function Chat() {
                         : href ? <a href={href} rel="noopener">{s.title}</a> : s.title}</li>;
                     })}
                   </ol>
-                </div>
+                </details>
               )}
             </div>
           </div>
         ))}
         {busy && (
           <div className="msg-row bot">
-            <span className="chat-avatar sm" aria-hidden="true"><Icon name="chat" size={14} /></span>
             <div className="msg bot pending"><span className="dots" aria-hidden="true"><i /><i /><i /></span>กำลังหาคำตอบ</div>
           </div>
         )}
       </div>
 
       <div className="chat-dock">
-        {!empty && (
+        {!empty && !typing && (
           <div className="chat-follow" aria-label="คำถามแนะนำ">
             {FOLLOW.map((f) => f.to
               ? <Link key={f.q} to={f.to} className="chip">{f.q}</Link>
@@ -167,10 +209,12 @@ export default function Chat() {
         <form className="chat-form" onSubmit={submit}>
           <label htmlFor="ci" className="sr-only">คำถาม</label>
           <textarea id="ci" ref={input} rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
-                    onKeyDown={onKey} placeholder="พิมพ์คำถามที่นี่..." />
-          <button className="send" disabled={busy || !text.trim()} aria-label="ส่งคำถาม"><Icon name="send" size={20} /></button>
+                    onKeyDown={onKey} placeholder="พิมพ์คำถาม..." enterKeyHint="send"
+                    onFocus={() => setTyping(touch())} onBlur={() => setTyping(false)} />
+          <button className="send" disabled={busy || !text.trim()} aria-label="ส่งคำถาม"
+                  onMouseDown={(e) => e.preventDefault()}><Icon name="send" size={18} /></button>
         </form>
-        {llm === false && <p className="muted small chat-note">ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน</p>}
+        {llm === false && <p className="chat-note">ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน</p>}
       </div>
     </section>
   );
