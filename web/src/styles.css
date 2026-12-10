@@ -271,6 +271,9 @@ label.check input { width: auto; }
 .msg-row.me { justify-content: flex-end; }
 .msg { max-width: min(78%, 720px); padding: 10px 16px; border-radius: 18px; }
 .msg p { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg p.li { position: relative; padding-left: 16px; }
+.msg p.li::before { content: ""; position: absolute; left: 3px; top: .7em; width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: .6; }
 .msg.user { background: var(--btn); color: var(--on-accent); border-bottom-right-radius: 6px; }
 .msg.bot { background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
 .msg.pending { display: flex; gap: 10px; align-items: center; color: var(--muted); }
@@ -473,3 +476,66 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
 .skill-meters { display: grid; gap: 8px; margin: 12px 0; }
 .result-hero .tags { margin-top: 10px; }
 .result-grid .matches + h2 { margin-top: 22px; }
+
+/* ---- phones: smaller type, a compact header that does not stay pinned, all five menu icons in one row ---- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.6; }
+  h1 { font-size: 1.4rem; margin: .9rem 0 .5rem; }
+  h2 { font-size: 1.12rem; margin: 1.3rem 0 .5rem; }
+  h3 { font-size: 1rem; }
+  .wrap { padding: 0 14px; }
+  main { padding-bottom: 36px; }
+
+  .top { position: relative; }
+  .top-row { gap: 8px 10px; padding-top: 8px; padding-bottom: 8px; }
+  .brand { gap: 8px; }
+  .brand img { width: 34px; height: 34px; }
+  .brand-name { font-size: 1rem; }
+  .icon-btn { width: 36px; height: 36px; }
+  .acct .btn.small { padding: 5px 12px; font-size: .85rem; }
+  .top-search { padding: 0 12px; border-radius: 12px; }
+  .top-search input { padding: 8px 0; font-size: 16px; } /* 16px stops iOS zooming in */
+
+  .services-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 8px 8px 6px; }
+  .svc { min-width: 0; gap: 4px; padding: 4px 0 6px; font-size: .72rem; line-height: 1.25; border-radius: 10px; }
+  .svc > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .svc-ico { width: 36px; height: 36px; border-radius: 10px; }
+  .svc-ico svg { width: 18px; height: 18px; }
+
+  .card, .panel { padding: 14px; border-radius: 16px; }
+  .btn { font-size: .92rem; }
+  .btn.big { padding: 11px 20px; font-size: 1rem; }
+  .btn.small { padding: 5px 12px; font-size: .85rem; }
+  .chip { font-size: .85rem; padding: 4px 12px; }
+  .tag { font-size: .75rem; }
+  .muted.small, .small { font-size: .85rem; }
+
+  .home { gap: 14px; }
+  .home-side { gap: 14px; }
+  .hero-quiz h1 { font-size: 1.3rem; }
+  .round-card .big { font-size: 1.05rem; }
+  .quick a { padding: 10px; gap: 10px; }
+  .grid { grid-template-columns: 1fr; gap: 10px; }
+
+  .quiz-title { font-size: 1.08rem; margin: 12px 0 10px; }
+  .quiz .opts { grid-template-columns: 1fr; gap: 8px; }
+  .quiz .opt { min-height: 50px; padding: 10px 14px; font-size: .95rem; }
+  .quiz-count { font-size: .95rem; }
+  .quiz-part { font-size: .8rem; margin-top: 12px; }
+  .match { padding: 12px; }
+  .match-fit { font-size: 1.3rem; }
+  .match-rank { width: 28px; height: 28px; font-size: .85rem; }
+  .meter { grid-template-columns: 6.2em 1fr 2.8em; gap: 8px; font-size: .82rem; }
+
+  .chat-shell { height: calc(100dvh - 210px); min-height: 420px; }
+  .chat-head h1 { font-size: 1.05rem; }
+  .chat-avatar { width: 34px; height: 34px; }
+  .chat-hello { font-size: .95rem; }
+  .topic h2 { font-size: .95rem; }
+  .topic-ico { width: 28px; height: 28px; }
+  .topic-q { font-size: .9rem; min-height: 40px; }
+  .chat-form textarea { min-height: 44px; padding: 10px 12px; font-size: 16px; overflow-y: auto; } /* 16px stops iOS zooming in */
+  .send { width: 44px; height: 44px; }
+
+  .foot { font-size: .78rem; padding: 16px 0 20px; }
+}
