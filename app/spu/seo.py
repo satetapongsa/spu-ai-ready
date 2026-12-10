@@ -19,7 +19,8 @@ from .services import round_dict
 
 SITE_NAME = "SPU AI Ready"
 DESC_CHARS = 160
-NOINDEX = ("/me", "/login", "/register", "/applications/", "/admin/", "/quiz/result/")
+NOINDEX = ("/me", "/login", "/register", "/applications/", "/admin/", "/quiz/result/", "/exec", "/forgot-password",
+           "/reset-password", "/verify-email")
 THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
 STATIC = {

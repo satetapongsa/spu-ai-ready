@@ -13,7 +13,7 @@ from . import config
 from .integrations.admissions import get_backend
 from . import assessment as quiz
 from .models import (AccessToken, AdmissionRound, Application, ApplicationDocument, Assessment, AuditLog, Consent,
-                     Faculty, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
+                     EmailToken, Faculty, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
 from .recommend import ProgramProfile, recommend
 from .security import new_token, token_hash
 
@@ -166,6 +166,8 @@ def submit_draft(s: Session, user: User, app_id: int, via: str = "mcp") -> Appli
 
 
 def _submit(s: Session, user: User, app: Application, via: str) -> Application:
+    if config.REQUIRE_VERIFIED_EMAIL and not user.email_verified_at:
+        raise RuleError("กรุณายืนยันอีเมลก่อนส่งใบสมัคร (ดูลิงก์ในอีเมล หรือกดส่งลิงก์ใหม่ที่หน้าบัญชี)")
     app.status, app.submitted_at = "submitted", utcnow()
     app.confirm_token_hash, app.confirm_expires_at = None, None
     s.add(OutboxEvent(kind="application.submitted", aggregate_id=app.id, payload=submission_payload(user, app)))
@@ -222,6 +224,7 @@ def delete_account(s: Session, user: User) -> None:
         if a.status == "draft":
             a.status = "cancelled"
         a.form, a.confirm_token_hash, a.confirm_expires_at = {}, None, None
+    s.execute(delete(EmailToken).where(EmailToken.user_id == user.id))
     s.add(Consent(user_id=user.id, purpose=PURPOSE_ADMISSION, version=config.CONSENT_VERSION, accepted=False))
     user.email = f"deleted-{user.id}@invalid"
     user.full_name, user.password_hash, user.deleted_at = "บัญชีที่ลบแล้ว", "!", now

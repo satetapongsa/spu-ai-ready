@@ -11,7 +11,7 @@ from __future__ import annotations
 import hmac
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -20,18 +20,18 @@ from sqlalchemy.orm import Session, selectinload
 from .. import assessment as quiz
 from .. import match as matcher
 from .. import skills as skillcheck
-from .. import config, services
+from .. import accounts, config, mailer, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
-from ..models import AdmissionRound, Faculty, KbDocument, Program, User
+from ..models import AdmissionRound, Faculty, KbDocument, Program, ToolCall, User
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
 from .. import spu_sync
 from .. import aeo
 from ..seo import program_faq
 from ..seo import page_seo
-from ..stats import mcp_usage
+from ..stats import QUIZ_TALLY, admissions_overview, mcp_usage
 from .account import EMAIL
-from .common import client_ip, csrf_token, current_user, rate_limit
+from .common import client_ip, csrf_token, current_user, rate_limit, start_session
 
 router = APIRouter(prefix="/api/v1", tags=["web app"])
 
@@ -54,7 +54,8 @@ def _user(request: Request, s: Session) -> User:
 def _user_dict(u: User | None) -> dict | None:
     if not u:
         return None
-    return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role}
+    return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role,
+            "email_verified": bool(u.email_verified_at)}
 
 
 def _rounds(s: Session) -> list[dict]:
@@ -76,8 +77,10 @@ def _app_dict(a) -> dict:
 
 
 def _new_session(request: Request, uid: int) -> None:
+    """Session for an account created in this request (its password has never changed)."""
     request.session.clear()  # no session fixation
     request.session["uid"] = uid
+    request.session["pv"] = 0
 
 
 # --- session and accounts -------------------------------------------------------------
@@ -118,11 +121,14 @@ def _new_account(request: Request, s: Session, body: RegisterIn) -> User:
 
 
 @router.post("/auth/register")
-def register(request: Request, body: RegisterIn):
+def register(request: Request, body: RegisterIn, background: BackgroundTasks):
     _csrf(request)
     with session_scope() as s:
         u = _new_account(request, s, body)
+        mail = accounts.verification_mail(s, u)
         uid, out = u.id, _user_dict(u)
+    if mail:
+        background.add_task(mailer.send, *mail)  # after the commit, so the link already works
     _new_session(request, uid)
     return {"user": out, "csrf": csrf_token(request)}
 
@@ -144,9 +150,78 @@ def login(request: Request, body: LoginIn):
         if not verify_or_dummy(body.password, u.password_hash if u and not u.deleted_at else None):
             raise HTTPException(401, "อีเมลหรือรหัสผ่านไม่ถูกต้อง")
         services.audit(s, f"user:{u.id}", "user.login")
-        uid, out = u.id, _user_dict(u)
-    _new_session(request, uid)
+        out = _user_dict(u)
+        start_session(request, u)
     return {"user": out, "csrf": csrf_token(request)}
+
+
+class TokenIn(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
+class EmailIn(BaseModel):
+    email: str = Field(max_length=254)
+
+
+class ResetIn(TokenIn):
+    password: str = Field(max_length=200)
+
+
+@router.post("/auth/verify/send")
+def verify_send(request: Request, background: BackgroundTasks):
+    """Send (again) the link that confirms the signed-in user's email address."""
+    _csrf(request)
+    with session_scope() as s:
+        u = _user(request, s)
+        if u.email_verified_at:
+            return {"ok": True, "already": True}
+        if not limiter.hit(f"verify-send:{u.id}", 3, 3600):
+            raise HTTPException(429, "ส่งลิงก์ไปแล้วหลายครั้ง กรุณาตรวจกล่องจดหมาย (รวมถึงจดหมายขยะ) หรือรอ 1 ชั่วโมง")
+        mail = accounts.verification_mail(s, u)
+    if mail:
+        background.add_task(mailer.send, *mail)
+    return {"ok": True, "already": False}
+
+
+@router.post("/auth/verify")
+def verify_email(request: Request, body: TokenIn):
+    _csrf(request)
+    rate_limit(request, "verify", 20, 900)
+    with session_scope() as s:
+        try:
+            u = accounts.verify(s, body.token)
+        except accounts.LinkError as e:
+            raise HTTPException(400, str(e))
+        me = current_user(request, s)
+        out = _user_dict(u) if me and me.id == u.id else None
+    return {"ok": True, "user": out}
+
+
+@router.post("/auth/forgot")
+def forgot_password(request: Request, body: EmailIn, background: BackgroundTasks):
+    """Always the same answer, whether or not the address has an account (no account discovery)."""
+    _csrf(request)
+    rate_limit(request, "forgot", 5, 3600)
+    email = body.email.strip().lower()
+    if EMAIL.match(email) and limiter.hit(f"forgot-email:{email}", 3, 3600):
+        with session_scope() as s:
+            mail = accounts.reset_mail(s, email)
+        if mail:
+            background.add_task(mailer.send, *mail)
+    return {"ok": True}
+
+
+@router.post("/auth/reset")
+def reset_password(request: Request, body: ResetIn):
+    _csrf(request)
+    rate_limit(request, "reset", 10, 900)
+    with session_scope() as s:
+        try:
+            accounts.reset_password(s, body.token, body.password)
+        except accounts.LinkError as e:
+            raise HTTPException(400, str(e))
+    request.session.clear()  # sign in again with the new password
+    return {"ok": True, "csrf": csrf_token(request)}
 
 
 @router.post("/auth/logout")
@@ -261,6 +336,20 @@ def mcp_stats(request: Request):
         return mcp_usage(s)
 
 
+# --- executive dashboard ---------------------------------------------------------------
+@router.get("/exec/overview")
+def exec_overview(request: Request, days: int = 30):
+    """Totals and trends for executives (and admins). No names, contacts, documents or typed questions."""
+    if days not in (7, 30, 90):
+        raise HTTPException(400, "days ต้องเป็น 7, 30 หรือ 90")
+    rate_limit(request, "exec", 30)
+    with session_scope() as s:
+        u = _user(request, s)
+        if u.role not in config.EXEC_ROLES:
+            raise HTTPException(403, "หน้านี้สำหรับผู้บริหาร ให้ผู้ดูแลระบบให้สิทธิ์ executive ก่อน")
+        return admissions_overview(s, days)
+
+
 # --- applicant area ---------------------------------------------------------------------
 @router.get("/me")
 def me(request: Request):
@@ -314,7 +403,7 @@ class QuickApplyIn(ApplyIn):
 
 
 @router.post("/apply")
-def quick_apply(request: Request, body: QuickApplyIn):
+def quick_apply(request: Request, body: QuickApplyIn, background: BackgroundTasks):
     """One step from a quiz result to a draft: create the account (if needed), record consent, save the draft."""
     _csrf(request)
     if not body.consent:
@@ -335,6 +424,9 @@ def quick_apply(request: Request, body: QuickApplyIn):
             raise HTTPException(400, str(e))
         uid, out, app_id = u.id, _user_dict(u), app.id
         docs = services.document_checklist(s, app.id)
+        mail = accounts.verification_mail(s, u) if created else None
+    if mail:
+        background.add_task(mailer.send, *mail)
     if created:
         _new_session(request, uid)
     return {"user": out, "csrf": csrf_token(request), "application_id": app_id,
@@ -470,9 +562,14 @@ def match_submit(request: Request, body: SkillsIn):
     rate_limit(request, "quiz", config.RATE_PRIVATE_PER_MIN)
     with session_scope() as s:
         try:
-            return matcher.evaluate(body.answers, services.program_infos(s), body.program)
+            out = matcher.evaluate(body.answers, services.program_infos(s), body.program)
         except quiz.AnswerError as e:
             raise HTTPException(400, str(e))
+        # anonymous tally for the executive dashboard: the best-fit program and type only, no answers, no person
+        first = out["top"][0]["slug"] if out["top"] else ""
+        s.add(ToolCall(tool=QUIZ_TALLY, client="web", subject="", query=f"{first}|{out['type']['id']}"[:300],
+                       result_count=len(out["top"]), status="ok"))
+        return out
 
 
 def _read_upload(file: UploadFile, limit: int) -> bytes:

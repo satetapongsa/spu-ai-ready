@@ -11,7 +11,7 @@ from .. import config, services
 from ..db import session_scope
 from ..models import AccessToken, AdmissionRound, Program, User
 from ..security import hash_password, limiter, password_problem, verify_or_dummy
-from .common import check_csrf, client_ip, current_user, flash, render, require_user, safe_next
+from .common import check_csrf, client_ip, current_user, flash, render, require_user, safe_next, start_session
 
 router = APIRouter()
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-zA-Z]{2,24}$")
@@ -49,9 +49,7 @@ def register(request: Request, email: str = Form(""), full_name: str = Form(""),
         s.add(u)
         s.flush()
         services.audit(s, f"user:{u.id}", "user.register")
-        uid = u.id
-    request.session.clear()
-    request.session["uid"] = uid
+        start_session(request, u)
     flash(request, "สร้างบัญชีแล้ว")
     return _go("/me")
 
@@ -76,9 +74,8 @@ def login(request: Request, email: str = Form(""), password: str = Form(""), nex
         if not verify_or_dummy(password, u.password_hash if u and not u.deleted_at else None):
             return render(request, "login.html", None, 401, error="อีเมลหรือรหัสผ่านไม่ถูกต้อง", next=safe_next(next))
         services.audit(s, f"user:{u.id}", "user.login")
-        uid, role = u.id, u.role
-    request.session.clear()  # new session on sign-in (no fixation)
-    request.session["uid"] = uid
+        role = u.role
+        start_session(request, u)
     home = {"admin": "/admin", "staff": "/staff/applications"}.get(role, "/me")
     return _go(home if safe_next(next) == "/me" else safe_next(next))
 

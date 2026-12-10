@@ -110,9 +110,24 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(100))
     full_name: Mapped[str] = mapped_column(String(200))
-    role: Mapped[str] = mapped_column(String(20), default="applicant")  # applicant | staff | admin
+    role: Mapped[str] = mapped_column(String(20), default="applicant")  # applicant | staff | executive | admin
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
     deleted_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)  # personal data erased (PDPA)
+    email_verified_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
+    # sessions started before this moment are no longer valid (set when the password changes)
+    password_changed_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
+
+
+class EmailToken(Base):
+    """One-time link sent by email: confirm the address or set a new password. Hash only; used or expired = dead."""
+    __tablename__ = "email_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(10))  # verify | reset
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(TS)
+    used_at: Mapped[Optional[datetime]] = mapped_column(TS, nullable=True)
 
 
 class Consent(Base):

@@ -19,7 +19,8 @@ from .models import AdmissionRound, AeoFile, Faculty, KbDocument, Program, utcno
 SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User"]
 # Crawlers that collect data for model training: the university decides (ALLOW_AI_TRAINING).
 TRAINING_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "CCBot"]
-PRIVATE_PATHS = ["/admin/", "/me", "/applications/", "/login", "/register", "/internal/"]
+PRIVATE_PATHS = ["/admin/", "/me", "/applications/", "/login", "/register", "/internal/", "/exec", "/reset-password",
+                 "/verify-email"]
 
 
 def build_robots(base_url: str, allow_training: bool) -> str:

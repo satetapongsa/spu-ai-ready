@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from .. import config
+from ..accounts import session_stamp
 from ..models import User
 from ..security import client_ip_from, limiter
 
@@ -61,7 +62,20 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
 def current_user(request: Request, s: Session) -> User | None:
     uid = request.session.get("uid")
     user = s.get(User, uid) if isinstance(uid, int) else None
-    return None if user is None or user.deleted_at else user
+    if user is None or user.deleted_at:
+        return None
+    # a password change ends every session that started before it
+    stamp = request.session.get("pv", 0)
+    if user.password_changed_at and (not isinstance(stamp, int) or stamp < session_stamp(user)):
+        return None
+    return user
+
+
+def start_session(request: Request, user: User) -> None:
+    """Sign in: a fresh session (no fixation) that remembers when the password last changed."""
+    request.session.clear()
+    request.session["uid"] = user.id
+    request.session["pv"] = session_stamp(user)
 
 
 def require_user(request: Request, s: Session) -> User:

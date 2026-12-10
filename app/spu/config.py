@@ -110,6 +110,11 @@ OAUTH_SCOPE = "applications"
 MCP_STAFF_URL = _host_url("MCP_STAFF_URL", "MCP_STAFF_HOST", "http://localhost:8303/mcp", "/mcp")
 STAFF_SCOPE = "staff"
 STAFF_ROLES = ("staff", "admin")
+# executives see the admissions dashboard: totals and trends only, never names, contacts or documents
+EXEC_ROLES = ("executive", "admin")
+ROLES = ("applicant", "staff", "executive", "admin")
+# who may connect an AI app to the staff MCP endpoint; each tool still checks its own roles
+STAFF_ENDPOINT_ROLES = ("staff", "executive", "admin")
 
 # API gateway: the MCP servers do not open the database for their tools; they call the web app's
 # /api/v1/gateway/* (same rules, rate limits and audit as the website). GATEWAY_URL empty = call the web app
@@ -149,3 +154,20 @@ WEB_WORKERS = int(os.getenv("WEB_WORKERS", "2"))
 EMBEDDED_WORKER = _bool("EMBEDDED_WORKER")
 # Pull programs, tuition and TCAS rounds from www.spu.ac.th every N hours inside the web app (0 = off)
 SPU_SYNC_HOURS = float(os.getenv("SPU_SYNC_HOURS", "0") or 0)
+
+# Email (verification and password reset) through any SMTP server: Gmail with an app password, Brevo, the
+# university's own server. SMTP_HOST empty = nothing is sent; with MAIL_LOG_LINKS=true (local only) the link is
+# written to the log instead so the flow can be tried without a mail server.
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587") or 587)
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_SECURITY = os.getenv("SMTP_SECURITY", "starttls").strip().lower()  # starttls | ssl | none (local test only)
+SMTP_FROM = os.getenv("SMTP_FROM", "").strip() or SMTP_USER
+SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "SPU AI Ready").strip()
+SMTP_TIMEOUT_S = float(os.getenv("SMTP_TIMEOUT_S", "15"))
+MAIL_LOG_LINKS = _bool("MAIL_LOG_LINKS")
+EMAIL_VERIFY_HOURS = int(os.getenv("EMAIL_VERIFY_HOURS", "48"))
+PASSWORD_RESET_MINUTES = int(os.getenv("PASSWORD_RESET_MINUTES", "30"))
+# true: an application can be submitted only after the applicant has confirmed their email address
+REQUIRE_VERIFIED_EMAIL = _bool("REQUIRE_VERIFIED_EMAIL")
