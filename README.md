@@ -4,6 +4,8 @@
 
 พัฒนาโดย **บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด** (T.A.I. Solution Service Co., Ltd.) สำหรับมหาวิทยาลัยศรีปทุม
 
+สรุปสำหรับอาจารย์และผู้บริหาร: [docs/project-overview.md](docs/project-overview.md) · สไลด์: [docs/SPU-AI-Ready-Overview.pptx](docs/SPU-AI-Ready-Overview.pptx)
+
 > ข้อมูลในระบบเป็นข้อมูลตัวอย่าง (ค่าเล่าเรียนและวันที่สมมติ) สำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย
 
 ## สารบัญ
@@ -32,7 +34,7 @@
 | **ในแชต AI** | แบบทดสอบหาคณะที่ใช่ชุดเดียวกับเว็บ (`get_faculty_quiz`, `check_faculty_match`; prompt `find_my_major` ใช้ชุดนี้) และชุดเดิม: แบบทดสอบความสนใจ (`get_quiz_questions`, 7 ข้อ + เกรด/ใบ ปพ.) และแบบประเมินทักษะ 12 ข้อ (`get_skill_test`, `check_skill_readiness`) ยังใช้ผ่าน MCP ได้ครบ สำหรับคุยทีละข้อในแชต |
 | **สมัครเร็วในขั้นตอนเดียว** | กด "สมัครสาขานี้" จากผลแบบทดสอบ หรือเปิด `/apply` กรอกชื่อ อีเมล รหัสผ่าน และยินยอม PDPA ระบบสร้างบัญชี เข้าสู่ระบบ และบันทึกใบสมัครฉบับร่างให้ในครั้งเดียว แล้วแนบเอกสารและส่งต่อได้ทันที |
 | **API Gateway** | MCP ทุกตัวเรียกข้อมูลผ่าน `/api/v1/gateway/*` เท่านั้น ตรวจ `X-Gateway-Key` สิทธิ์ผู้ใช้ (bearer token + scope) และจำกัดจำนวนคำขอ ก่อนอ่าน/เขียนฐานข้อมูล |
-| **แชทบอท (RAG)** | ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
+| **แชทบอท (RAG)** | หน้า `/chat` มีคำถามสำเร็จรูป 4 หมวดให้แตะ หรือพิมพ์เอง บนมือถือช่องพิมพ์อยู่เหนือแป้นพิมพ์เสมอ; ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
 | **Hybrid search** | ค้นด้วยความหมาย (pgvector, HNSW) ร่วมกับความใกล้เคียงของคำ (pg_trgm) รองรับภาษาไทยไม่ต้องตัดคำ |
 | **แนะนำสาขา** | จับคู่ความสนใจ ทักษะ และอาชีพที่อยากเป็น กับหลักสูตร พร้อมเหตุผล |
 | **รับสมัคร** | ยินยอม PDPA สร้างฉบับร่าง แนบเอกสาร 1–4 (PDF/JPG/PNG ไม่เกิน 5 MB) แล้วยืนยันส่ง ทำได้ทั้งบนเว็บหรือในแชต AI (AI ต้องได้คำยืนยันจากผู้สมัครก่อนส่ง) ระบบส่งต่อไประบบรับสมัครด้วย outbox + worker และดึงสถานะกลับ |
@@ -40,7 +42,7 @@
 
 ## สถาปัตยกรรม
 
-แผนภาพแบบรูป: [docs/diagrams/system-architecture.png](docs/diagrams/system-architecture.png) · สไลด์ 16:9 แก้ไขได้ทีละชิ้น: [system-architecture.pptx](docs/diagrams/system-architecture.pptx)
+แผนภาพแนวคิด: [docs/diagrams/system-architecture.png](docs/diagrams/system-architecture.png) · ระบบและการเชื่อมต่อ (Cloudflare, Render, Neon, บริการภายนอก): [docs/diagrams/system-connections.png](docs/diagrams/system-connections.png) · สไลด์ 16:9 แก้ไขได้ทีละชิ้น: [system-architecture.pptx](docs/diagrams/system-architecture.pptx)
 
 ```mermaid
 flowchart LR
@@ -418,7 +420,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (41)
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (107)
 docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (87 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
 ```
