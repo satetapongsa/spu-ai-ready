@@ -29,6 +29,8 @@
 | **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง |
 | **ข้อมูลจริงจาก spu.ac.th** | ดึงหลักสูตร 47 สาขา ค่าเทอมปี 2570 รอบ TCAS และข้อมูลทุน จากเว็บไซต์มหาวิทยาลัยทุก 6 ชั่วโมง (รายละเอียด [docs/data-sync.md](docs/data-sync.md)) |
 | **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 มีหน้าคณะ ลิงก์หลักสูตรที่เกี่ยวข้อง รูปพรีวิวลิงก์ และรองรับ Search Console (รายละเอียด [docs/seo.md](docs/seo.md)) |
+| **ยืนยันอีเมลและลืมรหัสผ่าน** | สมัครแล้วได้อีเมลยืนยัน (`/verify-email`) หน้า `/forgot-password` ส่งลิงก์ตั้งรหัสใหม่ (`/reset-password`, ใช้ได้ 30 นาที ครั้งเดียว) เก็บเฉพาะค่า hash ของลิงก์ ตั้งรหัสใหม่แล้วทุกเครื่องถูกออกจากระบบ ส่งผ่าน SMTP ทั่วไป (Gmail app password หรือ SMTP ของมหาวิทยาลัย) ในเครื่องใช้ Mailpit ดูอีเมลที่ http://localhost:8025 |
+| **แดชบอร์ดผู้บริหาร** | `/exec` สำหรับบทบาท executive/admin: ยอดใบสมัคร ผู้สมัคร เส้นทางผู้สมัคร คณะ หลักสูตร รอบ แนวโน้มรายสัปดาห์ สาขาที่แบบทดสอบแนะนำ และการใช้งาน AI (7/30/90 วัน) ตัวเลขรวมเท่านั้น ถามผ่านแอป AI ได้ด้วยเครื่องมือ `admissions_dashboard` |
 | **MCP Server ครบ 3 ระดับ** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (ค้นหา ทำแบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ ผลแบบทดสอบ) และ **prompts** (หาสาขาที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) สาธารณะ 13 tools (รวมแบบทดสอบหาคณะที่ใช่ `get_faculty_quiz`, `apply_for_program` ที่ให้ลิงก์สมัครที่เลือกสาขาและรอบไว้แล้ว และแบบประเมินทักษะ), ผู้สมัคร 16 tools ผ่าน OAuth 2.1 |
 | **แบบทดสอบหาคณะที่ใช่ (หน้าเดียว)** | หน้าแรกและ `/quiz` ตอบ 11 ข้อแบบแตะครั้งเดียวราว 2 นาที: 5 ข้อแรกถามว่าชอบแบบไหน (เช่น วันหยุดชอบทำอะไร) อีก 6 ข้อเป็นโจทย์สั้น ๆ 1 ข้อต่อทักษะ (ตรรกะ คำนวณ อังกฤษ ดิจิทัล ออกแบบ สื่อสาร) ข้ามได้ ผลบอก "สาย" ของผู้ใช้ และคณะที่ใช่ 3 อันดับ (คณะละ 1 สาขา) แต่ละสาขามี % เข้ากัน = 60% ใจชอบ (cosine similarity ของความสนใจ 19 ด้านกับโปรไฟล์หลักสูตร) + 40% พร้อมเรียน (ทักษะเทียบกับระดับที่สาขาต้องการ) พร้อมทักษะที่ควรฝึก เฉลยอยู่ฝั่งเซิร์ฟเวอร์ ไม่เก็บคำตอบ (`app/spu/match.py`) `/skills` เดิมพามาหน้านี้ |
 | **ในแชต AI** | แบบทดสอบหาคณะที่ใช่ชุดเดียวกับเว็บ (`get_faculty_quiz`, `check_faculty_match`; prompt `find_my_major` ใช้ชุดนี้) และชุดเดิม: แบบทดสอบความสนใจ (`get_quiz_questions`, 7 ข้อ + เกรด/ใบ ปพ.) และแบบประเมินทักษะ 12 ข้อ (`get_skill_test`, `check_skill_readiness`) ยังใช้ผ่าน MCP ได้ครบ สำหรับคุยทีละข้อในแชต |
@@ -332,12 +334,14 @@ cd web; npm install; npm run dev  # หน้าเว็บ React ที่ htt
 
 ```powershell
 docker compose exec web python -m spu.manage migrate              # migration ใหม่
-docker compose exec web python -m spu.manage set-role <อีเมล> staff
+docker compose exec web python -m spu.manage set-role <อีเมล> staff       # หรือ executive / admin
 docker compose exec web python -m spu.manage reindex              # หลังเปลี่ยน EMBEDDING_PROVIDER
 docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ```
 
 ## Deploy
+
+ส่งอีเมลจริง: ตั้งค่าใน Render (spu-web) `SMTP_HOST` (เช่น smtp.gmail.com) `SMTP_USER` `SMTP_PASSWORD` (Gmail app password) `SMTP_FROM` ถ้าไม่ตั้ง ระบบยังทำงานแต่ไม่ส่งอีเมล บริการหลังบ้านบน Render สร้างใหม่เฉพาะเมื่อไฟล์ใน `app/` หรือ `render.yaml` เปลี่ยน
 
 | ส่วน | ที่ | คู่มือ |
 |---|---|---|
@@ -420,8 +424,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (107)
-docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (87 checks, ต้องเปิด stack ก่อน)
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (113)
+docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (106 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
 ```
 
