@@ -47,6 +47,22 @@ worker ส่ง `X-SPU-Client-IP` พร้อม `X-SPU-Edge-Key` หลัง
 Root directory `web`, Build command `npm run build`, Output `dist`, ตั้ง environment variable `BACKEND_URL`
 (Pages ใช้ `web/functions/[[path]].ts` ส่วน Workers ใช้ `web/edge/worker.ts` ทั้งคู่เรียกโค้ด proxy ตัวเดียวกัน)
 
+## เปลี่ยนชื่อเว็บ หรือใส่โดเมนของตัวเอง
+
+Worker เปลี่ยนลิงก์ทุกจุดให้เป็นโดเมนที่ผู้ใช้เปิดเข้ามาเอง (canonical, รูปพรีวิวลิงก์, JSON-LD, sitemap.xml,
+robots.txt, llms.txt และลิงก์ใน API) หลังบ้านบอกที่อยู่ที่ตัวเองใช้ผ่าน header `X-SPU-Site-Url` แล้ว Worker แทนที่ด้วยโดเมนจริง
+หน้าเว็บจึงใช้ได้ทันทีแม้ `SITE_URL` บน Render ยังเป็นชื่อเก่า
+
+- **เปลี่ยนชื่อ workers.dev**: Workers & Pages > Account details > Subdomain (ชื่อนี้ใช้กับทุก worker ในบัญชี ลิงก์เก่าใช้ไม่ได้ทันที)
+- **โดเมนที่ซื้อเอง**: ซื้อหรือย้าย DNS มาที่ Cloudflare แล้วไปที่ worker `spu-ai-ready` > Settings > Domains & Routes >
+  Add > Custom domain ใส่ เช่น `aiready.example.com` (Cloudflare ออก HTTPS ให้เอง)
+- **subdomain ของมหาวิทยาลัย** (เช่น `aiready.spu.ac.th`): ถ้า DNS ของมหาวิทยาลัยอยู่บน Cloudflare ใช้วิธีเดียวกับข้อบน
+  ถ้าไม่อยู่ ให้ฝ่าย IT ชี้ CNAME มาที่ worker ผ่าน Cloudflare for SaaS หรือย้ายเฉพาะ subdomain นั้นมาเป็น zone บน Cloudflare
+
+หลังได้โดเมนหลักแล้ว ให้แก้ `SITE_URL` ใน Render > Environment Groups > `spu-shared` (ถ้าตั้งไว้ใน service ใดด้วย ให้แก้ที่นั่นด้วย
+เพราะค่าของ service ทับค่าของ group) แล้ว Manual Deploy ทั้ง spu-web, spu-mcp และ spu-mcp-applicant
+ค่านี้ใช้กับลิงก์ที่ไม่ได้ผ่าน Worker: ลิงก์ที่ MCP ส่งให้ AI, หน้า OAuth และ IndexNow
+
 ## อะไรอยู่ที่ไหน
 
 | ส่วน | ที่อยู่ | หมายเหตุ |
