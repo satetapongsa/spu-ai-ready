@@ -176,7 +176,7 @@ def assessment(public_id: str, subject: str = Depends(gateway_caller)):
 @router.get("/skills/test")
 def skills_test(subject: str = Depends(gateway_caller)):
     _limit(subject, "read", config.RATE_PUBLIC_PER_MIN)
-    return {**skillcheck.questions(), "web_url": f"{config.SITE_URL}/skills"}
+    return {**skillcheck.questions(), "web_url": f"{config.SITE_URL}/quiz"}
 
 
 class SkillsIn(BaseModel):

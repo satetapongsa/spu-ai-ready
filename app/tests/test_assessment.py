@@ -117,7 +117,7 @@ def test_gateway_client_returns_quiz_questions_in_process():
 def test_gateway_skill_test_hides_the_answer_key():
     from spu import gateway_client as gw
     data = gw.call("GET", "/skills/test", subject="test")
-    assert len(data["questions"]) == 12 and data["web_url"].endswith("/skills") and "right" not in str(data)
+    assert len(data["questions"]) == 12 and data["web_url"].endswith("/quiz") and "right" not in str(data)
 
 
 def test_mcp_has_tools_resources_and_prompts():
