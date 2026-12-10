@@ -33,6 +33,8 @@ services:
     region: singapore
     dockerContext: ./app
     dockerfilePath: ./app/Dockerfile
+    buildFilter:                        # only backend changes redeploy (docs, slides and web/ do not)
+      paths: ["app/**", "render.yaml"]
     # migrations + sample data run before the server starts (free plans have no pre-deploy step); see spu/manage.py serve
     dockerCommand: python -m spu.manage serve
     healthCheckPath: /readyz
@@ -45,6 +47,16 @@ services:
         value: "true"
       - key: SPU_SYNC_HOURS             # pull programs, tuition and TCAS rounds from www.spu.ac.th every 6 hours
         value: "6"
+      - key: SMTP_HOST                  # email for verification and password reset, e.g. smtp.gmail.com
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD              # Gmail: an app password, not the account password
+        sync: false
+      - key: SMTP_FROM
+        sync: false
       - key: CHAT_VIA_MCP               # the website chatbot searches through spu-mcp (falls back to the database)
         value: "true"
       - key: EDGE_KEY                   # Cloudflare Worker -> web: proves X-SPU-Client-IP; same value as the worker secret
@@ -81,6 +93,8 @@ services:
     region: singapore
     dockerContext: ./app
     dockerfilePath: ./app/Dockerfile
+    buildFilter:                        # only backend changes redeploy (docs, slides and web/ do not)
+      paths: ["app/**", "render.yaml"]
     dockerCommand: python -m spu.mcp_server
     healthCheckPath: /healthz
     autoDeploy: true
@@ -108,6 +122,8 @@ services:
     region: singapore
     dockerContext: ./app
     dockerfilePath: ./app/Dockerfile
+    buildFilter:                        # only backend changes redeploy (docs, slides and web/ do not)
+      paths: ["app/**", "render.yaml"]
     dockerCommand: python -m spu.mcp_server
     healthCheckPath: /healthz
     autoDeploy: true
