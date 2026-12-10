@@ -37,6 +37,14 @@ const FOLLOW: { q: string; to?: string }[] = [
   { q: "มีทุนอะไรบ้าง" }, { q: "ใช้เอกสารอะไรบ้าง" }, { q: "สมัครเรียนเลย", to: "/apply" },
 ];
 
+/** One answer line as React text: "**bold**" becomes <b>, a leading "-" or "*" becomes a bullet. No HTML is parsed. */
+function Line({ text }: { text: string }) {
+  const bullet = /^\s*[-*•]\s+/.test(text);
+  const body = text.replace(/^\s*[-*•]\s+/, "").trim();
+  const parts = body.split(/\*\*(.+?)\*\*/g);
+  return <p className={bullet ? "li" : undefined}>{parts.map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x))}</p>;
+}
+
 export default function Chat() {
   const [params, setParams] = useSearchParams();
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -124,7 +132,7 @@ export default function Chat() {
           <div key={i} className={`msg-row ${m.role === "user" ? "me" : "bot"}`}>
             {m.role !== "user" && <span className="chat-avatar sm" aria-hidden="true"><Icon name="chat" size={14} /></span>}
             <div className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
-              {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <p key={j}>{l}</p>)}
+              {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <Line key={j} text={l} />)}
               {!!m.sources?.length && (
                 <div className="msg-src">
                   <span className="muted small">แหล่งที่มา</span>
@@ -159,7 +167,7 @@ export default function Chat() {
         <form className="chat-form" onSubmit={submit}>
           <label htmlFor="ci" className="sr-only">คำถาม</label>
           <textarea id="ci" ref={input} rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
-                    onKeyDown={onKey} placeholder="พิมพ์คำถามเรื่องหลักสูตรหรือการสมัคร..." />
+                    onKeyDown={onKey} placeholder="พิมพ์คำถามที่นี่..." />
           <button className="send" disabled={busy || !text.trim()} aria-label="ส่งคำถาม"><Icon name="send" size={20} /></button>
         </form>
         {llm === false && <p className="muted small chat-note">ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน</p>}
