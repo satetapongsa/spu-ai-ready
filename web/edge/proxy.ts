@@ -10,6 +10,21 @@ export const isProxied = (path: string) => PROXIED.some((p) => (p.endsWith("/") 
 const DROP = ["connection", "keep-alive", "transfer-encoding", "upgrade", "host", "cf-connecting-ip",
   "x-forwarded-for", "x-forwarded-proto", "x-real-ip", "x-spu-edge-key", "x-spu-client-ip"];
 
+/** Header where the backend says which site address it writes into links (its SITE_URL). */
+export const SITE_HEADER = "x-spu-site-url";
+const SITE = /^https?:\/\/[a-z0-9.-]+(:\d+)?$/i;
+const TEXT = /^(application\/(json|xml|ld\+json)|text\/)/i;
+
+/**
+ * The backend writes links with its own SITE_URL. This worker may answer on another domain (a new workers.dev
+ * name, a bought domain, a university subdomain), so links are switched to the domain the visitor actually used.
+ */
+export function siteSwap(from: string | null | undefined, to: string): (s: string) => string {
+  const f = (from || "").replace(/\/+$/, "");
+  if (!SITE.test(f) || !SITE.test(to) || f === to) return (s) => s;
+  return (s) => s.split(f).join(to);
+}
+
 /** https backends only; plain http just for a backend on this machine (wrangler dev). */
 export const validBackend = (url: string) =>
   /^https:\/\/[a-z0-9.-]+$/i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url);
@@ -40,7 +55,18 @@ export async function proxy(request: Request, backendUrl: string | undefined, ed
     body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
     redirect: "manual",
   });
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
+  const out = new Headers(res.headers);
+  const site = out.get(SITE_HEADER);
+  out.delete(SITE_HEADER);
+  const swap = siteSwap(site, url.origin);
+  const location = out.get("location");
+  if (location) out.set("location", swap(location));
+  if (site && request.method !== "HEAD" && TEXT.test(out.get("content-type") ?? "") && swap(site) !== site) {
+    out.delete("content-length");
+    out.delete("content-encoding");
+    return new Response(swap(await res.text()), { status: res.status, statusText: res.statusText, headers: out });
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
 }
 
 /** Files search engines fetch on their own schedule; they must answer even while Render is asleep. */
@@ -48,7 +74,7 @@ export const SEO_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-ful
 
 const FILE_FRESH_MS = 10 * 60 * 1000;
 const FILE_TIMEOUT_MS = 25_000; // long enough for Render to wake up
-const files = new Map<string, { at: number; body: string; type: string }>();
+const files = new Map<string, { at: number; body: string; type: string; site: string | null }>();
 
 /**
  * GET and HEAD for the SEO files: the last good copy in this worker answers at once, a stale copy is refreshed
@@ -65,7 +91,8 @@ export async function seoFile(request: Request, backendUrl: string | undefined,
     try {
       const res = await fetch(backend + path, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
       if (!res.ok) return null;
-      const kept = { at: Date.now(), body: await res.text(), type: res.headers.get("Content-Type") ?? "text/plain" };
+      const kept = { at: Date.now(), body: await res.text(), type: res.headers.get("Content-Type") ?? "text/plain",
+        site: res.headers.get(SITE_HEADER) };
       files.set(path, kept);
       return kept;
     } catch {
@@ -79,7 +106,8 @@ export async function seoFile(request: Request, backendUrl: string | undefined,
     return new Response(request.method === "HEAD" ? null : "Temporarily unavailable, try again shortly.",
       { status: 503, headers: { "Retry-After": "120", "Content-Type": "text/plain; charset=utf-8" } });
   }
-  return new Response(request.method === "HEAD" ? null : file.body, {
+  const body = siteSwap(file.site, new URL(request.url).origin)(file.body);
+  return new Response(request.method === "HEAD" ? null : body, {
     headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=600", "X-Content-Type-Options": "nosniff" },
   });
 }

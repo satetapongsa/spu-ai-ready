@@ -6,13 +6,14 @@
  * unchanged after SEO_TIMEOUT_MS, so visitors never wait on SEO.
  */
 
-import { validBackend } from "./proxy";
+import { SITE_HEADER, siteSwap, validBackend } from "./proxy";
 
 export interface PageSeo {
   path: string; status: number; title: string; description: string; canonical: string; robots: string;
   og_type: string; site_name: string; locale: string; jsonld: string[]; body_html: string;
   image: string; image_alt: string; verification: Record<string, string>;
   location?: string; // with status 301: the page that replaced this address
+  site_url?: string | null; // the backend's SITE_URL, from its response header; swapped for this domain when served
 }
 
 interface Assets { fetch: (request: Request) => Promise<Response> }
@@ -20,7 +21,7 @@ interface Ctx { waitUntil(promise: Promise<unknown>): void }
 
 const SEO_TIMEOUT_MS = 2500;
 const CACHE_S = 600;
-const CACHE_VERSION = "v3"; // bump when PageSeo changes, so entries cached in the old shape are not reused
+const CACHE_VERSION = "v4"; // bump when PageSeo changes, so entries cached in the old shape are not reused
 
 /** Files (anything with an extension) are served as they are; every other GET is an app page. */
 export const isPage = (request: Request, path: string) =>
@@ -51,7 +52,7 @@ async function fetchSeo(request: Request, path: string, backend: string): Promis
       signal: AbortSignal.timeout(SEO_TIMEOUT_MS),
     });
     if (!res.ok) return null;
-    const seo = (await res.json()) as PageSeo;
+    const seo = { ...((await res.json()) as PageSeo), site_url: res.headers.get(SITE_HEADER) };
     if (memory.size >= MEMORY_MAX) memory.delete(memory.keys().next().value as string);
     memory.set(path, { at: Date.now(), seo });
     return seo;
@@ -113,10 +114,12 @@ export async function renderPage(request: Request, assets: Assets, backendUrl: s
   // one address per page: /programs/ and /programs are the same page, so send the trailing-slash form away
   if (path !== url.pathname) return Response.redirect(new URL(path + url.search, url).toString(), 301);
   const backend = (backendUrl || "").replace(/\/+$/, "");
-  const [shell, seo] = await Promise.all([
+  const [shell, raw] = await Promise.all([
     assets.fetch(new Request(new URL("/", url), { headers: request.headers })),
     validBackend(backend) ? loadSeo(request, path, backend, ctx) : Promise.resolve(null),
   ]);
+  // links, canonical, og:image and JSON-LD follow the domain this page was opened on
+  const seo: PageSeo | null = raw ? JSON.parse(siteSwap(raw.site_url, url.origin)(JSON.stringify(raw))) : null;
   const headers = new Headers(shell.headers);
   Object.entries(SECURITY_HEADERS).forEach(([k, v]) => headers.set(k, v));
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -125,7 +128,10 @@ export async function renderPage(request: Request, assets: Assets, backendUrl: s
   headers.delete("ETag");
   // Search Console ownership tag on the home page, from the worker config so it is there even without the backend
   const google = path === "/" && VERIFY_CODE.test(site.googleVerification ?? "") ? site.googleVerification : "";
-  const verify = new HTMLRewriter().on("head", { element: (e) => {
+  const verify = new HTMLRewriter().on('meta[property="og:image"]', { element: (e) => {
+    const src = e.getAttribute("content") ?? "";
+    if (src.startsWith("/") && !src.startsWith("//")) e.setAttribute("content", url.origin + src);
+  } }).on("head", { element: (e) => {
     if (google && !seo?.verification?.["google-site-verification"]) {
       e.append(`<meta name="google-site-verification" content="${esc(google)}">`, { html: true });
     }
