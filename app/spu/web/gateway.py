@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import assessment as quiz
+from .. import match as matcher
 from .. import skills as skillcheck
 from .. import config, services
 from ..db import session_scope
@@ -190,6 +191,26 @@ def skills_assess(body: SkillsIn, subject: str = Depends(gateway_caller)):
     with session_scope() as s:
         try:
             out = skillcheck.evaluate(body.answers, services.program_infos(s), body.program)
+        except quiz.AnswerError as e:
+            raise _rule(e)
+    for f in [*out["top"], *([out["target"]] if out["target"] else [])]:
+        f["url"] = f"{config.SITE_URL}/programs/{f['slug']}"
+    return out
+
+
+# --- find-my-faculty quiz: likes + quick skill challenges (nothing is stored) -------------------------
+@router.get("/match/questions")
+def match_questions(subject: str = Depends(gateway_caller)):
+    _limit(subject, "read", config.RATE_PUBLIC_PER_MIN)
+    return {**matcher.questions(), "web_url": f"{config.SITE_URL}/quiz"}
+
+
+@router.post("/match")
+def match_submit(body: SkillsIn, subject: str = Depends(gateway_caller)):
+    _limit(subject, "assess", config.RATE_PRIVATE_PER_MIN)
+    with session_scope() as s:
+        try:
+            out = matcher.evaluate(body.answers, services.program_infos(s), body.program)
         except quiz.AnswerError as e:
             raise _rule(e)
     for f in [*out["top"], *([out["target"]] if out["target"] else [])]:
