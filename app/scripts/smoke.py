@@ -114,8 +114,8 @@ async def main():
 
     # public MCP endpoint: public tools, resources and prompts; no application tools
     names = await tool_names(MCP_PUBLIC)
-    ok(len(names) == 11 and "start_application" not in names
-       and {"assess_major_fit", "apply_for_program", "check_skill_readiness"} <= names, "public MCP has 11 tools")
+    ok(len(names) == 13 and "start_application" not in names
+       and {"assess_major_fit", "apply_for_program", "check_skill_readiness", "check_faculty_match"} <= names, "public MCP has 13 tools")
     handoff = await call(MCP_PUBLIC, None, "apply_for_program", {"program": "computer-engineering"})
     ok("/apply?program=" in handoff.get("apply_url", "") and "&round=" in handoff["apply_url"]
        and handoff["in_chat"]["connector_url"], "apply_for_program gives a prefilled apply link and the in-chat option")
@@ -125,10 +125,16 @@ async def main():
                        {"picks": picks, "self_rating": {"digital": 4}, "program": "computer-engineering"})
     ok(len(test["questions"]) == 12 and ready["target"]["slug"] == "computer-engineering" and ready["top"]
        and ready["top"][0]["url"].startswith("http"), "skill check through MCP gives readiness per program")
+    fq = await call(MCP_PUBLIC, None, "get_faculty_quiz", {})
+    fpicks = {q["id"]: q["options"][0]["id"] for q in fq["questions"]}
+    fm = await call(MCP_PUBLIC, None, "check_faculty_match", {"picks": fpicks, "program": "computer-engineering"})
+    ok(len(fq["questions"]) == 11 and "right" not in str(fq) and fm["type"]["name"] and fm["top"]
+       and fm["target"]["slug"] == "computer-engineering" and fm["top"][0]["url"].startswith("http"),
+       "faculty quiz through MCP gives a type and matching faculties")
     res, tpl, prm, text, fac = await blocks(MCP_PUBLIC)
     ok({"spu://overview", "spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= res
        and "spu://programs/{slug}" in tpl, "MCP resources listed")
-    ok({"find_my_major", "apply_now", "compare_programs", "admission_help"} <= prm and "assess_major_fit" in text,
+    ok({"find_my_major", "apply_now", "compare_programs", "admission_help"} <= prm and "check_faculty_match" in text,
        "MCP prompts listed and find_my_major guides the quiz")
     ok(any(f["programs"] for f in fac.get("faculties", [])), "spu://faculties read through the gateway")
     qs = await call(MCP_PUBLIC, None, "get_quiz_questions", {})
@@ -158,7 +164,7 @@ async def main():
     # applicant MCP endpoint: authentication required
     ok(mcp_status(None) == 401, "applicant MCP without token -> 401")
     ok(mcp_status("spu_not-a-real-token") == 401, "applicant MCP with a wrong token -> 401")
-    ok(len(await tool_names(MCP_APPLICANT, token)) == 14, "applicant MCP with personal token has 14 tools")
+    ok(len(await tool_names(MCP_APPLICANT, token)) == 16, "applicant MCP with personal token has 16 tools")
 
     # OAuth 2.1: discovery, dynamic registration, authorization code + PKCE, refresh rotation
     prm = httpx.get(MCP_APPLICANT.rsplit("/mcp", 1)[0] + "/.well-known/oauth-protected-resource/mcp", timeout=10).json()
@@ -316,7 +322,7 @@ async def main():
     ok(mcp_status(token, MCP_STAFF) in (401, 403), "personal token refused on staff MCP")
     ok(mcp_status(staff_token) in (401, 403), "staff token refused on applicant MCP")
     names = await tool_names(MCP_STAFF, staff_token)
-    ok(len(names) == 16 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 16 tools")
+    ok(len(names) == 18 and "prepare_status_change" in names and "start_application" not in names, "staff MCP has 18 tools")
     summ = await call(MCP_STAFF, staff_token, "application_summary", {})
     ok(summ.get("total", 0) >= 1, "application summary")
     rows = (await call(MCP_STAFF, staff_token, "list_applications", {}))["applications"]
