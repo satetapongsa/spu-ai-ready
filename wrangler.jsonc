@@ -18,5 +18,9 @@
     "INDEXNOW_KEY": "8cc1db00eb5628817a57b4b7bd713c75",
     "GOOGLE_SITE_VERIFICATION": "-xJrQRzqP3rmX1IY_leQP4xWgkQvwxYh7T-ao4zPKXA"
   },
+  // wake-up pinger (web/edge/wake.ts): runs every 5 minutes, pings only by the WAKE_* settings
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // WAKE_* settings are set in the Cloudflare dashboard (Settings > Variables and Secrets); keep them on deploy
+  "keep_vars": true,
   "observability": { "enabled": true }
 }

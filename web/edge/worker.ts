@@ -4,8 +4,9 @@
  */
 import { isProxied, proxy, SEO_FILES, seoFile } from "./proxy";
 import { isPage, renderPage } from "./seo";
+import { wake, type WakeEnv } from "./wake";
 
-interface Env {
+interface Env extends WakeEnv {
   BACKEND_URL: string;
   EDGE_KEY?: string; // secret shared with the backend (wrangler secret put EDGE_KEY); proves the client IP header
   GOOGLE_SITE_VERIFICATION?: string; // Search Console "HTML tag" code (public value)
@@ -26,5 +27,10 @@ export default {
       return renderPage(request, env.ASSETS, env.BACKEND_URL, ctx, { googleVerification: env.GOOGLE_SITE_VERIFICATION });
     }
     return env.ASSETS.fetch(request);
+  },
+
+  // cron every 5 minutes (wrangler.jsonc "triggers"): wakes the Render services by the WAKE_* settings (wake.ts)
+  async scheduled(event: { scheduledTime: number }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    ctx.waitUntil(wake(env, new Date(event.scheduledTime)));
   },
 };
