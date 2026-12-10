@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import assessment as quiz
+from .. import match as matcher
 from .. import skills as skillcheck
 from .. import config, services
 from ..db import session_scope
@@ -452,6 +453,24 @@ def skills_assess(request: Request, body: SkillsIn):
     with session_scope() as s:
         try:
             return skillcheck.evaluate(body.answers, services.program_infos(s), body.program)
+        except quiz.AnswerError as e:
+            raise HTTPException(400, str(e))
+
+
+# --- find-my-faculty: likes + quick skill challenges in one quiz (no sign-in, nothing stored) --------
+@router.get("/match/questions")
+def match_questions(request: Request):
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    return matcher.questions()
+
+
+@router.post("/match")
+def match_submit(request: Request, body: SkillsIn):
+    _csrf(request)
+    rate_limit(request, "quiz", config.RATE_PRIVATE_PER_MIN)
+    with session_scope() as s:
+        try:
+            return matcher.evaluate(body.answers, services.program_infos(s), body.program)
         except quiz.AnswerError as e:
             raise HTTPException(400, str(e))
 
