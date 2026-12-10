@@ -27,9 +27,9 @@
 | **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง |
 | **ข้อมูลจริงจาก spu.ac.th** | ดึงหลักสูตร 47 สาขา ค่าเทอมปี 2570 รอบ TCAS และข้อมูลทุน จากเว็บไซต์มหาวิทยาลัยทุก 6 ชั่วโมง (รายละเอียด [docs/data-sync.md](docs/data-sync.md)) |
 | **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 มีหน้าคณะ ลิงก์หลักสูตรที่เกี่ยวข้อง รูปพรีวิวลิงก์ และรองรับ Search Console (รายละเอียด [docs/seo.md](docs/seo.md)) |
-| **MCP Server ครบ 3 ระดับ** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (ค้นหา ทำแบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ ผลแบบทดสอบ) และ **prompts** (หาสาขาที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) สาธารณะ 11 tools (รวม `apply_for_program` ที่ให้ลิงก์สมัครที่เลือกสาขาและรอบไว้แล้ว และแบบประเมินทักษะ), ผู้สมัคร 14 tools ผ่าน OAuth 2.1 |
+| **MCP Server ครบ 3 ระดับ** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (ค้นหา ทำแบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ ผลแบบทดสอบ) และ **prompts** (หาสาขาที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) สาธารณะ 13 tools (รวมแบบทดสอบหาคณะที่ใช่ `get_faculty_quiz`, `apply_for_program` ที่ให้ลิงก์สมัครที่เลือกสาขาและรอบไว้แล้ว และแบบประเมินทักษะ), ผู้สมัคร 16 tools ผ่าน OAuth 2.1 |
 | **แบบทดสอบหาคณะที่ใช่ (หน้าเดียว)** | หน้าแรกและ `/quiz` ตอบ 11 ข้อแบบแตะครั้งเดียวราว 2 นาที: 5 ข้อแรกถามว่าชอบแบบไหน (เช่น วันหยุดชอบทำอะไร) อีก 6 ข้อเป็นโจทย์สั้น ๆ 1 ข้อต่อทักษะ (ตรรกะ คำนวณ อังกฤษ ดิจิทัล ออกแบบ สื่อสาร) ข้ามได้ ผลบอก "สาย" ของผู้ใช้ และคณะที่ใช่ 3 อันดับ (คณะละ 1 สาขา) แต่ละสาขามี % เข้ากัน = 60% ใจชอบ (cosine similarity ของความสนใจ 19 ด้านกับโปรไฟล์หลักสูตร) + 40% พร้อมเรียน (ทักษะเทียบกับระดับที่สาขาต้องการ) พร้อมทักษะที่ควรฝึก เฉลยอยู่ฝั่งเซิร์ฟเวอร์ ไม่เก็บคำตอบ (`app/spu/match.py`) `/skills` เดิมพามาหน้านี้ |
-| **ในแชต AI** | แบบทดสอบความสนใจ (`get_quiz_questions`, 7 ข้อ + เกรด/ใบ ปพ.) และแบบประเมินทักษะ 12 ข้อ (`get_skill_test`, `check_skill_readiness`) ยังใช้ผ่าน MCP ได้ครบ สำหรับคุยทีละข้อในแชต |
+| **ในแชต AI** | แบบทดสอบหาคณะที่ใช่ชุดเดียวกับเว็บ (`get_faculty_quiz`, `check_faculty_match`; prompt `find_my_major` ใช้ชุดนี้) และชุดเดิม: แบบทดสอบความสนใจ (`get_quiz_questions`, 7 ข้อ + เกรด/ใบ ปพ.) และแบบประเมินทักษะ 12 ข้อ (`get_skill_test`, `check_skill_readiness`) ยังใช้ผ่าน MCP ได้ครบ สำหรับคุยทีละข้อในแชต |
 | **สมัครเร็วในขั้นตอนเดียว** | กด "สมัครสาขานี้" จากผลแบบทดสอบ หรือเปิด `/apply` กรอกชื่อ อีเมล รหัสผ่าน และยินยอม PDPA ระบบสร้างบัญชี เข้าสู่ระบบ และบันทึกใบสมัครฉบับร่างให้ในครั้งเดียว แล้วแนบเอกสารและส่งต่อได้ทันที |
 | **API Gateway** | MCP ทุกตัวเรียกข้อมูลผ่าน `/api/v1/gateway/*` เท่านั้น ตรวจ `X-Gateway-Key` สิทธิ์ผู้ใช้ (bearer token + scope) และจำกัดจำนวนคำขอ ก่อนอ่าน/เขียนฐานข้อมูล |
 | **แชทบอท (RAG)** | ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
@@ -57,8 +57,8 @@ flowchart LR
 
     subgraph Render["Render (Singapore)"]
         WEB["spu-web<br/>FastAPI: JSON API, API Gateway,<br/>OAuth 2.1, admin/staff, AEO, worker"]
-        MCP["spu-mcp<br/>MCP public (11 tools)"]
-        MCPA["spu-mcp-applicant<br/>MCP + OAuth (14 tools)"]
+        MCP["spu-mcp<br/>MCP public (13 tools)"]
+        MCPA["spu-mcp-applicant<br/>MCP + OAuth (16 tools)"]
     end
 
     DB[("Neon PostgreSQL<br/>pgvector + pg_trgm")]
@@ -354,7 +354,9 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `get_program_detail` | สาธารณะ | รายละเอียดหลักสูตร |
 | `get_admission_rounds` | สาธารณะ | รอบรับสมัคร |
 | `recommend_programs` | สาธารณะ | แนะนำ 3-5 สาขาพร้อมเหตุผล |
-| `get_quiz_questions` | สาธารณะ | คำถามและตัวเลือกของแบบทดสอบหาสาขาที่ใช่ |
+| `get_faculty_quiz` | สาธารณะ | แบบทดสอบหาคณะที่ใช่ 11 ข้อ ชุดเดียวกับหน้าเว็บ (ไม่มีเฉลย) |
+| `check_faculty_match` | สาธารณะ | ตรวจคำตอบ ได้ "สาย" ของผู้ใช้ และคณะที่ใช่ 3 อันดับ (% ใจชอบ + พร้อมเรียน) |
+| `get_quiz_questions` | สาธารณะ | คำถามและตัวเลือกของแบบทดสอบความสนใจ (ชุดเดิม 7 ข้อ + เกรด) |
 | `assess_major_fit` | สาธารณะ | ให้คะแนน 6 ด้าน + 3 สาขาที่เหมาะ พร้อมลิงก์กราฟ radar |
 | `get_assessment_result` | สาธารณะ | เปิดผลแบบทดสอบเดิมจากรหัสผล |
 | `get_skill_test` | สาธารณะ | โจทย์แบบประเมินทักษะ 6 ด้าน (ไม่มีเฉลย) |
@@ -385,7 +387,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `admission_help` | ถามเรื่องการรับสมัคร |
 
 **MCP สำหรับเจ้าหน้าที่** (`MCP_MODE=staff`, พอร์ต 8303, ตอนนี้รันบนเครื่องเท่านั้น ยังไม่อยู่ใน `render.yaml`)
-มี 8 tools สาธารณะ + 6 tools ด้านล่าง เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
+มี 12 tools สาธารณะ + 6 tools ด้านล่าง (รวม 18) เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
 และตรวจสิทธิ์ใหม่ทุกครั้งที่เรียก token ของผู้สมัครใช้กับ endpoint นี้ไม่ได้ และกลับกันก็ใช้ไม่ได้
 
 | tool | หน้าที่ |
@@ -417,7 +419,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 
 ```powershell
 docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (41)
-docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (46 checks, ต้องเปิด stack ก่อน)
+docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (87 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
 ```
 
