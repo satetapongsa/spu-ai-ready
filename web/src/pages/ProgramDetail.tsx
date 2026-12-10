@@ -40,7 +40,7 @@ export default function ProgramDetail() {
       </ul>
       <div className="actions">
         {p.is_open && <Link className="btn" to="/me#apply">สมัครหลักสูตรนี้</Link>}
-        <Link className="btn ghost" to={`/skills?program=${encodeURIComponent(p.slug)}`}>เช็คความพร้อม</Link>
+        <Link className="btn ghost" to={`/quiz?program=${encodeURIComponent(p.slug)}`}>เช็คว่าเข้ากับเราไหม</Link>
         <Link className="btn ghost" to={`/chat?q=${encodeURIComponent(`เล่าเรื่องหลักสูตร${p.name_th}`)}`}>ถามแชทบอทเพิ่ม</Link>
       </div>
       {data.faq && data.faq.length > 0 && (

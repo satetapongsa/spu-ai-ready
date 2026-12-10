@@ -1,6 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+
+/** The skill check joined the quiz; old links (and ?program=) still land on it. */
+function SkillsMoved() {
+  return <Navigate to={`/quiz${useLocation().search}`} replace />;
+}
 import "./styles.css";
 import Layout from "./components/Layout";
 import { SessionProvider } from "./session";
@@ -13,7 +18,6 @@ import InfoPage from "./pages/InfoPage";
 import Search from "./pages/Search";
 import Quiz from "./pages/Quiz";
 import QuizResult from "./pages/QuizResult";
-import Skills from "./pages/Skills";
 import Apply from "./pages/Apply";
 import Chat from "./pages/Chat";
 import Connect from "./pages/Connect";
@@ -38,7 +42,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="recommend" element={<Navigate to="/quiz" replace />} />
             <Route path="quiz" element={<Quiz />} />
             <Route path="quiz/result/:id" element={<QuizResult />} />
-            <Route path="skills" element={<Skills />} />
+            <Route path="skills" element={<SkillsMoved />} />
             <Route path="apply" element={<Apply />} />
             <Route path="chat" element={<Chat />} />
             <Route path="connect" element={<Connect />} />

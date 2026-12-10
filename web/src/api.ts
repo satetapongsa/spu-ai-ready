@@ -99,19 +99,20 @@ export interface QuizResult {
   scores: { domain: string; label: string; short?: string; score: number }[]; top: Match[]; also: Match[];
 }
 
-// ---- skill check (/skills) ----
-export interface SkillQuestion { id: string; skill: string; question: string; options: { id: string; label: string }[] }
-export interface SkillTest {
-  skills: { id: string; label: string }[];
-  questions: SkillQuestion[];
-  self_rating: { min: number; max: number; optional: boolean; question: string };
-}
 export interface SkillGap { skill: string; label: string; score: number; need: number; gap: number; tip: string }
-export interface SkillFit {
-  program_id: number; slug: string; name_th: string; faculty: string; readiness: number;
-  needs: Record<string, number>; gaps: SkillGap[];
+
+// ---- find-my-faculty quiz (/quiz): likes + quick skill challenges ----
+export interface MatchQuestion {
+  id: string; part: "vibe" | "skill"; question: string; skill?: string; skill_label?: string;
+  options: { id: string; label: string }[];
 }
-export interface SkillResult {
-  skills: { id: string; label: string; test: number; self: number | null; score: number; right: number; asked: number }[];
-  strengths: string[]; correct: number; total: number; top: SkillFit[]; target: SkillFit | null; note: string;
+export interface MatchFit {
+  program_id: number; slug: string; name_th: string; faculty: string; match: number; like: number; ready: number;
+  reasons: string[]; gaps: SkillGap[];
+}
+export interface MatchResult {
+  type: { id: string; name: string; about: string };
+  likes: string[];
+  skills: { id: string; label: string; score: number; tip: string }[];
+  correct: number; total: number; top: MatchFit[]; target: MatchFit | null; note: string;
 }

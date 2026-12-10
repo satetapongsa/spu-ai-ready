@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Faculty, Round } from "../api";
 import Icon, { type IconName } from "../components/Icon";
-import QuizFlow from "../components/QuizFlow";
+import MatchFlow from "../components/MatchFlow";
 import { ErrorBox } from "../components/Status";
 import { ROUND_STATE, thDate } from "../format";
 import { useApi } from "../useApi";
@@ -28,10 +28,10 @@ export default function Home() {
     <>
       <div className="home">
         <section className="card hero-quiz" aria-labelledby="hero-h">
-          <h1 id="hero-h">ไม่รู้จะเรียนอะไรดี? <span className="hl">ตอบ 8 ข้อ</span> รู้สาขาที่ใช่</h1>
-          <p className="muted">กดเลือกคำตอบที่เป็นตัวเรา ไม่ต้องสมัครสมาชิก ระบบเรียงสาขาที่เหมาะให้ทันที
+          <h1 id="hero-h">ไม่รู้จะเรียนอะไรดี? <span className="hl">ตอบ 11 ข้อ</span> รู้คณะที่ใช่</h1>
+          <p className="muted">แตะคำตอบที่เป็นตัวเรา แล้วลองโจทย์สั้น ๆ ราว 2 นาที ไม่ต้องสมัครสมาชิก ได้คณะที่ทั้งชอบและพร้อมเรียน
             {count ? ` จาก ${count} หลักสูตร` : ""}</p>
-          <QuizFlow />
+          <MatchFlow />
         </section>
 
         <aside className="home-side">
