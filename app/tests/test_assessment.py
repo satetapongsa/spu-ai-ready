@@ -124,7 +124,7 @@ def test_mcp_has_tools_resources_and_prompts():
     from spu import mcp_server as m
     tools = {t.name for t in asyncio.run(m.mcp.list_tools())}
     assert {"get_quiz_questions", "assess_major_fit", "get_assessment_result", "search_spu_info",
-            "get_skill_test", "check_skill_readiness"} <= tools
+            "get_skill_test", "check_skill_readiness", "get_faculty_quiz", "check_faculty_match"} <= tools
     resources = {str(r.uri) for r in asyncio.run(m.mcp.list_resources())}
     assert {"spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= resources
     templates = {t.uriTemplate for t in asyncio.run(m.mcp.list_resource_templates())}
@@ -132,7 +132,7 @@ def test_mcp_has_tools_resources_and_prompts():
     prompts = {p.name for p in asyncio.run(m.mcp.list_prompts())}
     assert {"find_my_major", "apply_now", "compare_programs", "admission_help"} <= prompts
     text = asyncio.run(m.mcp.get_prompt("find_my_major")).messages[0].content.text
-    assert "get_quiz_questions" in text and "assess_major_fit" in text
+    assert "get_faculty_quiz" in text and "check_faculty_match" in text
 
 
 def test_submit_tool_refuses_without_user_confirmation():
