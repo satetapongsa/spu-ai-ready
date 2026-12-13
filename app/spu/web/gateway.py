@@ -14,7 +14,7 @@ import base64
 import binascii
 import hmac
 import re
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import assessment as quiz
 from .. import match as matcher
 from .. import skills as skillcheck
-from .. import config, services
+from .. import apply_form, config, services
 from ..db import session_scope
 from ..knowledge import search
 from ..models import AccessToken, AdmissionRound, Application, Faculty, Program, User
@@ -238,11 +238,15 @@ def me(request: Request, subject: str = Depends(gateway_caller)):
                 "applications": [_app_out(s, a) for a in services.my_applications(s, u)]}
 
 
+FormDict = dict[str, Union[str, bool, int, float, None]]
+
+
 class StartIn(BaseModel):
     program_id: int = Field(ge=1)
     round_id: int = Field(ge=1)
     school: str = Field("", max_length=200)
     gpa: str = Field("", max_length=4)
+    form: FormDict = {}
 
 
 @router.post("/me/applications")
@@ -251,11 +255,68 @@ def start(request: Request, body: StartIn, subject: str = Depends(gateway_caller
     with session_scope() as s:
         u = _bearer_user(request, s)
         try:
-            app, link = services.start_application(s, u, body.program_id, body.round_id,
-                                                   {"school": body.school, "gpa": body.gpa}, actor="mcp")
+            if len(body.form) > 60:
+                raise services.RuleError("ข้อมูลในฟอร์มมากเกินไป")
+            form = {"school": body.school, "gpa": body.gpa, **body.form}
+            app, link = services.start_application(s, u, body.program_id, body.round_id, form, actor="mcp")
         except services.RuleError as e:
             raise _rule(e)
-        return {**_app_out(s, app), "confirm_url": link}
+        return {**_app_out(s, app), "confirm_url": link, "missing": apply_form.missing(app.form or {})}
+
+
+@router.get("/me/form")
+def form(request: Request, program: Optional[str] = None, subject: str = Depends(gateway_caller)):
+    """Everything the form inside a chat needs: fields, open programs by faculty, open rounds, the applicant's
+    earlier answers (prefill) and which program to select. The national ID is not part of the chat form."""
+    _limit(subject, "me", config.RATE_PRIVATE_PER_MIN * 3)
+    with session_scope() as s:
+        u = _bearer_user(request, s)
+        rounds = [services.round_dict(r) for r in s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at))]
+        faculties = [{"name_th": f.name_th, "programs": [{"id": p.id, "slug": p.slug, "name_th": p.name_th}
+                                                         for p in f.programs if p.is_open]}
+                     for f in services.faculties_with_programs(s)]
+        chosen = None
+        if program:
+            key = program.strip()[:80]
+            chosen = s.scalar(select(Program).where(Program.slug == key)) if not key.isdigit() else s.get(Program, int(key))
+        prefill = services.form_prefill(s, u)
+        prefill.pop("national_id", None)
+        return {**apply_form.schema(chat=True), "faculties": [f for f in faculties if f["programs"]],
+                "rounds": [r for r in rounds if r["state"] == "open"], "prefill": prefill,
+                "selected_program_id": chosen.id if chosen and chosen.is_open else None,
+                "applicant": {"full_name": u.full_name, "email": u.email},
+                "consent": services.has_consent(s, u.id), "manage_url": f"{config.SITE_URL}/me"}
+
+
+class SubmitFormIn(BaseModel):
+    program_id: int = Field(ge=1)
+    round_id: int = Field(ge=1)
+    form: FormDict
+    consent: bool
+    confirm: bool
+
+
+@router.post("/me/applications/submit-form")
+def submit_form(request: Request, body: SubmitFormIn, subject: str = Depends(gateway_caller)):
+    """The final button of the form in a chat: save the whole form and send it. Only the person's own click
+    reaches here (the tool is hidden from the model), and the gateway checks their sign-in again."""
+    _limit(subject, "apply", config.RATE_PRIVATE_PER_MIN)
+    if not body.confirm:
+        raise HTTPException(400, "ต้องให้ผู้สมัครกดยืนยันก่อนส่ง")
+    if len(body.form) > 60:
+        raise HTTPException(422, "ข้อมูลในฟอร์มมากเกินไป")
+    form = {k: v for k, v in body.form.items() if k != "national_id"}  # never sent through a chat
+    with session_scope() as s:
+        u = _bearer_user(request, s)
+        try:
+            if not services.has_consent(s, u.id):
+                if not body.consent:
+                    raise services.RuleError("กรุณายินยอมให้ใช้ข้อมูลเพื่อการรับสมัคร (PDPA) ก่อน")
+                services.set_consent(s, u, True)
+            app = services.submit_form(s, u, body.program_id, body.round_id, form, via="mcp-form")
+        except services.RuleError as e:
+            raise _rule(e)
+        return {**_app_out(s, app), "manage_url": f"{config.SITE_URL}/me"}
 
 
 class SubmitIn(BaseModel):
