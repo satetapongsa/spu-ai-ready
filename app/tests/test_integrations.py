@@ -245,3 +245,33 @@ def test_oauth_metadata_points_people_to_the_web_app(monkeypatch):
     m = oauth.metadata()
     assert m["service_documentation"] == "https://site.example/connect"
     assert m["authorization_endpoint"] == "https://api.example/oauth/authorize"
+
+
+class _FlakyClient:
+    """Times out on the first n requests, then answers."""
+
+    def __init__(self, fails: int):
+        self.fails, self.calls = fails, 0
+
+    def request(self, method, url, **kw):
+        self.calls += 1
+        if self.calls <= self.fails:
+            raise httpx.ReadTimeout("slow start")
+        return httpx.Response(200, json={"ok": True}, request=httpx.Request(method, "https://gw.example" + url))
+
+
+def test_gateway_retries_safe_calls_once(monkeypatch):
+    from spu import gateway_client as gw
+    flaky = _FlakyClient(fails=1)
+    monkeypatch.setattr(gw, "_client", lambda: flaky)
+    assert gw.call("POST", "/match", json={}) == {"ok": True} and flaky.calls == 2
+    flaky = _FlakyClient(fails=1)
+    monkeypatch.setattr(gw, "_client", lambda: flaky)
+    with pytest.raises(gw.GatewayError):
+        gw.call("POST", "/me/applications", json={})  # writes data: never sent twice
+    assert flaky.calls == 1
+    flaky = _FlakyClient(fails=5)
+    monkeypatch.setattr(gw, "_client", lambda: flaky)
+    with pytest.raises(gw.GatewayError):
+        gw.call("GET", "/rounds")
+    assert flaky.calls == 2

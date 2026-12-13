@@ -42,17 +42,34 @@ def _client() -> Any:
     return c
 
 
+# POSTs that only calculate and write nothing, so sending them twice is harmless
+SAFE_POSTS = frozenset({"/match", "/recommend"})
+
+
+def _retryable(method: str, path: str) -> bool:
+    return method == "GET" or (method == "POST" and path in SAFE_POSTS)
+
+
 def call(method: str, path: str, *, subject: str = "", token: str | None = None, json: Any = None,
          params: dict | None = None) -> dict:
     headers = {"X-Gateway-Key": config.GATEWAY_KEY, "X-Client-Subject": subject[:80] or "anonymous",
                "Accept": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    try:
-        r = _client().request(method, PREFIX + path, headers=headers, json=json,
-                              params={k: v for k, v in (params or {}).items() if v is not None})
-    except httpx.HTTPError as e:
-        log.warning("gateway %s %s failed: %s", method, path, type(e).__name__)
+    # A sleeping web service (free hosting) can take longer than one timeout to start: try a safe call once more.
+    tries = 2 if _retryable(method, path) else 1
+    r = None
+    for attempt in range(1, tries + 1):
+        try:
+            r = _client().request(method, PREFIX + path, headers=headers, json=json,
+                                  params={k: v for k, v in (params or {}).items() if v is not None})
+            break
+        except (httpx.TimeoutException, httpx.ConnectError) as e:
+            log.warning("gateway %s %s attempt %d failed: %s", method, path, attempt, type(e).__name__)
+        except httpx.HTTPError as e:
+            log.warning("gateway %s %s failed: %s", method, path, type(e).__name__)
+            break
+    if r is None:
         raise GatewayError(503, "ระบบหลังบ้านไม่ตอบ กรุณาลองใหม่อีกครั้งในอีกครู่")
     body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
     if r.status_code >= 400:
