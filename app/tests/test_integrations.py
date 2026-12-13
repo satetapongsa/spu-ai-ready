@@ -236,3 +236,12 @@ def test_oauth_refuses_unknown_resource(monkeypatch):
          "code_challenge": "a" * 43, "resource": "https://evil.example/mcp"}
     with pytest.raises(oauth.OAuthError):
         oauth.check_authorize(None, q)
+
+
+def test_oauth_metadata_points_people_to_the_web_app(monkeypatch):
+    from spu import config
+    monkeypatch.setattr(config, "SITE_URL", "https://site.example")
+    monkeypatch.setattr(config, "PUBLIC_BASE_URL", "https://api.example")
+    m = oauth.metadata()
+    assert m["service_documentation"] == "https://site.example/connect"
+    assert m["authorization_endpoint"] == "https://api.example/oauth/authorize"

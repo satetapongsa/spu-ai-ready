@@ -50,7 +50,7 @@ def metadata() -> dict:
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
         "scopes_supported": [config.OAUTH_SCOPE, config.STAFF_SCOPE],
-        "service_documentation": f"{base}/connect",
+        "service_documentation": f"{config.SITE_URL}/connect",  # the connect guide lives on the web app
     }
 
 
