@@ -280,13 +280,20 @@ def test_gateway_retries_safe_calls_once(monkeypatch):
     assert flaky.calls == 2
 
 
-def test_admins_may_set_any_status_others_follow_the_flow():
+def test_admins_may_set_any_status_others_follow_the_flow(monkeypatch):
+    from types import SimpleNamespace
+
+    from spu import services
     from spu.services import allowed_statuses
+    monkeypatch.setattr(services, "get_backend", lambda: SimpleNamespace(reviews_here=True))
     assert allowed_statuses("admin", "confirmed") == set(STATUS_TH) - {"draft", "confirmed"}
     assert "cancelled" in allowed_statuses("admin", "accepted") and "docs_pending" in allowed_statuses("admin", "received")
     assert allowed_statuses("staff", "received") == REVIEW_FLOW["received"]
     assert allowed_statuses("admin", "draft") == set() and allowed_statuses("staff", "draft") == set()
     assert allowed_statuses("staff", "cancelled") == set()
+    # with an external admissions system, only admins may still change a status by hand
+    monkeypatch.setattr(services, "get_backend", lambda: SimpleNamespace(reviews_here=False))
+    assert allowed_statuses("staff", "received") == set() and "accepted" in allowed_statuses("admin", "received")
 
 
 def test_waiting_for_documents_keeps_uploads_open():
