@@ -49,7 +49,7 @@
 
 วางลิงก์เว็บของเราในแชต แล้วถาม เช่น `อ่าน https://spu-ai-ready.spu-th.workers.dev/llms.txt แล้วช่วยหาคณะที่ใช่ให้หน่อย`
 
-- `robots.txt` อนุญาต Google-Extended (ตัวที่ Gemini ใช้ดึงเนื้อหาไปตอบ) และบอททีตอบคำถามของ ChatGPT, Claude, Perplexity
+- `robots.txt` อนุญาต Google-Extended (ตัวที่ Gemini ใช้ดึงเนื้อหาไปตอบ) และบอทที่ตอบคำถามของ ChatGPT, Claude, Perplexity
 - `llms.txt` บอก AI ว่าต้องตอบพร้อมลิงก์หน้าเว็บทุกครั้ง และมีแบบทดสอบ 11 ข้อครบ
 - AI ถาม 11 ข้อในแชต แล้วให้ลิงก์ผล เช่น `/quiz?code=1B2A3C4D5A6C7B8A9D10B11C`
   - เปิดในเบราว์เซอร์: เห็นผลทันที กดสมัครต่อได้
