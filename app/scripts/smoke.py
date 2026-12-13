@@ -15,6 +15,15 @@ import secrets
 import time
 from urllib.parse import parse_qs, urlsplit
 
+# a complete application form (synthetic person, no ID number: it is never sent through a chat)
+FULL = {"birth_date": "2008-02-26", "prefix": "นาย", "nationality": "ไทย", "first_name_th": "ทดสอบ",
+        "last_name_th": "ระบบ", "first_name_en": "Smoke", "last_name_en": "Test", "phone": "0812345678",
+        "parent_phone": "0898765432", "house_no": "1", "province": "กรุงเทพมหานคร", "district": "จตุจักร",
+        "subdistrict": "เสนานิคม", "postal_code": "10900", "education": "มัธยมศึกษาปีที่ 6",
+        "school_province": "กรุงเทพมหานคร", "school": "โรงเรียนทดสอบ", "year_start": "2566", "year_end": "2568",
+        "gpa": "3.40", "transfer": "ไม่ต้องการเทียบโอน", "student_loan": "ไม่ต้องการกู้ยืม",
+        "scholarship": "ไม่ประสงค์รับทุน", "insurance_ack": True}
+
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -177,7 +186,9 @@ async def main():
     # applicant MCP endpoint: authentication required
     ok(mcp_status(None) == 401, "applicant MCP without token -> 401")
     ok(mcp_status("spu_not-a-real-token") == 401, "applicant MCP with a wrong token -> 401")
-    ok(len(await tool_names(MCP_APPLICANT, token)) == 12, "applicant MCP with personal token has 12 tools")
+    names = await tool_names(MCP_APPLICANT, token)
+    ok(len(names) == 14 and {"open_application_form", "submit_application_form"} <= set(names),
+       "applicant MCP with personal token has 14 tools, the chat form included")
 
     # OAuth 2.1: discovery, dynamic registration, authorization code + PKCE, refresh rotation
     prm = httpx.get(MCP_APPLICANT.rsplit("/mcp", 1)[0] + "/.well-known/oauth-protected-resource/mcp", timeout=10).json()
@@ -228,7 +239,9 @@ async def main():
 
     # application through the applicant endpoint with the OAuth token
     draft = await call(MCP_APPLICANT, oauth_token, "start_application",
-                       {"program_id": recs[0]["program_id"], "round_id": open_round["id"], "school": "โรงเรียนทดสอบ", "gpa": "3.4"})
+                       {"program_id": recs[0]["program_id"], "round_id": open_round["id"],
+                        "form": {k: v for k, v in FULL.items() if k != "gpa"}})
+    ok(draft.get("missing") == ["เกรดเฉลี่ยสะสม"], "start_application saves a partial form and says what is missing")
     ok(draft.get("status") == "draft" and "/applications/confirm/" in draft["confirm_url"], "start_application (OAuth)")
     pdf = base64.b64encode(b"%PDF-1.4 smoke transcript").decode()
     up = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": draft["application_id"],
@@ -243,7 +256,7 @@ async def main():
     # apply from the chat: a second draft submitted with the user's typed confirmation
     other = next(r for r in recs if r["program_id"] != recs[0]["program_id"])
     d2 = await call(MCP_APPLICANT, oauth_token, "start_application",
-                    {"program_id": other["program_id"], "round_id": open_round["id"]})
+                    {"program_id": other["program_id"], "round_id": open_round["id"], "form": FULL})
     no = await call(MCP_APPLICANT, oauth_token, "submit_application",
                     {"application_id": d2["application_id"], "user_confirmed": False})
     ok("error" in no, "submit_application refuses without the user's confirmation")
@@ -254,7 +267,30 @@ async def main():
                        {"application_id": d2["application_id"], "user_confirmed": True})
     ok("error" in twice, "a sent application cannot be sent twice")
 
+    # the form inside the chat: open it, then the user's click sends the whole application
+    third = next(r for r in recs if r["program_id"] not in (recs[0]["program_id"], other["program_id"]))
+    form = await call(MCP_APPLICANT, oauth_token, "open_application_form", {"program": str(third["program_id"])})
+    keys = {f["key"]: f["type"] for sec in form["sections"] for f in sec["fields"]}
+    ok(form["selected_program_id"] == third["program_id"] and keys["national_id"] == "note"
+       and form["prefill"].get("school") == "โรงเรียนทดสอบ", "open_application_form: program chosen, prefilled, no ID field")
+    gap = await call(MCP_APPLICANT, oauth_token, "submit_application_form",
+                     {"program_id": third["program_id"], "round_id": open_round["id"], "consent": True, "confirm": True,
+                      "form": {k: v for k, v in FULL.items() if k != "phone"}})
+    ok("error" in gap and "เบอร์มือถือ" in gap["error"], "submit_application_form refuses a form with a gap")
+    sent = await call(MCP_APPLICANT, oauth_token, "submit_application_form",
+                      {"program_id": third["program_id"], "round_id": open_round["id"], "form": FULL, "consent": True,
+                       "confirm": True})
+    ok(sent.get("status") == "submitted", "submit_application_form sends the application from the chat form")
+
     path = "/applications/confirm/" + draft["confirm_url"].rsplit("/", 1)[1]
+    page = c.get(path)
+    c.post(path, data={"agree": "yes", "csrf": csrf_of(page.text)})
+    ok(c.get(path).status_code == 200, "a draft with a gap is not sent from the confirm page")
+    done = await call(MCP_APPLICANT, oauth_token, "start_application",
+                      {"program_id": recs[0]["program_id"], "round_id": open_round["id"], "form": {"gpa": "3.40"}})
+    ok(done.get("application_id") == draft["application_id"] and done.get("missing") == [],
+       "start_application on the same draft adds the missing answer")
+    path = "/applications/confirm/" + done["confirm_url"].rsplit("/", 1)[1]
     page = c.get(path)
     ok(page.status_code == 200 and "โรงเรียนทดสอบ" in page.text, "confirm page shows the draft")
     c.post(path, data={"agree": "yes", "csrf": csrf_of(page.text)})
