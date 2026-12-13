@@ -38,11 +38,13 @@
 | **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 มีหน้าคณะ ลิงก์หลักสูตรที่เกี่ยวข้อง รูปพรีวิวลิงก์ และรองรับ Search Console (รายละเอียด [docs/seo.md](docs/seo.md)) |
 | **ยืนยันอีเมลและลืมรหัสผ่าน** | สมัครแล้วได้อีเมลยืนยัน (`/verify-email`) หน้า `/forgot-password` ส่งลิงก์ตั้งรหัสใหม่ (`/reset-password`, ใช้ได้ 30 นาที ครั้งเดียว) เก็บเฉพาะค่า hash ของลิงก์ ตั้งรหัสใหม่แล้วทุกเครื่องถูกออกจากระบบ ส่งผ่าน SMTP ทั่วไป (Gmail app password หรือ SMTP ของมหาวิทยาลัย) ในเครื่องใช้ Mailpit ดูอีเมลที่ http://localhost:8025 |
 | **แดชบอร์ดผู้บริหาร** | `/exec` สำหรับบทบาท executive/admin: ยอดใบสมัคร ผู้สมัคร เส้นทางผู้สมัคร คณะ หลักสูตร รอบ แนวโน้มรายสัปดาห์ สาขาที่แบบทดสอบแนะนำ และการใช้งาน AI (7/30/90 วัน) ตัวเลขรวมเท่านั้น ถามผ่านแอป AI ได้ด้วยเครื่องมือ `admissions_dashboard` |
-| **MCP Server ครบ 3 ระดับ + UI** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (เมนูเริ่มต้น ค้นหา แบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ) **prompts** (เริ่มต้น หาคณะที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) และ **ฟอร์มในแชต** (MCP Apps `ui://spu/faculty-quiz.html`) สาธารณะ 9 tools, ผู้สมัคร 12 tools ผ่าน OAuth 2.1 |
+| **MCP Server ครบ 3 ระดับ + UI** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (เมนูเริ่มต้น ค้นหา แบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ) **prompts** (เริ่มต้น หาคณะที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) และ **ฟอร์มในแชต** (MCP Apps `ui://spu/faculty-quiz.html`) สาธารณะ 9 tools, ผู้สมัคร 14 tools ผ่าน OAuth 2.1 (รวมใบสมัครในแชต `ui://spu/apply-form.html`) |
 | **ไกด์นำทางในแชต AI** | พิมพ์ "SPU" หรือ "เริ่ม" ได้เมนู 5 ทาง (`spu_start`, prompt `start`) ทุกผลลัพธ์ของ tool มี `next_prompts` และ server instructions สั่งให้ AI ปิดท้ายทุกคำตอบด้วยคำถามแนะนำ 2–4 ข้อ นำผู้ใช้จากยังไม่รู้จะเรียนอะไร ไปถึงสาขาที่ใช่ รอบรับสมัคร และการสมัคร |
 | **แบบทดสอบหาคณะที่ใช่ (หน้าเดียว)** | หน้าแรกและ `/quiz` ตอบ 11 ข้อแบบแตะครั้งเดียวราว 2 นาที: 5 ข้อแรกถามว่าชอบแบบไหน (เช่น วันหยุดชอบทำอะไร) อีก 6 ข้อเป็นโจทย์สั้น ๆ 1 ข้อต่อทักษะ (ตรรกะ คำนวณ อังกฤษ ดิจิทัล ออกแบบ สื่อสาร) ข้ามได้ ผลบอก "สาย" ของผู้ใช้ และคณะที่ใช่ 3 อันดับ (คณะละ 1 สาขา) แต่ละสาขามี % เข้ากัน = 60% ใจชอบ (cosine similarity ของความสนใจ 19 ด้านกับโปรไฟล์หลักสูตร) + 40% พร้อมเรียน (ทักษะเทียบกับระดับที่สาขาต้องการ) พร้อมทักษะที่ควรฝึก เฉลยอยู่ฝั่งเซิร์ฟเวอร์ ไม่เก็บคำตอบ (`app/spu/match.py`) `/skills` เดิมพามาหน้านี้ |
 | **แบบทดสอบในแชต AI** | 11 ข้อชุดเดียวกับเว็บ ได้ผลเดียวกันทุกตัวเลข (smoke test ตรวจ): แอปที่แสดงฟอร์มได้ (Claude, ChatGPT) กดตอบครบแล้วส่งทีเดียว เห็นผล % และแท่งกราฟในแชต แอปอื่นได้คำถามครบในข้อความเดียว แล้วตอบบรรทัดเดียว เช่น `1B 2A 3C ...` (`get_faculty_quiz`, `check_faculty_match(answer_code=...)`) วิธีคิดคะแนน: [docs/quiz-logic.md](docs/quiz-logic.md) |
-| **สมัครเร็วในขั้นตอนเดียว** | กด "สมัครสาขานี้" จากผลแบบทดสอบ หรือเปิด `/apply` กรอกชื่อ อีเมล รหัสผ่าน และยินยอม PDPA ระบบสร้างบัญชี เข้าสู่ระบบ และบันทึกใบสมัครฉบับร่างให้ในครั้งเดียว แล้วแนบเอกสารและส่งต่อได้ทันที |
+| **ใบสมัคร 7 ส่วนแบบมหาวิทยาลัย** | `/apply` กรอกตามแบบฟอร์มรับสมัครของมหาวิทยาลัย: 1 ข้อมูลผู้สมัคร 2 ที่อยู่ 3 จบการศึกษา 4 คณะ/สาขา 5 กยศ. 6 ทุน 7 ประกันอุบัติเหตุ ปุ่ม "ยื่นใบสมัครไว้ก่อน" (บันทึกร่าง) หรือแนบเอกสารแล้วส่ง ช่องบังคับตรวจตอนส่งเท่านั้น ฟอร์มนิยามที่เดียว (`app/spu/apply_form.py`) ใช้ทั้งเว็บ แชต และการตรวจฝั่ง server เลขบัตรประชาชนไม่บังคับ ตรวจ checksum และไม่ถามในแชต |
+| **ใบสมัครในแชต AI** | พิมพ์ "สมัคร" ในแอป AI (connector ผู้สมัคร) ได้ฟอร์มครบ 7 ส่วนในแชต กรอกต่อจากครั้งก่อนได้ กด "ยืนยันส่งใบสมัคร" แล้วข้อมูลเข้าระบบทันที (`open_application_form`, `submit_application_form` ที่โมเดลเรียกเองไม่ได้ ต้องเป็นการกดของผู้ใช้) ผลแบบทดสอบในแชตมีปุ่ม "สมัครคณะนี้" เปิดฟอร์มนี้ต่อได้เลย |
+| **จัดการใบสมัครและสถานะเรียลไทม์** | `/exec/applications` สำหรับ staff/executive/admin: ใบสมัครที่ส่งแล้วทุกคน กรองสถานะ ค้นชื่อ/อีเมล ดูใบสมัครทั้ง 7 ส่วนและเอกสาร (บันทึก audit log) เปลี่ยนสถานะ รอตอบรับ → ได้รับใบสมัครแล้ว → ยืนยันเอกสารเข้ารับการศึกษาแล้ว (ย้อนได้ 1 ขั้น) หน้า "บัญชีของฉัน" ของผู้สมัครดึงสถานะทุก 5 วินาทีและแสดงแถบ 3 ขั้นโดยไม่ต้องรีเฟรช |
 | **API Gateway** | MCP ทุกตัวเรียกข้อมูลผ่าน `/api/v1/gateway/*` เท่านั้น ตรวจ `X-Gateway-Key` สิทธิ์ผู้ใช้ (bearer token + scope) และจำกัดจำนวนคำขอ ก่อนอ่าน/เขียนฐานข้อมูล |
 | **แชทบอท (RAG)** | หน้า `/chat` มีคำถามสำเร็จรูป 4 หมวดให้แตะ หรือพิมพ์เอง บนมือถือช่องพิมพ์อยู่เหนือแป้นพิมพ์เสมอ; ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
 | **Hybrid search** | ค้นด้วยความหมาย (pgvector, HNSW) ร่วมกับความใกล้เคียงของคำ (pg_trgm) รองรับภาษาไทยไม่ต้องตัดคำ |
@@ -79,7 +81,7 @@ flowchart LR
     subgraph Render["Render (Singapore)"]
         WEB["spu-web<br/>FastAPI: JSON API, API Gateway,<br/>OAuth 2.1, admin/staff, AEO, worker"]
         MCP["spu-mcp<br/>MCP public (9 tools + ฟอร์มแบบทดสอบ)"]
-        MCPA["spu-mcp-applicant<br/>MCP + OAuth (12 tools)"]
+        MCPA["spu-mcp-applicant<br/>MCP + OAuth (14 tools)"]
     end
 
     DB[("Neon PostgreSQL<br/>pgvector + pg_trgm")]
@@ -388,6 +390,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `get_application_status` | ผู้สมัคร | สถานะใบสมัครและเอกสารของตนเอง |
 | `upload_document` | ผู้สมัคร | แนบเอกสาร 1–4 (base64, ตรวจชนิดไฟล์จากเนื้อไฟล์) |
 | `submit_application` | ผู้สมัคร | ส่งใบสมัคร เมื่อผู้สมัครยืนยันในแชตแล้วเท่านั้น |
+| `open_application_form` | ผู้สมัคร | เปิดใบสมัคร 7 ส่วนในแชต (MCP Apps) เลือกสาขาไว้ให้และเติมคำตอบเดิม |
+| `submit_application_form` | ผู้สมัคร (เฉพาะฟอร์ม) | ส่งใบสมัครจากปุ่มในฟอร์ม ซ่อนจากโมเดล (`visibility: app`) |
 
 **Resources**
 
@@ -399,6 +403,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `spu://admission-rounds` | รอบรับสมัคร |
 | `spu://quiz/questions` | คำถามแบบทดสอบ 11 ข้อ |
 | `ui://spu/faculty-quiz.html` | ฟอร์มแบบทดสอบในแชต (`text/html;profile=mcp-app`) |
+| `ui://spu/apply-form.html` | ใบสมัครในแชต (เฉพาะ connector ผู้สมัคร) |
 
 **Prompts** (แอป AI แสดงเป็นเมนูให้กดเลือก)
 
@@ -431,7 +436,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 - รหัสผ่าน bcrypt; session cookie httpOnly + SameSite=Lax + Secure; สร้าง session ใหม่ทุกครั้งที่เข้าสู่ระบบ
 - CSRF token ทุกฟอร์มและทุก POST ของ JSON API (header `X-CSRF-Token`), API รับเฉพาะ JSON
 - สิทธิ์ applicant / staff / admin ตรวจที่ server ทุกคำขอ ผู้สมัครเห็นเฉพาะข้อมูลของตนเอง
-- rate limit: เข้าสู่ระบบ 10 ครั้ง/15 นาที, สมัคร 5 ครั้ง/ชม., แชท 12 ครั้ง/นาที, tools สาธารณะ 60/นาที
+- rate limit: เข้าสู่ระบบ 10 ครั้ง/15 นาที, สมัคร 5 ครั้ง/ชม., แชท 12 ครั้ง/นาที, tools สาธารณะ 60/นาที, ดึงสถานะ 60/นาที, หน้าจัดการ 120/นาที (เปลี่ยนสถานะ 60/นาที)
+- เลขบัตรประชาชน: ไม่บังคับ ตรวจ checksum ไม่ส่งผ่านแชต AI (ตัดทิ้งที่ gateway) และแสดงแบบปิดบังในหน้าจัดการ
 - OAuth 2.1: PKCE S256 บังคับ, code ใช้ครั้งเดียว 10 นาที, refresh token หมุนทุกครั้ง (ใช้ซ้ำแล้วยกเลิกทั้งชุด), redirect URI ต้องเป็น https
 - token และลิงก์ยืนยันเก็บเป็น SHA-256 เท่านั้น
 - แชทบอท: แหล่งข้อมูลส่งเป็นข้อมูลที่โมเดลต้องไม่ทำตามคำสั่งในนั้น (กัน prompt injection), แสดงผลเป็นข้อความธรรมดา, ไม่เก็บข้อความที่ผู้ใช้พิมพ์, API key อยู่ฝั่ง server เท่านั้น
@@ -443,8 +449,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (127)
-docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (107 checks, ต้องเปิด stack ก่อน)
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (141)
+docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (114 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
 ```
 
