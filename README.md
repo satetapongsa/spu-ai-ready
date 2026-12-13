@@ -443,7 +443,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (119)
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (120)
 docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (107 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
 ```

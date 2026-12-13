@@ -56,7 +56,7 @@
 | ฐานข้อมูล | Neon PostgreSQL + pgvector + pg_trgm | ค้นตามความหมายและภาษาไทยในฐานเดียว |
 | โมเดลภาษา | Groq (เปลี่ยนเป็น Ollama/OpenAI ได้ด้วยการตั้งค่า) | ไม่ผูกกับผู้ให้บริการรายเดียว |
 | เซิร์ฟเวอร์ | Render (Singapore), Docker | deploy อัตโนมัติเมื่อ push |
-| ทดสอบ | pytest (119 กรณี), smoke test 107 ข้อ, GitHub Actions | ตรวจทุกครั้งก่อนขึ้นระบบ |
+| ทดสอบ | pytest (120 กรณี), smoke test 107 ข้อ, GitHub Actions | ตรวจทุกครั้งก่อนขึ้นระบบ |
 
 ## 5. ความปลอดภัยและ PDPA
 
