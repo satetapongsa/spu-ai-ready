@@ -9,7 +9,7 @@ cookie is first-party and no CORS is needed. Same rules as the server-rendered p
 from __future__ import annotations
 
 import hmac
-from typing import Optional
+from typing import Optional, Union
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import assessment as quiz
 from .. import match as matcher
 from .. import skills as skillcheck
-from .. import accounts, config, mailer, services
+from .. import accounts, apply_form, config, mailer, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
 from ..models import AdmissionRound, Faculty, KbDocument, Program, ToolCall, User
@@ -68,12 +68,27 @@ def _faculties(s: Session) -> list[dict]:
             for f in services.faculties_with_programs(s)]
 
 
+def _iso(t) -> str | None:
+    return t.isoformat().replace("+00:00", "Z") if t else None
+
+
 def _app_dict(a) -> dict:
     return {"id": a.id, "program": a.program.name_th, "program_slug": a.program.slug, "round": a.round.name,
             "program_id": a.program_id, "round_id": a.round_id,
             "status": a.status, "status_th": services.STATUS_TH.get(a.status, a.status),
-            "note": a.status_note, "reference": a.external_ref,
-            "created_at": a.created_at.isoformat().replace("+00:00", "Z")}
+            "stage": services.stage_of(a.status), "note": a.status_note, "reference": a.external_ref,
+            "missing": apply_form.missing(a.form or {}) if a.status == "draft" else [],
+            "created_at": _iso(a.created_at), "submitted_at": _iso(a.submitted_at), "updated_at": _iso(a.updated_at)}
+
+
+FormDict = dict[str, Union[str, bool, int, float, None]]
+
+
+def _form_of(body) -> dict:
+    """The full form (new) or the three old fields (older clients)."""
+    if len(body.form) > 60:
+        raise HTTPException(422, "ข้อมูลในฟอร์มมากเกินไป")
+    return body.form or {"school": body.school, "gpa": body.gpa, "phone": body.phone}
 
 
 def _new_session(request: Request, uid: int) -> None:
@@ -90,7 +105,8 @@ def session_info(request: Request):
         u = current_user(request, s)
         return {"user": _user_dict(u), "csrf": csrf_token(request),
                 "consent": services.has_consent(s, u.id) if u else False,
-                "console_url": config.PUBLIC_BASE_URL if u and u.role in ("staff", "admin") else None}
+                "console_url": config.PUBLIC_BASE_URL if u and u.role in ("staff", "admin") else None,
+                "can_manage": bool(u and u.role in services.MANAGE_ROLES)}
 
 
 class RegisterIn(BaseModel):
@@ -365,6 +381,32 @@ def me(request: Request):
                 "open_rounds": [r for r in _rounds(s) if r["state"] == "open"]}
 
 
+@router.get("/me/statuses")
+def my_statuses(request: Request):
+    """Small and cheap, polled every few seconds by the applicant's page to show status changes right away."""
+    rate_limit(request, "poll", 60)
+    with session_scope() as s:
+        u = _user(request, s)
+        return {"applications": [{"id": a.id, "status": a.status, "status_th": services.STATUS_TH.get(a.status, a.status),
+                                  "stage": services.stage_of(a.status), "note": a.status_note,
+                                  "updated_at": _iso(a.updated_at)} for a in services.my_applications(s, u)]}
+
+
+@router.get("/apply/form")
+def apply_form_schema(request: Request):
+    """The application form (sections, fields, choices) shared by the web and the chat form."""
+    rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
+    return apply_form.schema() | {"stages": [label for _, label in services.STAGES]}
+
+
+@router.get("/me/form")
+def my_form(request: Request, program: Optional[int] = None, round: Optional[int] = None):
+    """What this applicant typed before, to fill the form again (owner only, never cached)."""
+    with session_scope() as s:
+        u = _user(request, s)
+        return {"form": services.form_prefill(s, u, program, round), "email": u.email}
+
+
 class ConsentIn(BaseModel):
     accept: bool
 
@@ -380,6 +422,7 @@ def consent(request: Request, body: ConsentIn):
 class ApplyIn(BaseModel):
     program_id: int
     round_id: int
+    form: FormDict = {}
     school: str = Field("", max_length=200)
     gpa: str = Field("", max_length=4)
     phone: str = Field("", max_length=20)
@@ -391,8 +434,7 @@ def apply(request: Request, body: ApplyIn):
     with session_scope() as s:
         u = _user(request, s)
         try:
-            _, link = services.start_application(s, u, body.program_id, body.round_id,
-                                                 {"school": body.school, "gpa": body.gpa, "phone": body.phone})
+            _, link = services.start_application(s, u, body.program_id, body.round_id, _form_of(body))
         except services.RuleError as e:
             raise HTTPException(400, str(e))
     return {"confirm_token": link.rsplit("/", 1)[1]}
@@ -419,8 +461,7 @@ def quick_apply(request: Request, body: QuickApplyIn, background: BackgroundTask
         if not services.has_consent(s, u.id):
             services.set_consent(s, u, True)
         try:
-            app, link = services.start_application(s, u, body.program_id, body.round_id,
-                                                   {"school": body.school, "gpa": body.gpa, "phone": body.phone})
+            app, link = services.start_application(s, u, body.program_id, body.round_id, _form_of(body))
         except services.RuleError as e:  # session_scope rolls back the new account too
             raise HTTPException(400, str(e))
         uid, out, app_id = u.id, _user_dict(u), app.id
@@ -637,4 +678,92 @@ def doc_download(request: Request, app_id: int, kind: str):
                                                          ApplicationDocument.kind == kind[:20])) if app else None
         if not app or app.user_id != u.id or not doc:
             raise HTTPException(404, "ไม่พบเอกสาร")
+        return document_response(doc)
+
+
+# --- admissions management (staff, executives, admins) -----------------------------------------------
+MANAGE_PAGE = 25
+
+
+def _manager(request: Request, s: Session) -> User:
+    u = _user(request, s)
+    if u.role not in services.MANAGE_ROLES:
+        raise HTTPException(403, "หน้านี้สำหรับเจ้าหน้าที่รับสมัครและผู้บริหาร")
+    return u
+
+
+def _manage_row(a, user: User) -> dict:
+    return _app_dict(a) | {"applicant": apply_form.full_name(a.form or {}) or user.full_name, "email": user.email,
+                           "phone": (a.form or {}).get("phone", ""),
+                           "next": sorted(services.REVIEW_FLOW.get(a.status, set()))}
+
+
+@router.get("/manage/applications")
+def manage_list(request: Request, status: str = Query("", max_length=20), q: str = Query("", max_length=80),
+                program: Optional[int] = None, page: int = Query(1, ge=1, le=1000)):
+    from sqlalchemy import func
+
+    from ..models import Application
+
+    rate_limit(request, "manage", 120)
+    with session_scope() as s:
+        _manager(request, s)
+        stmt = services.manage_query(status, q, program)
+        total = s.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
+        apps = s.scalars(stmt.offset((page - 1) * MANAGE_PAGE).limit(MANAGE_PAGE)).all()
+        users = {u.id: u for u in s.scalars(select(User).where(User.id.in_({a.user_id for a in apps})))}
+        counts = dict(s.execute(select(Application.status, func.count()).where(Application.status != "draft")
+                                .group_by(Application.status)).all())
+        latest = s.scalar(select(func.max(Application.updated_at)))
+        return {"applications": [_manage_row(a, users[a.user_id]) for a in apps], "total": total, "page": page,
+                "pages": max(1, -(-total // MANAGE_PAGE)), "counts": counts, "version": _iso(latest),
+                "status_th": services.STATUS_TH, "stages": services.STAGES,
+                "reviews_here": services.get_backend().reviews_here}
+
+
+@router.get("/manage/applications/{app_id}")
+def manage_detail(request: Request, app_id: int):
+    from ..models import Application
+
+    with session_scope() as s:
+        staff = _manager(request, s)
+        a = s.get(Application, app_id)
+        if not a or a.status == "draft":
+            raise HTTPException(404, "ไม่พบใบสมัคร")
+        services.audit(s, f"user:{staff.id}", "application.view", str(a.id))  # who looked at personal data
+        return _manage_row(a, s.get(User, a.user_id)) | {
+            "form": apply_form.labelled(a.form or {}), "faculty": a.program.faculty.name_th if a.program.faculty else "",
+            "documents": services.document_checklist(s, a.id)}
+
+
+class StatusIn(BaseModel):
+    status: str = Field(max_length=20)
+    note: str = Field("", max_length=500)
+
+
+@router.post("/manage/applications/{app_id}/status")
+def manage_status(request: Request, app_id: int, body: StatusIn):
+    _csrf(request)
+    rate_limit(request, "manage-write", 60)
+    with session_scope() as s:
+        staff = _manager(request, s)
+        try:
+            a = services.review_application(s, staff, app_id, body.status, body.note)
+        except services.RuleError as e:
+            raise HTTPException(400, str(e))
+        return _manage_row(a, s.get(User, a.user_id))
+
+
+@router.get("/manage/applications/{app_id}/documents/{kind}")
+def manage_document(request: Request, app_id: int, kind: str):
+    from ..models import Application, ApplicationDocument
+
+    with session_scope() as s:
+        staff = _manager(request, s)
+        app = s.get(Application, app_id)
+        doc = s.scalar(select(ApplicationDocument).where(ApplicationDocument.application_id == app_id,
+                                                         ApplicationDocument.kind == kind[:20])) if app else None
+        if not app or app.status == "draft" or not doc:
+            raise HTTPException(404, "ไม่พบเอกสาร")
+        services.audit(s, f"user:{staff.id}", "document.download", str(app_id), kind=doc.kind)
         return document_response(doc)
