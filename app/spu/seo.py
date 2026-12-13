@@ -200,6 +200,8 @@ def _page_seo(s: Session, path: str) -> dict:
 
     if path.startswith("/quiz/result/"):
         return _result(path, "ผลแบบทดสอบหาสาขาที่ใช่", "คะแนน 6 ด้านและสาขาที่เหมาะ", "", index=False)
+    if path in ("/admin", "/exec") or path.startswith("/exec/"):
+        return _result(path, "ระบบจัดการ", "ภาพรวม ใบสมัคร ผู้ใช้ และ log สำหรับเจ้าหน้าที่", "", index=False)
     if any(path == p.rstrip("/") or path.startswith(p) for p in NOINDEX):
         return _result(path, "บัญชีผู้สมัคร", "พื้นที่ส่วนตัวของผู้สมัคร", "", index=False)
 
