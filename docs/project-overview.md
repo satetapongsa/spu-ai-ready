@@ -3,7 +3,7 @@
 เอกสารสรุปสำหรับอาจารย์และผู้บริหาร ว่าระบบทำอะไรได้แล้ว ใช้อะไรสร้าง และแต่ละส่วนเชื่อมกันอย่างไร
 รายละเอียดเชิงเทคนิคอยู่ใน [README.md](../README.md)
 
-- เว็บไซต์: https://spu-ai-ready.spu-ai-ready.workers.dev
+- เว็บไซต์: https://spu-ai-ready.spu-th.workers.dev
 - MCP สาธารณะ (ใส่ในแอป AI): https://spu-mcp.onrender.com/mcp
 - MCP ผู้สมัคร (ต้องล็อกอิน): https://spu-mcp-applicant.onrender.com/mcp
 - แผนภาพแนวคิด: [diagrams/system-architecture.png](diagrams/system-architecture.png)
