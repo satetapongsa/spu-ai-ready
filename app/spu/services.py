@@ -13,7 +13,7 @@ from . import config
 from .integrations.admissions import get_backend
 from . import assessment as quiz
 from .models import (AccessToken, AdmissionRound, Application, ApplicationDocument, Assessment, AuditLog, Consent,
-                     EmailToken, Faculty, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
+                     EmailToken, Faculty, OAuthCode, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
 from . import apply_form
 from .recommend import ProgramProfile, recommend
 from .security import new_token, token_hash
@@ -46,6 +46,8 @@ def allowed_statuses(role: str, current: str) -> set[str]:
     """Statuses a manager may set next. Admins may set any status (to fix mistakes or close a case by hand);
     others follow REVIEW_FLOW. Drafts stay the applicant's own."""
     if current == "draft":
+        return set()
+    if role != "admin" and not get_backend().reviews_here:
         return set()
     if role == "admin":
         return set(STATUS_TH) - {"draft", current}
@@ -253,7 +255,7 @@ def cancel_application(s: Session, user: User, app_id: int) -> Application:
 def review_application(s: Session, staff: User, app_id: int, status: str, note: str) -> Application:
     if staff.role not in MANAGE_ROLES:
         raise RuleError("ไม่มีสิทธิ์")
-    if not get_backend().reviews_here:
+    if not get_backend().reviews_here and staff.role != "admin":  # admins may still override by hand
         raise RuleError("ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัยอยู่ สถานะต้องเปลี่ยนที่ระบบนั้น")
     app = s.get(Application, app_id)
     if not app:
@@ -287,6 +289,51 @@ def delete_account(s: Session, user: User) -> None:
     user.email = f"deleted-{user.id}@invalid"
     user.full_name, user.password_hash, user.deleted_at = "บัญชีที่ลบแล้ว", "!", now
     audit(s, f"user:{user.id}", "user.delete")
+
+
+def purge_application(s: Session, admin: User, app_id: int) -> None:
+    """Admin only: remove one application and its files from the database for good (no anonymous copy kept)."""
+    if admin.role != "admin":
+        raise RuleError("ไม่มีสิทธิ์")
+    app = s.get(Application, app_id)
+    if not app:
+        raise RuleError("ไม่พบใบสมัคร")
+    s.execute(delete(ApplicationDocument).where(ApplicationDocument.application_id == app.id))
+    s.execute(delete(OutboxEvent).where(OutboxEvent.aggregate_id == app.id, OutboxEvent.kind.like("application.%")))
+    audit(s, f"user:{admin.id}", "application.purge", str(app.id), status=app.status)
+    s.delete(app)
+
+
+def purge_user(s: Session, admin: User, user_id: int) -> int:
+    """Admin only: remove a person's data for good: applications, files, tokens and sign-in links are deleted,
+    the name, email and password are wiped. The bare account row stays only because the PDPA consent history
+    (append-only, the proof of consent) points to it; it holds no personal data. Quiz results stay, unlinked.
+    Returns the number of applications removed."""
+    if admin.role != "admin":
+        raise RuleError("ไม่มีสิทธิ์")
+    user = s.get(User, user_id)
+    if not user:
+        raise RuleError("ไม่พบผู้ใช้")
+    if user.id == admin.id:
+        raise RuleError("ลบบัญชีของตัวเองไม่ได้")
+    if user.role == "admin":
+        raise RuleError("ลบผู้ดูแลระบบไม่ได้ เปลี่ยนสิทธิ์เป็นอย่างอื่นก่อน")
+    app_ids = list(s.scalars(select(Application.id).where(Application.user_id == user.id)))
+    if app_ids:
+        s.execute(delete(ApplicationDocument).where(ApplicationDocument.application_id.in_(app_ids)))
+        s.execute(delete(OutboxEvent).where(OutboxEvent.aggregate_id.in_(app_ids),
+                                            OutboxEvent.kind.like("application.%")))
+        s.execute(delete(Application).where(Application.id.in_(app_ids)))
+    for a in s.scalars(select(Assessment).where(Assessment.user_id == user.id)):
+        a.user_id = None
+    for model in (AccessToken, EmailToken, OAuthCode, OAuthRefreshToken):
+        s.execute(delete(model).where(model.user_id == user.id))
+    if not user.deleted_at:
+        s.add(Consent(user_id=user.id, purpose=PURPOSE_ADMISSION, version=config.CONSENT_VERSION, accepted=False))
+    user.email, user.full_name, user.password_hash = f"deleted-{user.id}@invalid", "บัญชีที่ลบแล้ว", "!"
+    user.role, user.email_verified_at, user.deleted_at = "applicant", None, user.deleted_at or utcnow()
+    audit(s, f"user:{admin.id}", "user.purge", str(user.id), applications=len(app_ids))
+    return len(app_ids)
 
 
 def my_applications(s: Session, user: User) -> list[Application]:
