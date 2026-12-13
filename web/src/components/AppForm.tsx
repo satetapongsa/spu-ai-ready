@@ -1,4 +1,5 @@
 import type { Faculty, FormField, FormSchema, FormValues, Round } from "../api";
+import { useState } from "react";
 import { thDate } from "../format";
 
 /** Client-side check (the server checks again): required fields that are shown, and their formats. */
@@ -40,6 +41,44 @@ const AUTOCOMPLETE: Record<string, string> = {
   phone: "tel", first_name_en: "given-name", last_name_en: "family-name", birth_date: "bday",
   postal_code: "postal-code", house_no: "address-line1",
 };
+
+const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+
+/** A date as three drop-downs: day / Thai month / Buddhist-era year. The value stays YYYY-MM-DD. */
+function DateSelects({ id, value, onChange, invalid }: { id: string; value: string; onChange: (v: string) => void;
+                                                        invalid: boolean }) {
+  const [parts, setParts] = useState(() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    return m ? { y: m[1], m: String(Number(m[2])), d: String(Number(m[3])) } : { y: "", m: "", d: "" };
+  });
+  const now = new Date().getFullYear();
+  const years = Array.from({ length: 69 }, (_, i) => now - 12 - i);
+  const last = new Date(Number(parts.y) || 2000, Number(parts.m) || 1, 0).getDate();
+  const set = (k: "y" | "m" | "d", v: string) => {
+    const next = { ...parts, [k]: v };
+    const max = new Date(Number(next.y) || 2000, Number(next.m) || 1, 0).getDate();
+    if (Number(next.d) > max) next.d = "";
+    setParts(next);
+    onChange(next.y && next.m && next.d ? `${next.y}-${next.m.padStart(2, "0")}-${next.d.padStart(2, "0")}` : "");
+  };
+  return (
+    <div className="af-date3">
+      <select id={id} aria-label="วัน" aria-invalid={invalid} value={parts.d} onChange={(e) => set("d", e.target.value)}>
+        <option value="">วัน</option>
+        {Array.from({ length: last }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+      </select>
+      <select aria-label="เดือน" aria-invalid={invalid} value={parts.m} onChange={(e) => set("m", e.target.value)}>
+        <option value="">เดือน</option>
+        {TH_MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+      </select>
+      <select aria-label="ปี พ.ศ." aria-invalid={invalid} value={parts.y} onChange={(e) => set("y", e.target.value)}>
+        <option value="">ปี พ.ศ.</option>
+        {years.map((y) => <option key={y} value={y}>{y + 543}</option>)}
+      </select>
+    </div>
+  );
+}
 
 function Field({ f, value, error, onChange }: { f: FormField; value: FormValues[string]; error?: string;
                                                  onChange: (v: string | boolean) => void }) {
@@ -88,6 +127,8 @@ function Field({ f, value, error, onChange }: { f: FormField; value: FormValues[
           <option value="">เลือก{f.label}</option>
           {f.opts!.map((o) => <option key={o} value={o}>{o}</option>)}
         </select>
+      ) : f.type === "date" ? (
+        <DateSelects id={id} value={String(value ?? "")} invalid={!!error} onChange={onChange} />
       ) : (
         <input id={id} value={String(value ?? "")} required={f.req} aria-invalid={!!error} maxLength={f.max}
                placeholder={f.ph} aria-describedby={f.hint ? `${id}-h` : undefined}

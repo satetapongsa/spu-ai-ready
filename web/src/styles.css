@@ -606,6 +606,7 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
 .af-label, .af-field legend { font-weight: 600; font-size: .95rem; padding: 0; }
 .af-field .req { color: var(--bad); margin-left: 3px; }
 .af-field input, .af-field select { width: 100%; }
+.af-date3 { display: grid; grid-template-columns: 1fr 2fr 1.4fr; gap: 8px; }
 .af-field .hint { color: var(--muted); font-size: .8rem; font-style: italic; }
 .af-field .msg { color: var(--bad); font-size: .82rem; font-style: italic; }
 .af-field.bad input, .af-field.bad select { border-color: var(--bad); }
