@@ -59,7 +59,7 @@ function Weekly({ rows }: { rows: Overview["weekly"] }) {
   );
 }
 
-export default function Exec() {
+export default function Exec({ embedded = false }: { embedded?: boolean }) {
   const { user, ready } = useSession();
   const [days, setDays] = useState(30);
   const allowed = user && (user.role === "executive" || user.role === "admin");
@@ -89,10 +89,10 @@ export default function Exec() {
     <div className="exec">
       <header className="exec-head">
         <div>
-          <h1>แดชบอร์ดผู้บริหาร</h1>
+          {embedded ? <h2>ภาพรวมการรับสมัคร</h2> : <h1>แดชบอร์ดผู้บริหาร</h1>}
           <p className="muted small">ตัวเลขรวมเท่านั้น ไม่มีชื่อหรือข้อมูลติดต่อของผู้สมัคร
             {data && ` · อัปเดต ${new Date(data.generated_at).toLocaleString("th-TH")}`}</p>
-          <Link to="/exec/applications" className="btn small">จัดการใบสมัครทุกคน</Link>
+          {!embedded && <Link to="/admin?tab=applications" className="btn small">จัดการใบสมัครทุกคน</Link>}
         </div>
         <div className="seg" role="tablist" aria-label="ช่วงเวลา">
           {[7, 30, 90].map((d) => (

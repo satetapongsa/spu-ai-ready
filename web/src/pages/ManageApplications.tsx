@@ -21,6 +21,7 @@ const MAIN = ["received", "acknowledged", "confirmed"];
 const ACTION: Record<string, string> = {
   acknowledged: "ตอบรับใบสมัคร", confirmed: "ยืนยันเอกสารแล้ว", received: "รอตอบรับ",
   under_review: "กำลังพิจารณา", accepted: "ผ่านการคัดเลือก", waitlisted: "สำรอง", rejected: "ไม่ผ่าน",
+  docs_pending: "รอเอกสารเพิ่มเติม", cancelled: "ยกเลิกใบสมัคร",
 };
 const order = (a: string, b: string) => (MAIN.indexOf(b) - MAIN.indexOf(a)) || a.localeCompare(b);
 
@@ -50,10 +51,20 @@ function StatusButtons({ row, th, busy, onSet }: { row: Row; th: Record<string, 
   );
 }
 
-function DetailPanel({ id, onClose }: { id: number; onClose: () => void }) {
+function DetailPanel({ id, onClose, canDelete, onDeleted }: { id: number; onClose: () => void; canDelete: boolean;
+                                                                onDeleted: (msg: string) => void }) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
   useEffect(() => { api<Detail>(`/api/v1/manage/applications/${id}`).then(setD).catch(setErr); }, [id]);
+  const purge = async () => {
+    if (!d) return;
+    const typed = window.prompt(`ลบใบสมัคร #${d.id} ของ ${d.applicant} และเอกสารทั้งหมดออกจากฐานข้อมูลถาวร ย้อนกลับไม่ได้\nพิมพ์เลขใบสมัคร ${d.id} เพื่อยืนยัน`);
+    if (typed === null) return;
+    try {
+      await api(`/api/v1/admin/applications/${d.id}/delete`, { body: { confirm: typed.trim() } });
+      onDeleted(`ลบใบสมัคร #${d.id} ออกจากฐานข้อมูลแล้ว`);
+    } catch (e) { setErr(e as ApiError); }
+  };
   return (
     <tr className="mg-detail">
       <td colSpan={6}>
@@ -82,6 +93,9 @@ function DetailPanel({ id, onClose }: { id: number; onClose: () => void }) {
                 </li>
               ))}
             </ul>
+            {canDelete && (
+              <p><button type="button" className="btn danger small" onClick={() => void purge()}>ลบใบสมัครนี้ถาวร</button></p>
+            )}
           </div>
         )}
       </td>
@@ -90,7 +104,7 @@ function DetailPanel({ id, onClose }: { id: number; onClose: () => void }) {
 }
 
 /** Admissions management: every sent application, change its status; the applicant's page shows it within seconds. */
-export default function ManageApplications() {
+export default function ManageApplications({ embedded = false }: { embedded?: boolean }) {
   const session = useSession();
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
@@ -146,19 +160,24 @@ export default function ManageApplications() {
   const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const tabs: [string, string][] = [["", "ทั้งหมด"], ["received", "รอตอบรับ"], ["acknowledged", "ได้รับใบสมัครแล้ว"],
-                                    ["confirmed", "ยืนยันเอกสารแล้ว"], ["rejected", "ไม่ผ่าน"]];
+                                    ["docs_pending", "รอเอกสาร"], ["confirmed", "ยืนยันเอกสารแล้ว"],
+                                    ["rejected", "ไม่ผ่าน"], ["cancelled", "ยกเลิก"]];
+  const isAdmin = session.user?.role === "admin";
   const countOf = (k: string) => (k === "" ? total : k === "received" ? (counts.received ?? 0) + (counts.submitted ?? 0) : counts[k] ?? 0);
 
   return (
     <>
       <div className="exec-head">
         <div>
-          <h1>จัดการใบสมัคร</h1>
+          {embedded ? <h2>ใบสมัครทุกคน</h2> : <h1>จัดการใบสมัคร</h1>}
           <p className="muted">ใบสมัครที่ส่งแล้วทุกคน เปลี่ยนสถานะแล้วหน้าของผู้สมัครอัปเดตเองภายในไม่กี่วินาที <span className="live">อัปเดตอัตโนมัติ</span></p>
         </div>
-        <Link to="/exec" className="btn ghost small">แดชบอร์ดผู้บริหาร</Link>
+        {!embedded && <Link to="/admin" className="btn ghost small">ระบบจัดการ</Link>}
       </div>
-      {data && !data.reviews_here && <p className="panel warn">ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัย สถานะต้องเปลี่ยนที่ระบบนั้น</p>}
+      {data && !data.reviews_here && (
+        <p className="panel warn">ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัย สถานะปกติเปลี่ยนที่ระบบนั้น
+          {isAdmin ? " ผู้ดูแลระบบยังแก้สถานะเองได้ (ระบบนั้นอาจส่งสถานะใหม่มาทับภายหลัง)" : ""}</p>
+      )}
 
       <div className="chips" role="tablist" aria-label="กรองตามสถานะ">
         {tabs.map(([k, label]) => (
@@ -190,7 +209,8 @@ export default function ManageApplications() {
                   <td><span className={`status status-${a.status}`}>{a.status_th}</span><Tracker stage={a.stage} /></td>
                   <td><StatusButtons row={a} th={data.status_th} busy={busy === a.id} onSet={(s) => void setStatusOf(a, s)} /></td>
                 </tr>,
-                open === a.id ? <DetailPanel key={`${a.id}-d`} id={a.id} onClose={() => setOpen(null)} /> : null,
+                open === a.id ? <DetailPanel key={`${a.id}-d`} id={a.id} onClose={() => setOpen(null)} canDelete={isAdmin}
+                                             onDeleted={(m) => { setOpen(null); setMsg(m); void load(); }} /> : null,
               ])}
             </tbody>
           </table>
