@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .. import config
-from . import account, admin, api_v1, gateway, oauth_routes, public, staff
+from . import account, admin, admin_api, api_v1, gateway, oauth_routes, public, staff
 from .common import BASE, CSP, templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -73,6 +73,7 @@ app.include_router(admin.router)
 app.include_router(staff.router)
 app.include_router(oauth_routes.router)
 app.include_router(api_v1.router)
+app.include_router(admin_api.router)
 app.include_router(gateway.router)
 
 
