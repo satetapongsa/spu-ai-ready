@@ -1,11 +1,29 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api, ApiError, type Application, type DocSlot, type Round, type User } from "../api";
 import Documents from "../components/Documents";
 import { ErrorBox, Loading } from "../components/Status";
 import { useSession } from "../session";
 import { VerifyBanner } from "./Account";
 import { useApi } from "../useApi";
+
+const STAGES = ["รอตอบรับ", "ได้รับใบสมัครแล้ว", "ยืนยันเอกสารเข้ารับการศึกษาแล้ว"];
+const POLL_MS = 5000;
+
+interface Live { id: number; status: string; status_th: string; stage: number | null; note: string; updated_at: string }
+
+/** The three steps an applicant follows after sending: waiting, received, documents confirmed. */
+export function Tracker({ stage }: { stage: number | null | undefined }) {
+  if (stage === null || stage === undefined) return null;
+  return (
+    <ol className="track" aria-label="ขั้นตอนหลังส่งใบสมัคร">
+      {STAGES.map((s, i) => (
+        <li key={s} className={i < stage ? "done" : i === stage ? (stage === STAGES.length - 1 ? "done" : "now") : ""}
+            aria-current={i === stage ? "step" : undefined}>{s}</li>
+      ))}
+    </ol>
+  );
+}
 
 interface MeData {
   user: User; consent: boolean; applications: Application[];
@@ -19,8 +37,44 @@ export default function Me() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
   const [password, setPassword] = useState("");
+  const [flash, setFlash] = useState<number[]>([]);
+  const location = useLocation();
+  const seen = useRef<Record<number, string>>({});
 
   useEffect(() => { if (window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView(); }, [data]);
+  useEffect(() => {
+    const saved = (location.state as { saved?: number } | null)?.saved;
+    if (saved) setMsg("บันทึกใบสมัครไว้แล้ว กลับมากดส่งได้ทุกเมื่อ");
+  }, [location.state]);
+  // live status: a staff change shows here within a few seconds, without reloading the page
+  const appsKey = data?.applications.map((a) => `${a.id}:${a.status}`).join(",");
+  useEffect(() => {
+    if (!data) return;
+    data.applications.forEach((a) => { seen.current[a.id] = a.updated_at ?? ""; });
+  }, [appsKey, data]);
+  useEffect(() => {
+    if (!session.user) return;
+    let stop = false;
+    const tick = async () => {
+      if (stop || document.hidden) return;
+      try {
+        const r = await api<{ applications: Live[] }>("/api/v1/me/statuses");
+        const changed = r.applications.filter((x) => seen.current[x.id] !== undefined && seen.current[x.id] !== x.updated_at);
+        if (!changed.length) return;
+        changed.forEach((x) => { seen.current[x.id] = x.updated_at; });
+        setData((d) => d && { ...d, applications: d.applications.map((a) => {
+          const c = changed.find((x) => x.id === a.id);
+          return c ? { ...a, status: c.status, status_th: c.status_th, stage: c.stage, note: c.note, updated_at: c.updated_at } : a;
+        }) });
+        setFlash(changed.map((x) => x.id));
+        setMsg(`สถานะใบสมัครอัปเดตแล้ว: ${changed.map((x) => x.status_th).join(", ")}`);
+      } catch { /* the next tick tries again */ }
+    };
+    const timer = window.setInterval(() => void tick(), POLL_MS);
+    const onShow = () => { if (!document.hidden) void tick(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { stop = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
+  }, [session.user, setData]);
 
   if (!session.ready) return <Loading />;
   if (!session.user) return <Navigate to="/login?next=/me" replace />;
@@ -64,6 +118,9 @@ export default function Me() {
       {(data.user.role === "executive" || data.user.role === "admin") && (
         <p className="panel"><Link to="/exec">เปิดแดชบอร์ดผู้บริหาร</Link> ยอดสมัคร ผู้สนใจ และการใช้งาน AI</p>
       )}
+      {session.can_manage && (
+        <p className="panel"><Link to="/exec/applications">จัดการใบสมัคร</Link> ดูใบสมัครทุกคน และเปลี่ยนสถานะ (ผู้สมัครเห็นทันที)</p>
+      )}
       {session.console_url && (
         <p className="panel">คุณเป็น{data.user.role === "admin" ? "ผู้ดูแลระบบ" : "เจ้าหน้าที่"} หน้าจัดการอยู่ที่{" "}
           <a href={`${session.console_url}/${data.user.role === "admin" ? "admin" : "staff/applications"}`} rel="noopener">
@@ -82,7 +139,7 @@ export default function Me() {
 
       <section id="applications">
         <div className="row-head">
-          <h2>ใบสมัครของฉัน</h2>
+          <h2>ใบสมัครของฉัน <span className="live" title="อัปเดตอัตโนมัติ">อัปเดตอัตโนมัติ</span></h2>
           <Link to="/apply" className="btn small">สมัครหลักสูตรใหม่</Link>
         </div>
         {!data.applications.length ? <p className="muted">ยังไม่มีใบสมัคร <Link to="/">ทำแบบทดสอบหาสาขาที่ใช่</Link> แล้วสมัครต่อได้เลย</p> : (
@@ -91,10 +148,11 @@ export default function Me() {
               <thead><tr><th>หลักสูตร</th><th>รอบ</th><th>สถานะ</th><th>เลขอ้างอิง</th><th /></tr></thead>
               <tbody>
                 {data.applications.flatMap((a) => [
-                  <tr key={a.id}>
+                  <tr key={a.id} className={flash.includes(a.id) ? "flash" : undefined}>
                     <td><Link to={`/programs/${a.program_slug}`}>{a.program}</Link></td>
                     <td>{a.round}</td>
-                    <td><span className={`status status-${a.status}`}>{a.status_th}</span>{a.note && <div className="muted">{a.note}</div>}</td>
+                    <td aria-live="polite"><span className={`status status-${a.status}`}>{a.status_th}</span>
+                      {a.note && <div className="muted">{a.note}</div>}<Tracker stage={a.stage} /></td>
                     <td>{a.reference ?? "-"}</td>
                     <td>{a.status === "draft" && <button type="button" className="btn link" onClick={() => void cancel(a.id)}>ยกเลิก</button>}</td>
                   </tr>,
@@ -104,7 +162,10 @@ export default function Me() {
                         <summary>เอกสารหลักฐาน {a.documents?.filter((d) => d.uploaded).length ?? 0}/{a.documents?.length ?? 4}</summary>
                         <Documents appId={a.id} status={a.status} docs={a.documents ?? []} run={run} onChange={(d) => setDocs(a.id, d)} />
                       </details>
-                      {a.status === "draft" && <p className="small muted">ยังไม่ได้ส่ง: กด "สมัครหลักสูตรใหม่" แล้วเลือกหลักสูตรและรอบเดิมเพื่อส่งต่อ</p>}
+                      {a.status === "draft" && (
+                        <p className="small muted">ยังไม่ได้ส่ง{a.missing?.length ? ` (ยังขาด ${a.missing.length} ช่อง)` : ""}:{" "}
+                          <Link to={`/apply?program=${a.program_id}&round=${a.round_id}`}>กรอกต่อและส่งใบสมัคร</Link></p>
+                      )}
                     </td>
                   </tr>,
                 ])}
