@@ -98,7 +98,7 @@
 |---|---|---|
 | `web` | 8300 | JSON API, API Gateway, OAuth 2.1, หลังบ้าน, AEO |
 | `mcp` | 8301 `/mcp` | MCP สาธารณะ 9 tools |
-| `mcp-applicant` | 8302 `/mcp` | MCP ผู้สมัคร 12 tools (OAuth) |
+| `mcp-applicant` | 8302 `/mcp` | MCP ผู้สมัคร 14 tools (OAuth, รวมใบสมัครในแชต) |
 | `mcp-staff` | 8303 `/mcp` | MCP เจ้าหน้าที่ 14 tools (OAuth scope `staff`) รันบนเครื่องเท่านั้น |
 | `worker` | — | outbox ส่งใบสมัครต่อ และดึงข้อมูล spu.ac.th |
 | `mailpit` | 8025 | ดูอีเมลที่ระบบส่ง (เฉพาะบนเครื่อง) |
