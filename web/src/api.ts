@@ -9,6 +9,17 @@ export class ApiError extends Error {
 let csrf = "";
 export const setCsrf = (t: string) => { csrf = t; };
 
+/** The session's CSRF token; a POST sent before the layout loaded the session (a shared link) fetches it first. */
+async function csrfToken(): Promise<string> {
+  if (!csrf) {
+    try {
+      const res = await fetch("/api/v1/session", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+      if (res.ok) csrf = ((await res.json()) as { csrf?: string }).csrf ?? "";
+    } catch { /* the request below reports the network error */ }
+  }
+  return csrf;
+}
+
 // The backend sleeps on the free plan; tell the layout when a request is slow so it can explain the wait.
 let pending = 0;
 const emit = (slow: boolean) => window.dispatchEvent(new CustomEvent("api-slow", { detail: slow }));
@@ -23,11 +34,22 @@ function messageOf(body: unknown, status: number): string {
 }
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  try {
+    return await send<T>(path, init);
+  } catch (e) {
+    // the token came from a session that was replaced meanwhile (two first visits at once): get a fresh one, once
+    if (!(e instanceof ApiError) || e.status !== 403 || !e.message.startsWith("CSRF")) throw e;
+    csrf = "";
+    return send<T>(path, init);
+  }
+}
+
+async function send<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const method = init.method ?? (init.body === undefined ? "GET" : "POST");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
     headers["Content-Type"] = "application/json";
-    headers["X-CSRF-Token"] = csrf;
+    headers["X-CSRF-Token"] = await csrfToken();
   }
   pending += 1;
   const timer = window.setTimeout(() => emit(true), 2500);
@@ -55,7 +77,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 export async function apiForm<T>(path: string, form: FormData): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", headers: { Accept: "application/json", "X-CSRF-Token": csrf },
+    res = await fetch(path, { method: "POST", headers: { Accept: "application/json", "X-CSRF-Token": await csrfToken() },
       credentials: "same-origin", body: form });
   } catch {
     throw new ApiError(0, "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");

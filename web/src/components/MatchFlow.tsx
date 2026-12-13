@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError, type MatchFit, type MatchQuestion, type MatchResult } from "../api";
 import { useApi } from "../useApi";
@@ -97,8 +97,23 @@ export default function MatchFlow() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
 
-  const restart = () => navigate(location.pathname + location.search, { replace: true, state: null });
+  // a shared result link (/quiz?code=1B2A3C...), e.g. from an AI chat: show that result straight away
+  const code = params.get("code");
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!code || result || opened.current) return;
+    opened.current = true;
+    setBusy(true);
+    api<MatchResult>("/api/v1/match", { body: { answers: { code }, program: target } })
+      .then((r) => { navigate("/quiz", { replace: true, state: { match: r } }); })
+      .catch((e) => { setErr(e as ApiError); })
+      .finally(() => { setBusy(false); });
+  }, [code, result, target, navigate]);
+
+  const restart = () => navigate(`/quiz${target ? `?program=${encodeURIComponent(target)}` : ""}`,
+    { replace: true, state: null });
   if (result) return <MatchResultView r={result} onRestart={restart} />;
+  if (code && busy) return <Loading label="กำลังเปิดผลแบบทดสอบ" />;
   if (!data) return error ? <ErrorBox error={error} /> : <Loading />;
 
   const qs = data.questions;
