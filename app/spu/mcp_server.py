@@ -705,7 +705,7 @@ def admission_help() -> str:
 # --- staff tools: staff endpoint only ---------------------------------------------------
 STAFF_PAGE = 20
 Status = Literal["submitted", "received", "acknowledged", "confirmed", "under_review", "accepted", "rejected",
-                 "waitlisted", "cancelled"]
+                 "waitlisted", "docs_pending", "cancelled"]
 ReviewStatus = Literal["under_review", "accepted", "rejected", "waitlisted"]
 QUESTION_TOOLS = ("search_spu_info", "chat")
 
@@ -850,7 +850,7 @@ def get_application(
             "status_note": app.status_note or None,
             "history": [{"at": h.created_at.isoformat(), "action": h.action,
                          "from": (h.detail or {}).get("old"), "to": (h.detail or {}).get("new")} for h in history],
-            "next_statuses": sorted(services.REVIEW_FLOW.get(app.status, set())) if reviews_here else [],
+            "next_statuses": sorted(services.allowed_statuses(staff.role, app.status)) if reviews_here else [],
             "note": "เบอร์โทรและชื่อเต็มดูได้ที่ staff_url บนเว็บเท่านั้น",
         }
     return result, 1, ""
@@ -873,7 +873,7 @@ def prepare_status_change(
         if not get_backend().reviews_here:
             raise ToolError("ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัยอยู่ สถานะต้องเปลี่ยนที่ระบบนั้น")
         app = _open_app(s, application_id)
-        if status not in services.REVIEW_FLOW.get(app.status, set()):
+        if status not in services.allowed_statuses(staff.role, app.status):
             raise ToolError(f"เปลี่ยนจาก {services.STATUS_TH[app.status]} เป็น {services.STATUS_TH[status]} ไม่ได้")
         note = " ".join(note.split())[:300]
         services.audit(s, f"user:{staff.id}", "application.review.prepare", str(app.id), new=status, via="mcp")

@@ -62,7 +62,7 @@ def application_detail(request: Request, app_id: int, status: str = "", note: st
                                                    AuditLog.action.like("application.%"))
                             .order_by(AuditLog.id)).all()
         services.audit(s, f"user:{user.id}", "application.view", str(app.id))
-        next_statuses = sorted(services.REVIEW_FLOW.get(app.status, set()))
+        next_statuses = sorted(services.allowed_statuses(user.role, app.status))
         return render(request, "staff/application.html", user, app=app, applicant=applicant, history=history,
                       documents=services.document_checklist(s, app.id), status_th=services.STATUS_TH, next_statuses=next_statuses,
                       reviews_here=get_backend().reviews_here,

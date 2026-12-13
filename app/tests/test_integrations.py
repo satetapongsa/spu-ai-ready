@@ -278,3 +278,18 @@ def test_gateway_retries_safe_calls_once(monkeypatch):
     with pytest.raises(gw.GatewayError):
         gw.call("GET", "/rounds")
     assert flaky.calls == 2
+
+
+def test_admins_may_set_any_status_others_follow_the_flow():
+    from spu.services import allowed_statuses
+    assert allowed_statuses("admin", "confirmed") == set(STATUS_TH) - {"draft", "confirmed"}
+    assert "cancelled" in allowed_statuses("admin", "accepted") and "docs_pending" in allowed_statuses("admin", "received")
+    assert allowed_statuses("staff", "received") == REVIEW_FLOW["received"]
+    assert allowed_statuses("admin", "draft") == set() and allowed_statuses("staff", "draft") == set()
+    assert allowed_statuses("staff", "cancelled") == set()
+
+
+def test_waiting_for_documents_keeps_uploads_open():
+    from spu.services import DOC_EDITABLE, STAGE_OF
+    assert "docs_pending" in REVIEW_FLOW["received"] and "docs_pending" in DOC_EDITABLE
+    assert STAGE_OF["docs_pending"] == 1

@@ -159,8 +159,8 @@ def cancel_application(request: Request, app_id: int, csrf: str = Form("")):
     with session_scope() as s:
         user = require_user(request, s)
         try:
-            services.cancel_draft(s, user, app_id)
-            flash(request, "ยกเลิกฉบับร่างแล้ว")
+            services.cancel_application(s, user, app_id)
+            flash(request, "ยกเลิกใบสมัครแล้ว")
         except services.RuleError as e:
             flash(request, str(e), "error")
     return _go("/me#applications")

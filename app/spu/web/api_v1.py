@@ -509,7 +509,7 @@ def cancel(request: Request, app_id: int):
     _csrf(request)
     with session_scope() as s:
         try:
-            services.cancel_draft(s, _user(request, s), app_id)
+            services.cancel_application(s, _user(request, s), app_id)
         except services.RuleError as e:
             raise HTTPException(400, str(e))
     return {"ok": True}
@@ -692,10 +692,10 @@ def _manager(request: Request, s: Session) -> User:
     return u
 
 
-def _manage_row(a, user: User) -> dict:
+def _manage_row(a, user: User, viewer: User) -> dict:
     return _app_dict(a) | {"applicant": apply_form.full_name(a.form or {}) or user.full_name, "email": user.email,
                            "phone": (a.form or {}).get("phone", ""),
-                           "next": sorted(services.REVIEW_FLOW.get(a.status, set()))}
+                           "next": sorted(services.allowed_statuses(viewer.role, a.status))}
 
 
 @router.get("/manage/applications")
@@ -707,7 +707,7 @@ def manage_list(request: Request, status: str = Query("", max_length=20), q: str
 
     rate_limit(request, "manage", 120)
     with session_scope() as s:
-        _manager(request, s)
+        viewer = _manager(request, s)
         stmt = services.manage_query(status, q, program)
         total = s.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
         apps = s.scalars(stmt.offset((page - 1) * MANAGE_PAGE).limit(MANAGE_PAGE)).all()
@@ -715,7 +715,7 @@ def manage_list(request: Request, status: str = Query("", max_length=20), q: str
         counts = dict(s.execute(select(Application.status, func.count()).where(Application.status != "draft")
                                 .group_by(Application.status)).all())
         latest = s.scalar(select(func.max(Application.updated_at)))
-        return {"applications": [_manage_row(a, users[a.user_id]) for a in apps], "total": total, "page": page,
+        return {"applications": [_manage_row(a, users[a.user_id], viewer) for a in apps], "total": total, "page": page,
                 "pages": max(1, -(-total // MANAGE_PAGE)), "counts": counts, "version": _iso(latest),
                 "status_th": services.STATUS_TH, "stages": services.STAGES,
                 "reviews_here": services.get_backend().reviews_here}
@@ -731,7 +731,7 @@ def manage_detail(request: Request, app_id: int):
         if not a or a.status == "draft":
             raise HTTPException(404, "ไม่พบใบสมัคร")
         services.audit(s, f"user:{staff.id}", "application.view", str(a.id))  # who looked at personal data
-        return _manage_row(a, s.get(User, a.user_id)) | {
+        return _manage_row(a, s.get(User, a.user_id), staff) | {
             "form": apply_form.labelled(a.form or {}), "faculty": a.program.faculty.name_th if a.program.faculty else "",
             "documents": services.document_checklist(s, a.id)}
 
@@ -751,7 +751,7 @@ def manage_status(request: Request, app_id: int, body: StatusIn):
             a = services.review_application(s, staff, app_id, body.status, body.note)
         except services.RuleError as e:
             raise HTTPException(400, str(e))
-        return _manage_row(a, s.get(User, a.user_id))
+        return _manage_row(a, s.get(User, a.user_id), staff)
 
 
 @router.get("/manage/applications/{app_id}/documents/{kind}")

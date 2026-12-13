@@ -23,20 +23,33 @@ PURPOSE_ADMISSION = "admission"
 STATUS_TH = {"draft": "ฉบับร่าง ยังไม่ส่ง", "submitted": "ส่งแล้ว รอตอบรับ", "received": "รอตอบรับ",
              "acknowledged": "ได้รับใบสมัครแล้ว", "confirmed": "ยืนยันเอกสารเข้ารับการศึกษาแล้ว",
              "under_review": "กำลังพิจารณา", "accepted": "ผ่านการคัดเลือก", "rejected": "ไม่ผ่านการคัดเลือก",
-             "waitlisted": "สำรอง", "cancelled": "ยกเลิก"}
+             "waitlisted": "สำรอง", "docs_pending": "รอเอกสารเพิ่มเติม", "cancelled": "ยกเลิก"}
 # the three steps an applicant sees: waiting -> application received -> documents confirmed for enrolment
 STAGES = [("received", "รอตอบรับ"), ("acknowledged", "ได้รับใบสมัครแล้ว"),
           ("confirmed", "ยืนยันเอกสารเข้ารับการศึกษาแล้ว")]
 STAGE_OF = {"submitted": 0, "received": 0, "acknowledged": 1, "under_review": 1, "accepted": 1, "waitlisted": 1,
-            "confirmed": 2}
+            "docs_pending": 1, "confirmed": 2}
 # statuses admissions staff may set, from each status (only when applications are reviewed in this platform);
 # one step back is allowed so a wrong click can be undone
-REVIEW_FLOW = {"submitted": {"acknowledged", "rejected"}, "received": {"acknowledged", "rejected"},
-               "acknowledged": {"received", "confirmed", "under_review", "accepted", "rejected", "waitlisted"},
-               "under_review": {"acknowledged", "accepted", "rejected", "waitlisted"},
+REVIEW_FLOW = {"submitted": {"acknowledged", "docs_pending", "rejected"},
+               "received": {"acknowledged", "docs_pending", "rejected"},
+               "acknowledged": {"received", "confirmed", "docs_pending", "under_review", "accepted", "rejected",
+                                "waitlisted"},
+               "docs_pending": {"acknowledged", "confirmed", "under_review", "rejected"},
+               "under_review": {"acknowledged", "docs_pending", "accepted", "rejected", "waitlisted"},
                "accepted": {"confirmed", "under_review"}, "waitlisted": {"accepted", "rejected", "under_review"},
                "rejected": {"acknowledged"}, "confirmed": {"acknowledged"}}
 MANAGE_ROLES = ("staff", "executive", "admin")
+
+
+def allowed_statuses(role: str, current: str) -> set[str]:
+    """Statuses a manager may set next. Admins may set any status (to fix mistakes or close a case by hand);
+    others follow REVIEW_FLOW. Drafts stay the applicant's own."""
+    if current == "draft":
+        return set()
+    if role == "admin":
+        return set(STATUS_TH) - {"draft", current}
+    return set(REVIEW_FLOW.get(current, set()))
 
 
 class RuleError(Exception):
@@ -220,14 +233,21 @@ def manage_query(status: str = "", q: str = "", program_id: int | None = None):
     return stmt.order_by(Application.updated_at.desc(), Application.id.desc())
 
 
-def cancel_draft(s: Session, user: User, app_id: int) -> None:
+def cancel_application(s: Session, user: User, app_id: int) -> Application:
+    """The applicant withdraws an application at any time, sent or not, even after it was accepted.
+    A hand-off that has not gone out yet is dropped so the admissions system never receives it."""
     app = s.get(Application, app_id)
     if not app or app.user_id != user.id:
         raise RuleError("ไม่พบใบสมัคร")
-    if app.status != "draft":
-        raise RuleError("ยกเลิกได้เฉพาะฉบับร่าง ใบสมัครที่ส่งแล้วกรุณาติดต่อฝ่ายรับสมัคร")
+    if app.status == "cancelled":
+        raise RuleError("ใบสมัครนี้ยกเลิกไปแล้ว")
+    old = app.status
     app.status, app.confirm_token_hash, app.confirm_expires_at = "cancelled", None, None
-    audit(s, f"user:{user.id}", "application.cancel", str(app.id))
+    app.status_note, app.updated_at = "ผู้สมัครยกเลิกเอง", utcnow()
+    s.execute(delete(OutboxEvent).where(OutboxEvent.aggregate_id == app.id, OutboxEvent.status == "pending",
+                                        OutboxEvent.kind == "application.submitted"))
+    audit(s, f"user:{user.id}", "application.cancel", str(app.id), old=old)
+    return app
 
 
 def review_application(s: Session, staff: User, app_id: int, status: str, note: str) -> Application:
@@ -238,7 +258,7 @@ def review_application(s: Session, staff: User, app_id: int, status: str, note: 
     app = s.get(Application, app_id)
     if not app:
         raise RuleError("ไม่พบใบสมัคร")
-    if status not in REVIEW_FLOW.get(app.status, set()):
+    if status not in allowed_statuses(staff.role, app.status):
         raise RuleError(f"เปลี่ยนจาก {STATUS_TH[app.status]} เป็น {STATUS_TH.get(status, status)} ไม่ได้")
     old, app.status, app.status_note = app.status, status, (note or "").strip()[:500]
     app.updated_at = utcnow()
@@ -305,7 +325,7 @@ def round_dict(r: AdmissionRound) -> dict:
 DOC_KINDS = {"transcript": "ใบแสดงผลการเรียน (ปพ.1)", "photo": "รูปถ่ายหน้าตรง",
              "portfolio": "แฟ้มสะสมผลงาน / เกียรติบัตร", "other": "เอกสารอื่น ๆ"}
 DOC_MAX_BYTES = 5 * 1024 * 1024
-DOC_EDITABLE = ("draft", "submitted", "received")
+DOC_EDITABLE = ("draft", "submitted", "received", "docs_pending")
 _MAGIC = ((b"%PDF-", "application/pdf"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
 
 
