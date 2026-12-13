@@ -102,6 +102,7 @@ async function openApply(f, btn) {
   try {
     const data = await callTool("open_application_form", { program: f.slug || String(f.program_id) });
     if (!data || !data.sections) throw new Error("no form");
+    document.querySelector("main > .bar-top").hidden = true; // the form has its own header
     mountApplyForm(resultBox, data, { onBack: () => showResult(lastResult) });
     window.scrollTo(0, 0);
   } catch {
@@ -122,6 +123,7 @@ function summary(r) {
 }
 function showResult(r) {
   lastResult = r;
+  document.querySelector("main > .bar-top").hidden = false;
   resultBox.replaceChildren();
   resultBox.append(el("div", { class: "hero" },
     el("p", { class: "muted", text: "ผลของคุณ" }),

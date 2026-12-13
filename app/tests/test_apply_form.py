@@ -48,8 +48,8 @@ def test_missing_lists_required_fields_and_follows_show_if():
 
 
 def test_chat_schema_never_asks_for_the_national_id():
-    keys = {f["key"] for sec in af.schema(chat=True)["sections"] for f in sec["fields"]}
-    assert "national_id" not in keys and "birth_date" in keys
+    fields = {f["key"]: f for sec in af.schema(chat=True)["sections"] for f in sec["fields"]}
+    assert fields["national_id"]["type"] == "note" and fields["birth_date"]["type"] == "date"
     assert "national_id" in {f["key"] for sec in af.schema()["sections"] for f in sec["fields"]}
 
 

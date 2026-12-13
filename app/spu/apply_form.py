@@ -96,11 +96,16 @@ class FormError(ValueError):
     pass
 
 
+CHAT_NOTE = {"national_id": "ไม่ต้องกรอกในแชต แสดงบัตรตัวจริงหรือกรอกบนเว็บตอนยืนยันเอกสาร"}
+
+
 def schema(chat: bool = False) -> dict:
-    """The form for a renderer. chat=True leaves out what is never asked in a chat."""
-    sections = [{**sec, "fields": [f for f in sec["fields"] if not (chat and f.get("chat") is False)]}
-                for sec in SECTIONS]
-    return {"sections": sections, "defaults": DEFAULTS}
+    """The form for a renderer. chat=True shows a short note in place of what is never asked in a chat."""
+    def shown(f: dict) -> dict:
+        if chat and f.get("chat") is False:
+            return {"key": f["key"], "label": f["label"], "type": "note", "w": f.get("w", 1), "text": CHAT_NOTE[f["key"]]}
+        return f
+    return {"sections": [{**sec, "fields": [shown(f) for f in sec["fields"]]} for sec in SECTIONS], "defaults": DEFAULTS}
 
 
 def _thai_id_ok(v: str) -> bool:

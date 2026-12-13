@@ -43,6 +43,7 @@ function mountApplyForm(root, data, opts = {}) {
   }
   function control(f) {
     const v = values[f.key];
+    if (f.type === "note") return el("p", { class: "note", text: f.text });
     if (f.type === "select") {
       const s = el("select", { name: f.key }, el("option", { value: "", text: `เลือก${f.label}` }));
       f.opts.forEach((o) => s.append(el("option", { value: o, text: o, selected: o === v })));
@@ -88,7 +89,9 @@ function mountApplyForm(root, data, opts = {}) {
       grid.append(fieldBox({ key: "program_id", label: "คณะ / สาขา", req: true, w: 4, type: "x" }, prog),
                   fieldBox({ key: "round_id", label: "รอบรับสมัคร", req: true, w: 4, type: "x" }, rnd));
     } else {
-      sec.fields.forEach((f) => grid.append(fieldBox(f, control(f))));
+      sec.fields.forEach((f) => grid.append(f.type === "note"
+        ? el("div", { class: `f${f.w === 2 ? " w2" : ""}` }, el("span", { text: f.label }), control(f))
+        : fieldBox(f, control(f))));
     }
     form.append(el("section", { class: "sec" }, el("h3", { text: sec.title }), grid));
   });
@@ -109,7 +112,6 @@ function mountApplyForm(root, data, opts = {}) {
     data.consent ? null : el("label", { class: "tick" }, consent,
       el("span", { text: "ยินยอมให้มหาวิทยาลัยใช้ข้อมูลในใบสมัครเพื่อพิจารณารับเข้าศึกษาเท่านั้น (PDPA ถอนได้ทุกเมื่อ)" })),
     el("label", { class: "tick" }, agree, el("span", { text: "ข้อมูลถูกต้องและเป็นความจริง ยืนยันส่งใบสมัครเข้าระบบรับสมัคร" })),
-    el("p", { class: "muted", text: "เลขบัตรประชาชนไม่ต้องกรอกในแชต แสดงบัตรตัวจริงหรือกรอกบนเว็บตอนยืนยันเอกสาร" }),
     el("div", { class: "actions" }, send, save), errBox));
 
   function check() {
