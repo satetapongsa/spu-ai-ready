@@ -117,7 +117,7 @@ export default function Layout() {
       </main>
       <footer className="foot">
         <p className="wrap foot-line">
-          พัฒนาโดย <a href="https://taisolution.tech" rel="noopener">บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด</a>
+          พัฒนาโดย <a href="https://www.spu.ac.th" rel="noopener">คณะเทคโนโลยีสารสนเทศ สาขาวิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยศรีปทุม</a>
           {" · "}ข้อมูลจาก <a href="https://www.spu.ac.th" rel="noopener">spu.ac.th</a> (ระบบทดลอง ตรวจสอบก่อนสมัคร)
         </p>
       </footer>
