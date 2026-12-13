@@ -45,14 +45,24 @@ const esc = (s: unknown) =>
 const memory = new Map<string, { at: number; seo: PageSeo }>();
 const MEMORY_MAX = 300;
 
-async function fetchSeo(request: Request, path: string, backend: string): Promise<PageSeo | null> {
+// /quiz?code=1B2A3C...: the answers of the faculty quiz; that page then shows the result in plain HTML
+const QUIZ_CODE = /^[0-9A-Fa-f?\-\s.:)=]{1,200}$/;
+export const quizCode = (path: string, url: URL): string | null => {
+  const code = path === "/quiz" ? url.searchParams.get("code") : null;
+  return code && QUIZ_CODE.test(code) ? code : null;
+};
+
+async function fetchSeo(request: Request, path: string, backend: string, code: string | null = null)
+  : Promise<PageSeo | null> {
   try {
-    const res = await fetch(`${backend}/api/v1/seo?path=${encodeURIComponent(path)}`, {
+    const query = `path=${encodeURIComponent(path)}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
+    const res = await fetch(`${backend}/api/v1/seo?${query}`, {
       headers: { "X-Forwarded-For": request.headers.get("cf-connecting-ip") ?? "", Accept: "application/json" },
       signal: AbortSignal.timeout(SEO_TIMEOUT_MS),
     });
     if (!res.ok) return null;
     const seo = { ...((await res.json()) as PageSeo), site_url: res.headers.get(SITE_HEADER) };
+    if (code) return seo; // one person's result: never kept for other visitors
     if (memory.size >= MEMORY_MAX) memory.delete(memory.keys().next().value as string);
     memory.set(path, { at: Date.now(), seo });
     return seo;
@@ -116,7 +126,9 @@ export async function renderPage(request: Request, assets: Assets, backendUrl: s
   const backend = (backendUrl || "").replace(/\/+$/, "");
   const [shell, raw] = await Promise.all([
     assets.fetch(new Request(new URL("/", url), { headers: request.headers })),
-    validBackend(backend) ? loadSeo(request, path, backend, ctx) : Promise.resolve(null),
+    !validBackend(backend) ? Promise.resolve(null)
+      : quizCode(path, url) ? fetchSeo(request, path, backend, quizCode(path, url))
+      : loadSeo(request, path, backend, ctx),
   ]);
   // links, canonical, og:image and JSON-LD follow the domain this page was opened on
   const seo: PageSeo | null = raw ? JSON.parse(siteSwap(raw.site_url, url.origin)(JSON.stringify(raw))) : null;

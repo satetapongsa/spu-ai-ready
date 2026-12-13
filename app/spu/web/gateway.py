@@ -215,6 +215,7 @@ def match_submit(body: SkillsIn, subject: str = Depends(gateway_caller)):
             raise _rule(e)
     for f in [*out["top"], *([out["target"]] if out["target"] else [])]:
         f["url"] = f"{config.SITE_URL}/programs/{f['slug']}"
+    out["result_url"] = config.SITE_URL + out["result_path"]  # the same result on the website
     return out
 
 

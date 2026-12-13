@@ -13,9 +13,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from . import aeo, config
+from . import match as matcher
+from .assessment import AnswerError
 from .knowledge import tuition_th
 from .models import AdmissionRound, Faculty, KbDocument, Program
-from .services import round_dict
+from .services import program_infos, round_dict
 
 SITE_NAME = "SPU AI Ready"
 DESC_CHARS = 160
@@ -134,10 +136,58 @@ MOVED = {
 }
 
 
-def page_seo(s: Session, path: str) -> dict:
-    """SEO data for one path of the web app. Unknown paths get status 404 and noindex, moved ones 301 + location."""
+def _quiz_html(base: str) -> str:
+    """All 11 questions in plain HTML, so an AI that reads the page can run the quiz in its own chat."""
+    parts, part = [], None
+    for n, q in enumerate(matcher.questions()["questions"], 1):
+        if q["part"] != part:
+            part = q["part"]
+            parts.append("<h2>ส่วนที่ 1: ชอบแบบไหน (ไม่มีถูกผิด)</h2>" if part == "vibe"
+                         else "<h2>ส่วนที่ 2: โจทย์สั้น ๆ ข้อละ 1 ทักษะ (ผิดได้ ข้ามได้)</h2>")
+        opts = "".join(f"<li>{matcher.LETTERS[i]}) {escape(o['label'])}</li>" for i, o in enumerate(q["options"]))
+        parts.append(f"<h3>{n}. {escape(q['question'])}</h3><ul>{opts}</ul>")
+    return (f"<h2>วิธีใช้ในแชต AI</h2><p>ถามผู้ใช้ทั้ง 11 ข้อ ให้ตอบเป็นตัวอักษร แล้วเปิดลิงก์ผล เช่น "
+            f'<a href="/quiz?code=1B2A3C4D5A6C7B8A9D10B11C">{escape(base)}/quiz?code=1B2A3C4D5A6C7B8A9D10B11C</a> '
+            "(ข้อ 6-11 ข้ามได้ ใส่ - เช่น 9-) หน้านั้นแสดงคณะที่ใช่ 3 อันดับพร้อม % เข้ากัน ส่งลิงก์ให้ผู้ใช้เปิดดูได้</p>"
+            + "".join(parts))
+
+
+def _quiz_result(s: Session, code: str) -> dict | None:
+    """The result for a /quiz?code= link, as plain HTML (never indexed). None when the code is not a valid answer."""
+    try:
+        r = matcher.evaluate({"code": code}, program_infos(s))
+    except AnswerError:
+        return None
+    rows = "".join(
+        f'<li><a href="/programs/{escape(f["slug"])}">{escape(f["name_th"])}</a> ({escape(f["faculty"])}) '
+        f'เข้ากัน {f["match"]}% (ใจชอบ {f["like"]}%, พร้อมเรียน {f["ready"]}%)'
+        + (f' เพราะชอบ{escape(" และ".join(f["reasons"]))}' if f["reasons"] else "")
+        + (f' ฝึกเพิ่ม: {escape(f["gaps"][0]["label"])}' if f["gaps"] else "")
+        + f' · <a href="/apply?program={f["program_id"]}">สมัครสาขานี้</a></li>' for f in r["top"])
+    skills = "".join(f"<li>{escape(k['label'])} {k['score']}%</li>" for k in r["skills"])
+    top = r["top"][0] if r["top"] else None
+    title = f"ผลหาคณะที่ใช่: {r['type']['name']}"
+    desc = (f"คำตอบ {r['answer_code']} ได้{r['type']['name']} คณะที่ใช่อันดับ 1 {top['name_th']} ({top['faculty']}) "
+            f"เข้ากัน {top['match']}%") if top else r["type"]["about"]
+    body = (f"<h1>{escape(title)}</h1><p>คำตอบ: {escape(r['answer_code'])}</p><p>{escape(r['type']['about'])}</p>"
+            f"<h2>คณะที่ใช่ 3 อันดับ (% เข้ากัน = 60% ใจชอบ + 40% พร้อมเรียน)</h2><ol>{rows}</ol>"
+            f"<h2>ทักษะตอนนี้ (ตอบถูก {r['correct']} จาก {r['total']} ข้อ)</h2><ul>{skills}</ul>"
+            f"<p>{escape(r['note'])}</p><p><a href=\"/quiz\">ทำแบบทดสอบใหม่</a></p>")
+    out = _result("/quiz", title, desc, body, index=False)
+    return out
+
+
+def page_seo(s: Session, path: str, code: str | None = None) -> dict:
+    """SEO data for one path of the web app. Unknown paths get status 404 and noindex, moved ones 301 + location.
+
+    code: the answers in a /quiz?code= link; that page then carries the result (noindex, canonical /quiz).
+    """
     path = "/" + path.strip().lstrip("/").split("?")[0].split("#")[0][:200]
     path = path.rstrip("/") or "/"
+    if path == "/quiz" and code:
+        shown = _quiz_result(s, code[:matcher.MAX_CODE])
+        if shown:
+            return shown
     result = _page_seo(s, path)
     if result["status"] == 404 and path in MOVED:
         result = {**result, "status": 301, "location": config.SITE_URL + MOVED[path]}
@@ -257,7 +307,8 @@ def _page_seo(s: Session, path: str) -> dict:
 
     if path in STATIC:
         title, desc = STATIC[path]
-        return _result(path, title, desc, f"<h1>{escape(title)}</h1><p>{escape(desc)}</p>",
+        extra = _quiz_html(base) if path == "/quiz" else ""
+        return _result(path, title, desc, f"<h1>{escape(title)}</h1><p>{escape(desc)}</p>{extra}",
                        [_breadcrumb(base, [home_crumb, (title, path)])])
 
     return not_found(path)

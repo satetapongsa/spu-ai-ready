@@ -11,7 +11,7 @@ from __future__ import annotations
 import hmac
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -321,11 +321,12 @@ def connect_info():
 
 
 @router.get("/seo")
-def seo(request: Request, path: str = "/"):
-    """Title, description, JSON-LD and plain HTML for one page; the edge worker puts it into index.html."""
+def seo(request: Request, path: str = "/", code: str | None = Query(None, max_length=200)):
+    """Title, description, JSON-LD and plain HTML for one page; the edge worker puts it into index.html.
+    code: answers from a /quiz?code= link, so the page shows that result without JavaScript."""
     rate_limit(request, "seo", config.RATE_PUBLIC_PER_MIN * 2)
     with session_scope() as s:
-        return page_seo(s, path)
+        return page_seo(s, path, code)
 
 
 @router.get("/stats/mcp")
