@@ -14,17 +14,29 @@ from .integrations.admissions import get_backend
 from . import assessment as quiz
 from .models import (AccessToken, AdmissionRound, Application, ApplicationDocument, Assessment, AuditLog, Consent,
                      EmailToken, Faculty, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
+from . import apply_form
 from .recommend import ProgramProfile, recommend
 from .security import new_token, token_hash
 
 PURPOSE_ADMISSION = "admission"
 
-STATUS_TH = {"draft": "ฉบับร่าง รอผู้สมัครยืนยัน", "submitted": "ส่งแล้ว รอส่งต่อระบบรับสมัคร",
-             "received": "ระบบรับสมัครได้รับแล้ว", "under_review": "กำลังพิจารณา", "accepted": "ผ่านการคัดเลือก",
-             "rejected": "ไม่ผ่านการคัดเลือก", "waitlisted": "สำรอง", "cancelled": "ยกเลิก"}
-# statuses staff may set, from each status (only when applications are reviewed in this platform)
-REVIEW_FLOW = {"received": {"under_review", "rejected"}, "under_review": {"accepted", "rejected", "waitlisted"},
-               "waitlisted": {"accepted", "rejected"}}
+STATUS_TH = {"draft": "ฉบับร่าง ยังไม่ส่ง", "submitted": "ส่งแล้ว รอตอบรับ", "received": "รอตอบรับ",
+             "acknowledged": "ได้รับใบสมัครแล้ว", "confirmed": "ยืนยันเอกสารเข้ารับการศึกษาแล้ว",
+             "under_review": "กำลังพิจารณา", "accepted": "ผ่านการคัดเลือก", "rejected": "ไม่ผ่านการคัดเลือก",
+             "waitlisted": "สำรอง", "cancelled": "ยกเลิก"}
+# the three steps an applicant sees: waiting -> application received -> documents confirmed for enrolment
+STAGES = [("received", "รอตอบรับ"), ("acknowledged", "ได้รับใบสมัครแล้ว"),
+          ("confirmed", "ยืนยันเอกสารเข้ารับการศึกษาแล้ว")]
+STAGE_OF = {"submitted": 0, "received": 0, "acknowledged": 1, "under_review": 1, "accepted": 1, "waitlisted": 1,
+            "confirmed": 2}
+# statuses admissions staff may set, from each status (only when applications are reviewed in this platform);
+# one step back is allowed so a wrong click can be undone
+REVIEW_FLOW = {"submitted": {"acknowledged", "rejected"}, "received": {"acknowledged", "rejected"},
+               "acknowledged": {"received", "confirmed", "under_review", "accepted", "rejected", "waitlisted"},
+               "under_review": {"acknowledged", "accepted", "rejected", "waitlisted"},
+               "accepted": {"confirmed", "under_review"}, "waitlisted": {"accepted", "rejected", "under_review"},
+               "rejected": {"acknowledged"}, "confirmed": {"acknowledged"}}
+MANAGE_ROLES = ("staff", "executive", "admin")
 
 
 class RuleError(Exception):
@@ -84,24 +96,11 @@ def revoke_token(s: Session, user: User, token_id: int) -> None:
 
 
 # --- applications -------------------------------------------------------------
-FORM_FIELDS = {"school": 200, "gpa": 4, "phone": 20, "note": 500}
-
-
 def clean_form(form: dict | None) -> dict:
-    out = {}
-    for k, limit in FORM_FIELDS.items():
-        v = (form or {}).get(k)
-        if v is not None and str(v).strip():
-            out[k] = str(v).strip()[:limit]
-    if "gpa" in out:
-        try:
-            g = float(out["gpa"])
-        except ValueError:
-            raise RuleError("GPA ต้องเป็นตัวเลข 0.00-4.00")
-        if not 0 <= g <= 4:
-            raise RuleError("GPA ต้องอยู่ระหว่าง 0.00-4.00")
-        out["gpa"] = f"{g:.2f}"
-    return out
+    try:
+        return apply_form.clean(form)
+    except apply_form.FormError as e:
+        raise RuleError(str(e))
 
 
 def start_application(s: Session, user: User, program_id: int, round_id: int, form: dict | None = None,
@@ -124,8 +123,9 @@ def start_application(s: Session, user: User, program_id: int, round_id: int, fo
     if app is None:
         app = Application(user_id=user.id, program_id=program_id, round_id=round_id, status="draft", form=data)
         s.add(app)
-    else:
-        app.status, app.form = "draft", data or app.form
+    else:  # the web form sends everything; a chat may send a few fields at a time
+        app.status = "draft"
+        app.form = data if actor == "web" else {**(app.form or {}), **data}
     raw = new_token("cf_")
     app.confirm_token_hash = token_hash(raw)
     app.confirm_expires_at = now + timedelta(minutes=config.CONFIRM_LINK_MINUTES)
@@ -168,6 +168,9 @@ def submit_draft(s: Session, user: User, app_id: int, via: str = "mcp") -> Appli
 def _submit(s: Session, user: User, app: Application, via: str) -> Application:
     if config.REQUIRE_VERIFIED_EMAIL and not user.email_verified_at:
         raise RuleError("กรุณายืนยันอีเมลก่อนส่งใบสมัคร (ดูลิงก์ในอีเมล หรือกดส่งลิงก์ใหม่ที่หน้าบัญชี)")
+    gaps = apply_form.missing(app.form or {})
+    if gaps:
+        raise RuleError("กรอกใบสมัครให้ครบก่อนส่ง ยังขาด: " + ", ".join(gaps))
     app.status, app.submitted_at = "submitted", utcnow()
     app.confirm_token_hash, app.confirm_expires_at = None, None
     s.add(OutboxEvent(kind="application.submitted", aggregate_id=app.id, payload=submission_payload(user, app)))
@@ -183,6 +186,40 @@ def submission_payload(user: User, app: Application) -> dict:
             "consent": {"purpose": PURPOSE_ADMISSION, "version": config.CONSENT_VERSION}}
 
 
+def submit_form(s: Session, user: User, program_id: int, round_id: int, form: dict, via: str) -> Application:
+    """Save the whole form and send it in one step: the user pressed the final send button themself."""
+    app, _ = start_application(s, user, program_id, round_id, form, actor="web")
+    return _submit(s, user, app, via=via)
+
+
+def form_prefill(s: Session, user: User, program_id: int | None = None, round_id: int | None = None) -> dict:
+    """What the applicant typed last time: the draft for this program and round, else the newest application."""
+    apps = my_applications(s, user)
+    same = next((a for a in apps if a.program_id == program_id and a.round_id == round_id and a.form), None)
+    latest = next((a for a in apps if a.form), None)
+    src = same or latest
+    return dict(src.form) if src else {}
+
+
+def stage_of(status: str) -> int | None:
+    return STAGE_OF.get(status)
+
+
+def manage_query(status: str = "", q: str = "", program_id: int | None = None):
+    """All applications that were sent (drafts belong to the applicant), newest first, for admissions staff."""
+    stmt = (select(Application).join(User, User.id == Application.user_id)
+            .where(Application.status.not_in(["draft"]))
+            .options(selectinload(Application.program), selectinload(Application.round)))
+    if status:
+        stmt = stmt.where(Application.status == status)
+    if program_id:
+        stmt = stmt.where(Application.program_id == program_id)
+    if q:
+        like = f"%{q.strip()[:80]}%"
+        stmt = stmt.where(User.full_name.ilike(like) | User.email.ilike(like))
+    return stmt.order_by(Application.updated_at.desc(), Application.id.desc())
+
+
 def cancel_draft(s: Session, user: User, app_id: int) -> None:
     app = s.get(Application, app_id)
     if not app or app.user_id != user.id:
@@ -194,7 +231,7 @@ def cancel_draft(s: Session, user: User, app_id: int) -> None:
 
 
 def review_application(s: Session, staff: User, app_id: int, status: str, note: str) -> Application:
-    if staff.role not in ("staff", "admin"):
+    if staff.role not in MANAGE_ROLES:
         raise RuleError("ไม่มีสิทธิ์")
     if not get_backend().reviews_here:
         raise RuleError("ระบบเชื่อมกับระบบรับสมัครของมหาวิทยาลัยอยู่ สถานะต้องเปลี่ยนที่ระบบนั้น")
@@ -203,7 +240,8 @@ def review_application(s: Session, staff: User, app_id: int, status: str, note: 
         raise RuleError("ไม่พบใบสมัคร")
     if status not in REVIEW_FLOW.get(app.status, set()):
         raise RuleError(f"เปลี่ยนจาก {STATUS_TH[app.status]} เป็น {STATUS_TH.get(status, status)} ไม่ได้")
-    old, app.status, app.status_note = app.status, status, note.strip()[:500]
+    old, app.status, app.status_note = app.status, status, (note or "").strip()[:500]
+    app.updated_at = utcnow()
     audit(s, f"user:{staff.id}", "application.review", str(app.id), old=old, new=status)
     return app
 

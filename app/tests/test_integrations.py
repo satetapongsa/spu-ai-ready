@@ -83,7 +83,10 @@ def test_external_status_is_mapped(monkeypatch):
 def test_review_flow_only_uses_known_statuses():
     for src, targets in REVIEW_FLOW.items():
         assert src in STATUS_TH and targets <= set(STATUS_TH)
-    assert "draft" not in REVIEW_FLOW and "accepted" not in REVIEW_FLOW  # final and private states cannot change
+    assert "draft" not in REVIEW_FLOW and "cancelled" not in REVIEW_FLOW  # private and final states cannot change
+    # the three steps the applicant sees go forward one at a time, and one step back to undo a wrong click
+    assert "acknowledged" in REVIEW_FLOW["received"] and "confirmed" in REVIEW_FLOW["acknowledged"]
+    assert "confirmed" not in REVIEW_FLOW["received"] and REVIEW_FLOW["confirmed"] == {"acknowledged"}
 
 
 def test_ngram_embedder_dimensions():

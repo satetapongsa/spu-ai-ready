@@ -48,7 +48,7 @@ def mcp_usage(s: Session, days: int = DAYS) -> dict:
 
 
 # statuses that count as a real application (the applicant confirmed it)
-SENT = ("submitted", "received", "under_review", "accepted", "rejected", "waitlisted")
+SENT = ("submitted", "received", "acknowledged", "confirmed", "under_review", "accepted", "rejected", "waitlisted")
 WEEKS = 12
 
 
