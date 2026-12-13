@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หาคณะที่ใช่ | SPU AI Ready</title>
+<style>
+  :root { --bg: #ffffff; --ink: #1c1d2b; --muted: #636678; --line: #e4e5ee; --wash: #f4f5f9; --accent: #c2186b;
+    --accent-soft: #fde7f1; --on-accent: #fff; --ok: #1f7a4d; color-scheme: light; }
+  :root[data-theme="dark"] { --bg: #151827; --ink: #eef0f7; --muted: #9a9eb4; --line: #2b3049; --wash: #1c2034;
+    --accent: #f472b6; --accent-soft: #3a1a2e; --on-accent: #1c1d2b; --ok: #6fd3a0; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Sarabun", system-ui, sans-serif; }
+  main { padding: 16px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 2px; }
+  h2 { font-size: .95rem; margin: 18px 0 8px; color: var(--muted); font-weight: 600; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .bar-top { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 0 10px; border-bottom: 1px solid var(--line); }
+  .progress { height: 6px; background: var(--wash); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 0 0 10px; padding: 10px 12px 12px; }
+  legend { padding: 0 4px; font-weight: 600; }
+  .num { display: inline-block; min-width: 1.6em; color: var(--accent); }
+  .tag { font-size: .75rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 6px; }
+  .opts label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 10px; cursor: pointer; background: var(--wash); font-size: .9rem; }
+  .opts input { position: absolute; opacity: 0; pointer-events: none; }
+  .opts label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .opts label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .letter { font-weight: 700; color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 4px; }
+  button { font: inherit; border-radius: 999px; padding: 9px 18px; border: 1px solid var(--accent); cursor: pointer;
+    background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .code { font-family: ui-monospace, monospace; font-size: .8rem; background: var(--wash); padding: 2px 6px; border-radius: 6px; }
+  .err { color: #b42318; margin-top: 8px; }
+  .hero { background: var(--accent-soft); border-radius: 14px; padding: 14px 16px; }
+  .hero b { color: var(--accent); }
+  .fit { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .fit-head { display: flex; gap: 10px; align-items: center; }
+  .rank { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+    display: grid; place-items: center; font-weight: 700; flex: none; }
+  .fit-name { flex: 1; min-width: 0; }
+  .pct { font-size: 1.6rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .pct small { font-size: .9rem; }
+  .meter { display: grid; grid-template-columns: 6.5em 1fr 3em; gap: 8px; align-items: center; font-size: .85rem; margin-top: 4px; }
+  .meter .track { height: 8px; background: var(--wash); border-radius: 4px; overflow: hidden; }
+  .meter .track span { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+  .meter b { text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); }
+  .links { display: flex; gap: 12px; margin-top: 8px; font-size: .85rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar-top">
+    <h1>หาคณะที่ใช่ 11 ข้อ</h1>
+    <p class="muted">ชุดเดียวกับหน้าเว็บ แตะคำตอบได้ทุกข้อ แล้วกดดูผลทีเดียว ไม่เก็บคำตอบ ไม่ต้องสมัคร</p>
+    <div class="progress" aria-hidden="true"><span id="prog"></span></div>
+  </div>
+  <form id="quiz" novalidate></form>
+  <section id="result" hidden aria-live="polite"></section>
+</main>
+<script>
+const QUIZ = __QUIZ__;
+const SITE = __SITE__;
+const LETTERS = "ABCDEF";
+const form = document.getElementById("quiz");
+const resultBox = document.getElementById("result");
+
+/* ---- host bridge: ChatGPT (window.openai) or the MCP Apps postMessage protocol ---- */
+const oa = window.openai;
+let seq = 0;
+const waiting = {};
+function rpc(method, params) {
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    waiting[id] = { resolve, reject };
+    window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+    setTimeout(() => { if (waiting[id]) { delete waiting[id]; reject(new Error("timeout")); } }, 20000);
+  });
+}
+function notify(method, params) { window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*"); }
+window.addEventListener("message", (e) => {
+  if (e.source !== window.parent) return;
+  const m = e.data;
+  if (!m || m.jsonrpc !== "2.0") return;
+  if (m.id != null && waiting[m.id] && !m.method) {
+    const w = waiting[m.id]; delete waiting[m.id];
+    m.error ? w.reject(new Error(m.error.message || "error")) : w.resolve(m.result);
+  } else if (m.method === "ui/notifications/host-context-changed") {
+    applyTheme(m.params);
+  }
+});
+function applyTheme(ctx) {
+  const t = ctx && ctx.theme;
+  if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+}
+if (oa) {
+  applyTheme({ theme: oa.theme });
+} else {
+  if (window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+  rpc("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "spu-faculty-quiz", version: "1.0.0" },
+                         clientInfo: { name: "spu-faculty-quiz", version: "1.0.0" }, appCapabilities: {}, capabilities: {} })
+    .then((r) => { applyTheme(r && r.hostContext); notify("ui/notifications/initialized", {}); })
+    .catch(() => undefined);
+}
+async function callTool(name, args) {
+  const r = oa ? await oa.callTool(name, args) : await rpc("tools/call", { name, arguments: args });
+  if (r && r.structuredContent && Object.keys(r.structuredContent).length) return r.structuredContent;
+  const text = r && r.content && r.content.find((c) => c.type === "text");
+  return text ? JSON.parse(text.text) : r;
+}
+async function sendToChat(text) {
+  if (oa && oa.sendFollowUpMessage) return oa.sendFollowUpMessage({ prompt: text });
+  try { await rpc("ui/message", { role: "user", content: [{ type: "text", text }] }); }
+  catch { await rpc("ui/message", { role: "user", content: { type: "text", text } }); }
+}
+function openLink(url) {
+  if (oa && oa.openExternal) return oa.openExternal({ href: url });
+  rpc("ui/open-link", { url }).catch(() => window.open(url, "_blank", "noopener"));
+}
+const resize = () => notify("ui/notifications/size-changed",
+  { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight });
+if (!oa && window.ResizeObserver) new ResizeObserver(resize).observe(document.body);
+
+/* ---- the form: plain DOM with textContent only (labels come from our server, still never as HTML) ---- */
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+  }
+  kids.forEach((k) => k && n.append(k));
+  return n;
+}
+const questions = QUIZ.questions;
+let part = null;
+questions.forEach((q, i) => {
+  if (q.part !== part) {
+    part = q.part;
+    form.append(el("h2", { text: part === "vibe" ? "ส่วนที่ 1: ชอบแบบไหน (ไม่มีถูกผิด)"
+                                                  : "ส่วนที่ 2: ลองโจทย์สั้น ๆ ทักษะละ 1 ข้อ (ผิดได้ ข้ามได้)" }));
+  }
+  const fs = el("fieldset");
+  const legend = el("legend", {}, el("span", { class: "num", text: `${i + 1}.` }), q.question);
+  if (q.skill_label) legend.append(el("span", { class: "tag", text: q.skill_label }));
+  fs.append(legend);
+  const opts = el("div", { class: "opts" });
+  q.options.forEach((o, j) => {
+    const input = el("input", { type: "radio", name: q.id, value: o.id });
+    opts.append(el("label", {}, input, el("span", { class: "letter", text: LETTERS[j] }), el("span", { text: o.label })));
+  });
+  fs.append(opts);
+  form.append(fs);
+});
+const vibeIds = questions.filter((q) => q.part === "vibe").map((q) => q.id);
+const submit = el("button", { type: "button", text: "ดูคณะที่ใช่" });
+const hint = el("span", { class: "muted" });
+const codeLine = el("p", { class: "muted" });
+const errBox = el("p", { class: "err", role: "alert" });
+form.append(el("div", { class: "actions" }, submit, hint), codeLine, errBox);
+
+function picks() {
+  const out = {};
+  new FormData(form).forEach((v, k) => { out[k] = String(v); });
+  return out;
+}
+function answerCode(p) {
+  return questions.map((q, i) => {
+    const j = q.options.findIndex((o) => o.id === p[q.id]);
+    return `${i + 1}${j < 0 ? "-" : LETTERS[j]}`;
+  }).join(" ");
+}
+function refresh() {
+  const p = picks();
+  const done = Object.keys(p).length;
+  const vibes = vibeIds.filter((id) => p[id]).length;
+  document.getElementById("prog").style.width = `${(100 * done) / questions.length}%`;
+  submit.disabled = vibes < 3;
+  hint.textContent = vibes < 3 ? `ตอบส่วนที่ 1 อีก ${3 - vibes} ข้อเพื่อดูผล` : `ตอบแล้ว ${done}/${questions.length} ข้อ`;
+  codeLine.textContent = done ? `หรือพิมพ์คำตอบนี้ในแชต: ${answerCode(p)}` : "";
+}
+form.addEventListener("change", refresh);
+refresh();
+
+/* ---- result: the same numbers as the website ---- */
+function meter(label, value) {
+  const track = el("span", { class: "track" }, el("span"));
+  track.firstChild.style.width = `${Math.max(0, Math.min(100, value))}%`;
+  return el("div", { class: "meter" }, el("span", { text: label }), track, el("b", { text: `${value}%` }));
+}
+function fitCard(f, rank) {
+  const head = el("div", { class: "fit-head" },
+    rank ? el("span", { class: "rank", text: String(rank) }) : null,
+    el("div", { class: "fit-name" }, el("b", { text: f.name_th }), el("div", { class: "muted", text: f.faculty })),
+    el("span", { class: "pct", text: String(f.match) }, el("small", { text: "%" })));
+  const card = el("div", { class: "fit" }, head, meter("ใจชอบ", f.like), meter("พร้อมเรียน", f.ready));
+  if (f.reasons && f.reasons.length) card.append(el("p", { class: "muted", text: `เพราะคุณชอบ${f.reasons.join(" และ")}` }));
+  if (f.gaps && f.gaps[0]) card.append(el("p", { class: "muted", text: `ฝึกเพิ่ม: ${f.gaps[0].label} ${f.gaps[0].tip}` }));
+  const links = el("div", { class: "links" });
+  const more = el("a", { href: "#", text: "ดูหลักสูตร" });
+  more.addEventListener("click", (e) => { e.preventDefault(); openLink(f.url || `${SITE}/programs/${f.slug}`); });
+  const apply = el("a", { href: "#", text: "สมัครสาขานี้" });
+  apply.addEventListener("click", (e) => { e.preventDefault(); openLink(`${SITE}/apply?program=${f.program_id}`); });
+  links.append(more, apply);
+  card.append(links);
+  return card;
+}
+function summary(r) {
+  const top = r.top.map((f, i) => `${i + 1}) ${f.name_th} (${f.faculty}) ${f.match}%`).join(", ");
+  return `ผลแบบทดสอบหาคณะที่ใช่ของฉัน: ${r.type.name} | ${top} ช่วยแนะนำต่อหน่อย`;
+}
+function showResult(r) {
+  resultBox.replaceChildren();
+  resultBox.append(el("div", { class: "hero" },
+    el("p", { class: "muted", text: "ผลของคุณ" }),
+    el("p", {}, "คุณคือ ", el("b", { text: r.type.name })),
+    el("p", { class: "muted", text: r.type.about })));
+  resultBox.append(el("h2", { text: "คณะที่ใช่ 3 อันดับ (% เข้ากัน = 60% ใจชอบ + 40% พร้อมเรียน)" }));
+  r.top.forEach((f, i) => resultBox.append(fitCard(f, i + 1)));
+  resultBox.append(el("h2", { text: `ทักษะตอนนี้ (ตอบถูก ${r.correct} จาก ${r.total} ข้อ)` }));
+  r.skills.forEach((s) => resultBox.append(meter(s.label, s.score)));
+  const again = el("button", { type: "button", class: "ghost", text: "ทำใหม่" });
+  again.addEventListener("click", () => { form.reset(); refresh(); form.hidden = false; resultBox.hidden = true; window.scrollTo(0, 0); });
+  const ask = el("button", { type: "button", text: "ให้ AI แนะนำต่อ" });
+  ask.addEventListener("click", () => { ask.disabled = true; sendToChat(summary(r)).catch(() => { ask.disabled = false; }); });
+  resultBox.append(el("div", { class: "actions" }, ask, again), el("p", { class: "muted", text: r.note }));
+  form.hidden = true;
+  resultBox.hidden = false;
+  window.scrollTo(0, 0);
+}
+// a click handler, not form submit: chat hosts sandbox this frame without allow-forms, so submit never fires
+form.addEventListener("submit", (e) => e.preventDefault());
+submit.addEventListener("click", async () => {
+  errBox.textContent = "";
+  submit.disabled = true;
+  submit.textContent = "กำลังประมวลผล...";
+  try {
+    const r = await callTool("check_faculty_match", { picks: picks() });
+    if (!r || r.error || !r.top) throw new Error((r && r.error) || "no result");
+    showResult(r);
+  } catch (err) {
+    errBox.textContent = `ส่งผลไม่สำเร็จ (${err.message}) พิมพ์คำตอบนี้ในแชตแทนได้: ${answerCode(picks())}`;
+  } finally {
+    submit.textContent = "ดูคณะที่ใช่";
+    refresh();
+  }
+});
+</script>
+</body>
+</html>
