@@ -4,7 +4,14 @@
 
 พัฒนาโดย **บริษัท ที.เอ.ไอ. โซลูชั่นเซอร์วิส จำกัด** (T.A.I. Solution Service Co., Ltd.) สำหรับมหาวิทยาลัยศรีปทุม
 
-สรุปสำหรับอาจารย์และผู้บริหาร: [docs/project-overview.md](docs/project-overview.md) · สไลด์: [docs/SPU-AI-Ready-Overview.pptx](docs/SPU-AI-Ready-Overview.pptx)
+| อ่านอะไร | สำหรับ |
+|---|---|
+| [docs/project-overview.md](docs/project-overview.md) | สรุปโปรเจคสำหรับอาจารย์และผู้บริหาร |
+| [docs/SPU-AI-Ready-Executive.pptx](docs/SPU-AI-Ready-Executive.pptx) | สไลด์นำเสนอผู้บริหาร (ภาพรวม คุณค่า การทำงาน) |
+| [docs/system-guide.md](docs/system-guide.md) | เอกสารระบบและการเชื่อมต่อ: ส่วนผู้ใช้ และส่วนนักพัฒนา |
+| [docs/quiz-logic.md](docs/quiz-logic.md) | แบบทดสอบหาคณะที่ใช่คิดยังไง พร้อมตัวอย่างคำนวณ |
+
+![ใช้งานยังไง](docs/diagrams/user-journey.png)
 
 > ข้อมูลในระบบเป็นข้อมูลตัวอย่าง (ค่าเล่าเรียนและวันที่สมมติ) สำหรับพัฒนาและทดสอบ ยังไม่ใช่ข้อมูลทางการของมหาวิทยาลัย
 
@@ -31,9 +38,10 @@
 | **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 มีหน้าคณะ ลิงก์หลักสูตรที่เกี่ยวข้อง รูปพรีวิวลิงก์ และรองรับ Search Console (รายละเอียด [docs/seo.md](docs/seo.md)) |
 | **ยืนยันอีเมลและลืมรหัสผ่าน** | สมัครแล้วได้อีเมลยืนยัน (`/verify-email`) หน้า `/forgot-password` ส่งลิงก์ตั้งรหัสใหม่ (`/reset-password`, ใช้ได้ 30 นาที ครั้งเดียว) เก็บเฉพาะค่า hash ของลิงก์ ตั้งรหัสใหม่แล้วทุกเครื่องถูกออกจากระบบ ส่งผ่าน SMTP ทั่วไป (Gmail app password หรือ SMTP ของมหาวิทยาลัย) ในเครื่องใช้ Mailpit ดูอีเมลที่ http://localhost:8025 |
 | **แดชบอร์ดผู้บริหาร** | `/exec` สำหรับบทบาท executive/admin: ยอดใบสมัคร ผู้สมัคร เส้นทางผู้สมัคร คณะ หลักสูตร รอบ แนวโน้มรายสัปดาห์ สาขาที่แบบทดสอบแนะนำ และการใช้งาน AI (7/30/90 วัน) ตัวเลขรวมเท่านั้น ถามผ่านแอป AI ได้ด้วยเครื่องมือ `admissions_dashboard` |
-| **MCP Server ครบ 3 ระดับ** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (ค้นหา ทำแบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ ผลแบบทดสอบ) และ **prompts** (หาสาขาที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) สาธารณะ 13 tools (รวมแบบทดสอบหาคณะที่ใช่ `get_faculty_quiz`, `apply_for_program` ที่ให้ลิงก์สมัครที่เลือกสาขาและรอบไว้แล้ว และแบบประเมินทักษะ), ผู้สมัคร 16 tools ผ่าน OAuth 2.1 |
+| **MCP Server ครบ 3 ระดับ + UI** | ผู้ใช้เพิ่ม SPU เป็น connector ในแอป AI แล้วใช้ได้ทั้ง **tools** (เมนูเริ่มต้น ค้นหา แบบทดสอบ สมัคร แนบเอกสาร ส่งใบสมัคร), **resources** (คณะ หลักสูตร รอบรับสมัคร คำถามแบบทดสอบ) **prompts** (เริ่มต้น หาคณะที่ใช่ สมัครเลย เทียบหลักสูตร ถามเรื่องรับสมัคร) และ **ฟอร์มในแชต** (MCP Apps `ui://spu/faculty-quiz.html`) สาธารณะ 9 tools, ผู้สมัคร 12 tools ผ่าน OAuth 2.1 |
+| **ไกด์นำทางในแชต AI** | พิมพ์ "SPU" หรือ "เริ่ม" ได้เมนู 5 ทาง (`spu_start`, prompt `start`) ทุกผลลัพธ์ของ tool มี `next_prompts` และ server instructions สั่งให้ AI ปิดท้ายทุกคำตอบด้วยคำถามแนะนำ 2–4 ข้อ นำผู้ใช้จากยังไม่รู้จะเรียนอะไร ไปถึงสาขาที่ใช่ รอบรับสมัคร และการสมัคร |
 | **แบบทดสอบหาคณะที่ใช่ (หน้าเดียว)** | หน้าแรกและ `/quiz` ตอบ 11 ข้อแบบแตะครั้งเดียวราว 2 นาที: 5 ข้อแรกถามว่าชอบแบบไหน (เช่น วันหยุดชอบทำอะไร) อีก 6 ข้อเป็นโจทย์สั้น ๆ 1 ข้อต่อทักษะ (ตรรกะ คำนวณ อังกฤษ ดิจิทัล ออกแบบ สื่อสาร) ข้ามได้ ผลบอก "สาย" ของผู้ใช้ และคณะที่ใช่ 3 อันดับ (คณะละ 1 สาขา) แต่ละสาขามี % เข้ากัน = 60% ใจชอบ (cosine similarity ของความสนใจ 19 ด้านกับโปรไฟล์หลักสูตร) + 40% พร้อมเรียน (ทักษะเทียบกับระดับที่สาขาต้องการ) พร้อมทักษะที่ควรฝึก เฉลยอยู่ฝั่งเซิร์ฟเวอร์ ไม่เก็บคำตอบ (`app/spu/match.py`) `/skills` เดิมพามาหน้านี้ |
-| **ในแชต AI** | แบบทดสอบหาคณะที่ใช่ชุดเดียวกับเว็บ (`get_faculty_quiz`, `check_faculty_match`; prompt `find_my_major` ใช้ชุดนี้) และชุดเดิม: แบบทดสอบความสนใจ (`get_quiz_questions`, 7 ข้อ + เกรด/ใบ ปพ.) และแบบประเมินทักษะ 12 ข้อ (`get_skill_test`, `check_skill_readiness`) ยังใช้ผ่าน MCP ได้ครบ สำหรับคุยทีละข้อในแชต |
+| **แบบทดสอบในแชต AI** | 11 ข้อชุดเดียวกับเว็บ ได้ผลเดียวกันทุกตัวเลข (smoke test ตรวจ): แอปที่แสดงฟอร์มได้ (Claude, ChatGPT) กดตอบครบแล้วส่งทีเดียว เห็นผล % และแท่งกราฟในแชต แอปอื่นได้คำถามครบในข้อความเดียว แล้วตอบบรรทัดเดียว เช่น `1B 2A 3C ...` (`get_faculty_quiz`, `check_faculty_match(answer_code=...)`) วิธีคิดคะแนน: [docs/quiz-logic.md](docs/quiz-logic.md) |
 | **สมัครเร็วในขั้นตอนเดียว** | กด "สมัครสาขานี้" จากผลแบบทดสอบ หรือเปิด `/apply` กรอกชื่อ อีเมล รหัสผ่าน และยินยอม PDPA ระบบสร้างบัญชี เข้าสู่ระบบ และบันทึกใบสมัครฉบับร่างให้ในครั้งเดียว แล้วแนบเอกสารและส่งต่อได้ทันที |
 | **API Gateway** | MCP ทุกตัวเรียกข้อมูลผ่าน `/api/v1/gateway/*` เท่านั้น ตรวจ `X-Gateway-Key` สิทธิ์ผู้ใช้ (bearer token + scope) และจำกัดจำนวนคำขอ ก่อนอ่าน/เขียนฐานข้อมูล |
 | **แชทบอท (RAG)** | หน้า `/chat` มีคำถามสำเร็จรูป 4 หมวดให้แตะ หรือพิมพ์เอง บนมือถือช่องพิมพ์อยู่เหนือแป้นพิมพ์เสมอ; ค้นฐานความรู้แล้วให้โมเดลภาษา (Groq, Ollama หรือ OpenAI-compatible) ตอบพร้อมอ้างแหล่ง ใช้งานได้แม้ไม่มีโมเดล (ตอบจากผลค้นหา) |
@@ -44,7 +52,16 @@
 
 ## สถาปัตยกรรม
 
-แผนภาพแนวคิด: [docs/diagrams/system-architecture.png](docs/diagrams/system-architecture.png) · ระบบและการเชื่อมต่อ (Cloudflare, Render, Neon, บริการภายนอก): [docs/diagrams/system-connections.png](docs/diagrams/system-connections.png) · สไลด์ 16:9 แก้ไขได้ทีละชิ้น: [system-architecture.pptx](docs/diagrams/system-architecture.pptx)
+![ระบบและการเชื่อมต่อ](docs/diagrams/system-connections.png)
+
+| แผนภาพ | ใช้กับ |
+|---|---|
+| [user-journey.png](docs/diagrams/user-journey.png) | ผู้ใช้ทั่วไป: ใช้งานยังไง จากไม่รู้จะเรียนอะไร ถึงสมัครเสร็จ |
+| [system-connections.png](docs/diagrams/system-connections.png) | นักพัฒนา: ทุกบริการ stack และการเชื่อมต่อ (Cloudflare, Render, Neon, SMTP, LLM) |
+| [quiz-logic.png](docs/diagrams/quiz-logic.png) | แบบทดสอบหาคณะที่ใช่คิดยังไง |
+| [system-architecture.png](docs/diagrams/system-architecture.png) | แผนภาพแนวคิดเดิม (มี [pptx](docs/diagrams/system-architecture.pptx) แก้ไขได้) |
+
+แก้แผนภาพ: แก้ไฟล์ `.html` ใน `docs/diagrams/` แล้ว render เป็น PNG ใหม่
 
 ```mermaid
 flowchart LR
@@ -61,13 +78,14 @@ flowchart LR
 
     subgraph Render["Render (Singapore)"]
         WEB["spu-web<br/>FastAPI: JSON API, API Gateway,<br/>OAuth 2.1, admin/staff, AEO, worker"]
-        MCP["spu-mcp<br/>MCP public (13 tools)"]
-        MCPA["spu-mcp-applicant<br/>MCP + OAuth (16 tools)"]
+        MCP["spu-mcp<br/>MCP public (9 tools + ฟอร์มแบบทดสอบ)"]
+        MCPA["spu-mcp-applicant<br/>MCP + OAuth (12 tools)"]
     end
 
     DB[("Neon PostgreSQL<br/>pgvector + pg_trgm")]
 
     LLM["LLM API<br/>Groq / Ollama"]
+    SMTP["SMTP<br/>อีเมลยืนยัน / รีเซ็ต"]
     ADM["ระบบรับสมัคร<br/>ของมหาวิทยาลัย"]
 
     B --> SPA
@@ -82,6 +100,7 @@ flowchart LR
     WEB -->|chat ผ่าน MCP| MCP
     WEB -->|chat| LLM
     WEB -->|outbox worker| ADM
+    WEB -->|ลิงก์ในอีเมล| SMTP
 ```
 
 | ชั้น | เทคโนโลยี | อยู่ที่ |
@@ -89,7 +108,8 @@ flowchart LR
 | หน้าเว็บ | React 19, TypeScript, Vite, React Router | `web/` บน Cloudflare |
 | Edge proxy | Cloudflare Worker (หรือ Pages Function) | `web/edge/` |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Jinja2 (หน้าหลังบ้าน) | `app/spu/` บน Render |
-| MCP | MCP Python SDK (FastMCP), Streamable HTTP | `app/spu/mcp_server.py` |
+| MCP | MCP Python SDK (FastMCP), Streamable HTTP, MCP Apps (ฟอร์มในแชต) | `app/spu/mcp_server.py`, `app/spu/ui/` |
+| อีเมล | SMTP ทั่วไป (Gmail / มหาวิทยาลัย), Mailpit บนเครื่อง | `app/spu/mailer.py` |
 | ฐานข้อมูล | PostgreSQL 16+ พร้อม pgvector และ pg_trgm | Neon (Singapore) / Docker บนเครื่อง ([docs/database-neon.md](docs/database-neon.md)) |
 | Rate limit | Redis (ถ้ามี) หรือตาราง `rate_limits` ใน PostgreSQL | `app/spu/security.py` |
 | แชทบอท | OpenAI-compatible API (Groq, Ollama, OpenAI) | `app/spu/chat.py` |
@@ -355,18 +375,15 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 
 | tool | สิทธิ์ | หน้าที่ |
 |---|---|---|
+| `spu_start` | สาธารณะ | เมนูเริ่มต้น 5 ทาง เรียกเมื่อผู้ใช้พิมพ์ SPU / เริ่ม หรือไม่รู้จะถามอะไร |
 | `search_spu_info` | สาธารณะ | ค้นหาข้อมูล กรองประเภทได้ ตอบพร้อมลิงก์ |
 | `list_programs` | สาธารณะ | รายชื่อหลักสูตรตามคณะ |
 | `get_program_detail` | สาธารณะ | รายละเอียดหลักสูตร |
 | `get_admission_rounds` | สาธารณะ | รอบรับสมัคร |
-| `recommend_programs` | สาธารณะ | แนะนำ 3-5 สาขาพร้อมเหตุผล |
-| `get_faculty_quiz` | สาธารณะ | แบบทดสอบหาคณะที่ใช่ 11 ข้อ ชุดเดียวกับหน้าเว็บ (ไม่มีเฉลย) |
-| `check_faculty_match` | สาธารณะ | ตรวจคำตอบ ได้ "สาย" ของผู้ใช้ และคณะที่ใช่ 3 อันดับ (% ใจชอบ + พร้อมเรียน) |
-| `get_quiz_questions` | สาธารณะ | คำถามและตัวเลือกของแบบทดสอบความสนใจ (ชุดเดิม 7 ข้อ + เกรด) |
-| `assess_major_fit` | สาธารณะ | ให้คะแนน 6 ด้าน + 3 สาขาที่เหมาะ พร้อมลิงก์กราฟ radar |
-| `get_assessment_result` | สาธารณะ | เปิดผลแบบทดสอบเดิมจากรหัสผล |
-| `get_skill_test` | สาธารณะ | โจทย์แบบประเมินทักษะ 6 ด้าน (ไม่มีเฉลย) |
-| `check_skill_readiness` | สาธารณะ | ตรวจคำตอบ ได้คะแนนทักษะ ความพร้อมต่อสาขา และทักษะที่ควรฝึก |
+| `recommend_programs` | สาธารณะ | แนะนำ 3-5 สาขาจากความสนใจที่ผู้ใช้พิมพ์เอง |
+| `get_faculty_quiz` | สาธารณะ | แบบทดสอบ 11 ข้อชุดเดียวกับเว็บ: เปิดฟอร์มในแชต (MCP Apps) หรือให้ `form_text` ครบในข้อความเดียว (ไม่มีเฉลย) |
+| `check_faculty_match` | สาธารณะ | ตรวจคำตอบจาก `answer_code` (`1B 2A ...`) หรือ `picks` ได้ "สาย" คณะที่ใช่ 3 อันดับ % ใจชอบ/พร้อมเรียน และ `chart` |
+| `apply_for_program` | สาธารณะ | ลิงก์สมัครที่เลือกสาขาและรอบไว้แล้ว |
 | `start_application` | ผู้สมัคร | สร้างฉบับร่าง (ต้องยินยอม PDPA) |
 | `get_application_status` | ผู้สมัคร | สถานะใบสมัครและเอกสารของตนเอง |
 | `upload_document` | ผู้สมัคร | แนบเอกสาร 1–4 (base64, ตรวจชนิดไฟล์จากเนื้อไฟล์) |
@@ -380,20 +397,21 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `spu://faculties` | คณะและหลักสูตรทั้งหมด |
 | `spu://programs/{slug}` | รายละเอียดหลักสูตร |
 | `spu://admission-rounds` | รอบรับสมัคร |
-| `spu://quiz/questions` | คำถามแบบทดสอบ |
-| `spu://assessments/{assessment_id}` | ผลแบบทดสอบ |
+| `spu://quiz/questions` | คำถามแบบทดสอบ 11 ข้อ |
+| `ui://spu/faculty-quiz.html` | ฟอร์มแบบทดสอบในแชต (`text/html;profile=mcp-app`) |
 
 **Prompts** (แอป AI แสดงเป็นเมนูให้กดเลือก)
 
 | prompt | ใช้เมื่อ |
 |---|---|
-| `find_my_major` | ช่วยเลือกสาขา: ถามทีละข้อเป็นตัวเลือก แล้วสรุปผล |
+| `start` | เมนูเริ่มต้น |
+| `find_my_major` | หาคณะที่ใช่: ตอบ 11 ข้อทีเดียว แล้วสรุปผลพร้อม % |
 | `apply_now` | สนใจสมัครเลย: พาไล่ PDPA ฉบับร่าง เอกสาร และยืนยันส่ง |
 | `compare_programs` | เทียบ 2 หลักสูตร |
 | `admission_help` | ถามเรื่องการรับสมัคร |
 
 **MCP สำหรับเจ้าหน้าที่** (`MCP_MODE=staff`, พอร์ต 8303, ตอนนี้รันบนเครื่องเท่านั้น ยังไม่อยู่ใน `render.yaml`)
-มี 12 tools สาธารณะ + 6 tools ด้านล่าง (รวม 18) เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
+มี 7 tools อ่านข้อมูลสาธารณะ + 7 tools ด้านล่าง (รวม 14) เชื่อมต่อผ่าน OAuth ที่ได้ scope `staff` ซึ่งอนุญาตได้เฉพาะบัญชี staff/admin
 และตรวจสิทธิ์ใหม่ทุกครั้งที่เรียก token ของผู้สมัครใช้กับ endpoint นี้ไม่ได้ และกลับกันก็ใช้ไม่ได้
 
 | tool | หน้าที่ |
@@ -404,6 +422,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `prepare_status_change` | ตรวจว่าเปลี่ยนสถานะได้ แล้วตอบลิงก์หน้าเว็บที่กรอกไว้ให้ เจ้าหน้าที่ต้องกดบันทึกเอง |
 | `top_questions` | คำค้นยอดนิยมจากผู้ใช้ทุกแอป |
 | `usage_stats` | สถิติการใช้ MCP ตามเครื่องมือ แพลตฟอร์ม และวัน |
+| `admissions_dashboard` | ตัวเลขรวมแบบแดชบอร์ดผู้บริหาร (บทบาท executive/admin) |
 
 เชื่อมต่อ: Claude > Settings > Connectors > Add custom connector แล้ววางที่อยู่ `/mcp` ของ service (รายละเอียดที่หน้า `/connect`)
 
@@ -424,8 +443,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (113)
-docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (106 checks, ต้องเปิด stack ก่อน)
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (119)
+docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (107 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
 ```
 
@@ -468,6 +487,6 @@ spu-ai-ready/
 
 - เชื่อมระบบรับสมัครจริงและฐานข้อมูลนักศึกษาของมหาวิทยาลัย (เมื่อได้รับอนุญาต)
 - embedding model จริงแทน n-gram (`EMBEDDING_PROVIDER=openai` แล้ว `manage reindex`)
-- ยืนยันอีเมลและลืมรหัสผ่าน
 - ชุดคำถามวัดผลความถูกต้องของคำตอบ AI ก่อน-หลังใช้ AEO และ MCP
-- ขยาย tools สำหรับนักศึกษา อาจารย์ และผู้บริหาร
+- ขยาย tools สำหรับนักศึกษาและอาจารย์ (ผู้บริหารมีแดชบอร์ดแล้ว)
+- ให้อาจารย์แต่ละคณะตรวจตารางทักษะที่สาขาต้องการ แล้วปรับน้ำหนักแบบทดสอบจากข้อมูลนักศึกษาจริง
