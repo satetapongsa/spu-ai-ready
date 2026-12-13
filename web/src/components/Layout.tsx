@@ -46,7 +46,7 @@ function WakeBanner() {
 }
 
 export default function Layout() {
-  const { user, set } = useSession();
+  const { user, set, can_manage } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [q, setQ] = useState("");
@@ -87,6 +87,9 @@ export default function Layout() {
             <ThemeToggle />
             {user ? (
               <>
+                {can_manage && (
+                  <NavLink to="/admin" className="icon-btn" aria-label="ระบบจัดการ" title="ระบบจัดการ"><Icon name="shield" /></NavLink>
+                )}
                 <NavLink to="/me" className="who" title="ใบสมัครของฉัน"><Icon name="user" size={18} /> {user.full_name}</NavLink>
                 <button type="button" className="icon-btn" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
                   <Icon name="logout" />

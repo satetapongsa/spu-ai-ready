@@ -660,3 +660,16 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
 .mg-form dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; font-size: .88rem; }
 .mg-form dt { color: var(--muted); } .mg-form dd { margin: 0; overflow-wrap: anywhere; }
 .mg-docs { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }
+
+/* ---- admin console: one page, a tab per area ---- */
+.adm-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 20px; border-bottom: 1px solid var(--line); }
+.adm-tabs button { border: 0; background: none; font: inherit; color: var(--muted); padding: 10px 16px; cursor: pointer;
+  border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.adm-tabs button:hover { color: var(--ink); }
+.adm-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.adm-grant { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; padding: 16px; margin: 10px 0 6px; }
+.adm-grant label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.adm-grant input { min-width: 260px; }
+.adm-grant p { flex-basis: 100%; margin: 0; }
+.adm-logs code { font-size: .8rem; }
+.adm-logs td.muted { max-width: 360px; overflow-wrap: anywhere; }

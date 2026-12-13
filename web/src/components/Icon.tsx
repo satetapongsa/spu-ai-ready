@@ -23,6 +23,7 @@ const PATHS: Record<string, string> = {
   chart: "M4 20h16M7 16v-5M12 16V7M17 16v-8",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
   key: "M14 9a4 4 0 1 1-1.2-2.8L21 4M17 7l2 2M8 15.5 4 19.5V21h2",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
 };
 
 export type IconName = keyof typeof PATHS;

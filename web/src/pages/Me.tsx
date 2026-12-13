@@ -117,11 +117,10 @@ export default function Me() {
       <h1>บัญชีของฉัน</h1>
       <p className="muted">{data.user.full_name} · {data.user.email}</p>
       <VerifyBanner />
-      {(data.user.role === "executive" || data.user.role === "admin") && (
-        <p className="panel"><Link to="/exec">เปิดแดชบอร์ดผู้บริหาร</Link> ยอดสมัคร ผู้สนใจ และการใช้งาน AI</p>
-      )}
       {session.can_manage && (
-        <p className="panel"><Link to="/exec/applications">จัดการใบสมัคร</Link> ดูใบสมัครทุกคน และเปลี่ยนสถานะ (ผู้สมัครเห็นทันที)</p>
+        <p className="panel"><Link to="/admin">เปิดระบบจัดการ</Link>{" "}
+          {data.user.role === "admin" ? "ภาพรวมผู้บริหาร ใบสมัครทุกคน ผู้ใช้และสิทธิ์ และ log ในหน้าเดียว"
+            : data.user.role === "executive" ? "ภาพรวมผู้บริหาร และจัดการใบสมัครทุกคน" : "จัดการใบสมัครทุกคน"}</p>
       )}
       {session.console_url && (
         <p className="panel">คุณเป็น{data.user.role === "admin" ? "ผู้ดูแลระบบ" : "เจ้าหน้าที่"} หน้าจัดการอยู่ที่{" "}
