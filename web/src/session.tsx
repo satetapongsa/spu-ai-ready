@@ -3,6 +3,7 @@ import { api, setCsrf, type Session } from "./api";
 
 interface Ctx extends Session { ready: boolean; refresh: () => Promise<void>; set: (s: Partial<Session>) => void }
 
+const MANAGE_ROLES = ["staff", "executive", "admin"];
 const SessionContext = createContext<Ctx | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -26,7 +27,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refresh().catch(() => undefined); }, [refresh]);
 
-  return <SessionContext.Provider value={{ ...state, ready, refresh, set }}>{children}</SessionContext.Provider>;
+  // the login/register reply has no can_manage: derive it from the role (the server checks it again on every call)
+  const can_manage = !!state.user && MANAGE_ROLES.includes(state.user.role);
+  return <SessionContext.Provider value={{ ...state, can_manage, ready, refresh, set }}>{children}</SessionContext.Provider>;
 }
 
 export function useSession(): Ctx {

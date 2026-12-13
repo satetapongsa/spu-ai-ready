@@ -24,6 +24,7 @@ import Connect from "./pages/Connect";
 import { Login, Register } from "./pages/Auth";
 import { ForgotPassword, ResetPassword, VerifyEmail } from "./pages/Account";
 import Exec from "./pages/Exec";
+import ManageApplications from "./pages/ManageApplications";
 import Me from "./pages/Me";
 import Confirm from "./pages/Confirm";
 import NotFound from "./pages/NotFound";
@@ -55,6 +56,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="reset-password" element={<ResetPassword />} />
             <Route path="verify-email" element={<VerifyEmail />} />
             <Route path="exec" element={<Exec />} />
+            <Route path="exec/applications" element={<ManageApplications />} />
             <Route path="applications/confirm/:token" element={<Confirm />} />
             <Route path="*" element={<NotFound />} />
           </Route>

@@ -92,6 +92,7 @@ export default function Exec() {
           <h1>แดชบอร์ดผู้บริหาร</h1>
           <p className="muted small">ตัวเลขรวมเท่านั้น ไม่มีชื่อหรือข้อมูลติดต่อของผู้สมัคร
             {data && ` · อัปเดต ${new Date(data.generated_at).toLocaleString("th-TH")}`}</p>
+          <Link to="/exec/applications" className="btn small">จัดการใบสมัครทุกคน</Link>
         </div>
         <div className="seg" role="tablist" aria-label="ช่วงเวลา">
           {[7, 30, 90].map((d) => (
