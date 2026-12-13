@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>SPU AI Ready — ระบบและการเชื่อมต่อ</title>
+<style data-flowshot="base">
+/* flowshot base styles. Override the custom properties in a later <style> block to restyle a diagram. */
+:root {
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter Display", "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --bg: #f4f5f8;
+  --bg-dot: rgba(23, 29, 45, 0.075);
+  --ink: #0f1422;
+  --ink-2: #4a5268;
+  --ink-3: #8a91a5;
+  --line: #e3e6ed;
+  --card: #ffffff;
+  --card-2: #fbfbfd;
+  --lane: rgba(255, 255, 255, 0.55);
+  --lane-line: rgba(18, 24, 40, 0.08);
+  --shadow: 0 1px 0 rgba(16, 22, 38, 0.04), 0 1px 2px rgba(16, 22, 38, 0.06), 0 8px 24px -10px rgba(16, 22, 38, 0.14);
+
+  --accent: #4f46e5;
+  --tone-accent: #4f46e5;   /* main request path */
+  --tone-data: #0e9f6e;     /* reads / writes */
+  --tone-ext: #e2621b;      /* third-party calls */
+  --tone-async: #8b5cf6;    /* queues, webhooks, cron (drawn dashed) */
+  --tone-warn: #d43f5e;     /* auth / security boundary */
+  --tone-muted: #9aa1b4;    /* build, deploy, misc */
+  --halo: var(--bg);
+}
+body.theme-dark {
+  --bg: #0a0c11;
+  --bg-dot: rgba(255, 255, 255, 0.06);
+  --ink: #eef0f5;
+  --ink-2: #a6adbf;
+  --ink-3: #6c7387;
+  --line: #222736;
+  --card: #12151d;
+  --card-2: #161a23;
+  --lane: rgba(255, 255, 255, 0.025);
+  --lane-line: rgba(255, 255, 255, 0.07);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 30px -12px rgba(0, 0, 0, 0.7);
+  --accent: #8b87ff;
+  --tone-accent: #8b87ff;
+  --tone-data: #34d399;
+  --tone-ext: #fb923c;
+  --tone-async: #b794ff;
+  --tone-warn: #fb7185;
+  --tone-muted: #6f7890;
+  --halo: #0a0c11;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); }
+body {
+  font-family: var(--font); color: var(--ink);
+  -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+  font-feature-settings: "ss01", "cv11", "tnum";
+  display: inline-block; min-width: 100%;
+}
+
+/* ---------- canvas ---------- */
+#canvas {
+  position: relative; display: inline-flex; flex-direction: column; gap: 36px;
+  padding: 56px 64px 44px; min-width: 1200px;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--bg-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px; background-position: 11px 11px;
+}
+
+/* ---------- header ---------- */
+.fs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
+.fs-eyebrow {
+  font: 600 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.fs-eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: currentColor; }
+.fs-title { font: 700 40px/1.04 var(--font-display); letter-spacing: -0.028em; margin: 0; }
+.fs-title em { font-style: normal; color: var(--accent); }
+.fs-sub { margin: 12px 0 0; max-width: 760px; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
+.fs-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 520px; }
+.fs-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+  font-size: 12.5px; font-weight: 550; color: var(--ink-2); box-shadow: var(--shadow);
+}
+.fs-chip .si { width: 18px; height: 18px; border-radius: 5px; }
+.fs-chip .si svg { width: 11px; height: 11px; }
+
+/* ---------- lanes ---------- */
+.fs-board { display: flex; align-items: stretch; gap: 84px; }
+.fs-lane {
+  position: relative; display: flex; flex-direction: column; gap: 18px;
+  padding: 18px 18px 20px; min-width: 268px;
+  background: var(--lane); border: 1px solid var(--lane-line); border-radius: 22px;
+}
+.fs-lane.is-plain { background: transparent; border-color: transparent; padding-left: 0; padding-right: 0; }
+.fs-lane-h {
+  display: flex; align-items: center; gap: 10px; padding: 2px 4px 4px;
+  font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3);
+}
+.fs-lane-h b {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 7px;
+  background: var(--ink); color: var(--bg); font: 700 10.5px/1 var(--mono); letter-spacing: 0;
+}
+.fs-lane-h small { margin-left: auto; text-transform: none; letter-spacing: 0; font: 500 11px/1 var(--font); color: var(--ink-3); }
+.fs-stack { display: flex; flex-direction: column; gap: 16px; }
+.fs-row { display: flex; gap: 16px; }
+.fs-grow { flex: 1; }
+.fs-spacer { flex: 1; min-height: 8px; }
+
+/* bands span the full width (deploy pipeline, observability, CI) */
+.fs-band {
+  position: relative; display: flex; align-items: center; gap: 22px; padding: 16px 18px;
+  background: var(--lane); border: 1px dashed color-mix(in srgb, var(--ink-3) 45%, transparent); border-radius: 18px;
+}
+.fs-band > .fs-lane-h { writing-mode: horizontal-tb; min-width: 150px; }
+.fs-band .fs-node { min-width: 0; width: auto; flex: 1; }
+
+/* ---------- nodes ---------- */
+.fs-node {
+  position: relative; z-index: 2; width: 268px;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 8px; align-items: center;
+  padding: 13px 14px 13px 13px; background: var(--card); border: 1px solid var(--line); border-radius: 15px;
+  box-shadow: var(--shadow);
+}
+.fs-node .si { grid-row: 1; }
+.fs-node h4 { margin: 0; font: 650 14.5px/1.2 var(--font); letter-spacing: -0.01em; }
+.fs-node h4 + p, .fs-node .fs-txt p { margin: 3px 0 0; font-size: 12.25px; line-height: 1.38; color: var(--ink-2); }
+.fs-node .fs-txt { min-width: 0; }
+.fs-node .fs-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; }
+.fs-node ul { grid-column: 1 / -1; margin: 0; padding: 9px 0 0; list-style: none; border-top: 1px solid var(--line);
+  display: grid; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.fs-node ul li { display: flex; gap: 8px; align-items: baseline; }
+.fs-node ul li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 2px; background: var(--ink-3); transform: translateY(-1px); }
+.fs-node ul code, .fs-tag { font: 500 10.75px/1 var(--mono); }
+.fs-node ul code { color: var(--ink); }
+.fs-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px;
+  background: var(--card-2); border: 1px solid var(--line); color: var(--ink-2); }
+.fs-tag.is-accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+
+.fs-node.is-primary { border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 11%, transparent), var(--shadow); }
+.fs-node.is-ext { border-style: dashed; border-color: color-mix(in srgb, var(--tone-ext) 45%, var(--line)); background: var(--card-2); }
+.fs-node.is-store { border-bottom-width: 3px; border-bottom-color: color-mix(in srgb, var(--tone-data) 70%, var(--line)); }
+.fs-node.is-actor { width: auto; border-radius: 999px; padding: 8px 18px 8px 8px; grid-template-columns: auto auto; }
+.fs-node.is-actor .si { border-radius: 999px; }
+.fs-node .fs-badge { position: absolute; top: -9px; right: 12px; height: 18px; padding: 0 7px; border-radius: 999px;
+  font: 700 9.5px/18px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  background: var(--ink); color: var(--bg); }
+.fs-node .fs-badge.is-accent { background: var(--accent); color: #fff; }
+
+/* ---------- icons ---------- */
+.si {
+  --brand: var(--ink-2);
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px;
+  background: color-mix(in srgb, var(--brand) 11%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 20%, transparent);
+  color: var(--ink-2);
+}
+.si svg { width: 22px; height: 22px; display: block; fill: var(--brand); }
+.si[data-ink="light"] svg { filter: drop-shadow(0 0 .6px rgba(0, 0, 0, .35)); }
+.si[data-ink="dark"] { background: color-mix(in srgb, var(--ink) 6%, var(--card)); box-shadow: inset 0 0 0 1px var(--line); }
+.si[data-ink="dark"] svg { fill: var(--ink); }
+.si[data-kind="glyph"] { background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
+.si[data-kind="glyph"] svg { fill: none; stroke: currentColor; }
+.si[data-kind="fallback"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.si[data-kind="fallback"] b { font: 800 13px/1 var(--font); letter-spacing: -0.02em; }
+.si.is-sm { width: 28px; height: 28px; border-radius: 8px; }
+.si.is-sm svg { width: 15px; height: 15px; }
+.si.is-lg { width: 48px; height: 48px; border-radius: 13px; }
+.si.is-lg svg { width: 26px; height: 26px; }
+.fs-icons { display: inline-flex; gap: 4px; }
+
+/* ---------- wires ---------- */
+.fs-wires { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; }
+.fs-wire { fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.fs-wire.is-dash { stroke-dasharray: 5 5; }
+.fs-halo { fill: none; stroke: var(--halo); stroke-width: 7; stroke-linecap: round; opacity: .9; }
+.fs-port { fill: var(--card); stroke-width: 1.8; }
+.fs-label {
+  position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  height: 24px; padding: 0 9px 0 4px; border-radius: 8px;
+  background: var(--card); border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
+  font: 550 11.5px/1 var(--font); color: var(--ink-2);
+  box-shadow: 0 2px 6px -2px rgba(16, 22, 38, .14);
+}
+.fs-label:not(:has(i)) { padding-left: 9px; }
+.fs-label i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px;
+  background: var(--c); color: #fff; font: 700 10px/1 var(--mono); font-style: normal; }
+.fs-label:has(i):not(:has(span)) { padding: 0 3px; }
+
+/* ---------- footer / legend ---------- */
+.fs-foot { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding-top: 18px;
+  border-top: 1px solid var(--lane-line); }
+.fs-legend { display: flex; flex-wrap: wrap; gap: 22px; font-size: 12.5px; color: var(--ink-2); }
+.fs-legend span { display: inline-flex; align-items: center; gap: 9px; }
+.fs-legend span::before { content: ""; width: 26px; height: 0; border-top: 2px solid var(--c); }
+.fs-legend span.is-dash::before { border-top-style: dashed; }
+.fs-legend span.is-box::before { width: 14px; height: 14px; border: 1.5px dashed var(--c); border-radius: 4px; }
+.fs-note { font: 500 11.5px/1.4 var(--mono); color: var(--ink-3); text-align: right; }
+
+/* ---------- numbered steps panel (optional) ---------- */
+.fs-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.fs-step { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.fs-step i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  background: var(--accent); color: #fff; font: 700 10.5px/1 var(--mono); font-style: normal; }
+.fs-step b { display: block; color: var(--ink); font-weight: 650; font-size: 13px; margin-bottom: 2px; }
+
+</style>
+<style>
+  :root { --accent: #d6336c; }
+  #canvas { font-family: "Sarabun", "Leelawadee UI", "Segoe UI", system-ui, sans-serif; }
+  .fs-node h4 { font-size: 17px; }
+  .fs-node p, .fs-node li { font-size: 13.5px; }
+  .fs-board { gap: 80px; }
+  .fs-band { gap: 72px; }
+</style>
+</head>
+<body>
+<div id="canvas">
+<header class="fs-head"><div><div class="fs-eyebrow">SPU AI Ready · แบบทดสอบหาคณะที่ใช่</div><h1 class="fs-title">ระบบคิดยังไง <em>ว่าเหมาะกับคณะไหน</em></h1><p class="fs-sub">ใช้กฎที่เขียนไว้ชัดเจน (ไม่ใช่ AI เดาเอง): เทียบ 'สิ่งที่ชอบ' กับเนื้อหาของแต่ละสาขา และ 'ทักษะตอนนี้' กับทักษะที่สาขาต้องการ ผลเหมือนกันทั้งเว็บและแชต AI</p></div></header>
+<section class="fs-board"><div class="fs-lane"><div class="fs-lane-h"><b>01</b>คำตอบ 11 ข้อ</div><div class="fs-node " data-node="vibe"><span class="si" data-icon="g:user" data-kind="glyph" role="img" aria-label="user"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><div class="fs-txt"><h4>ส่วนที่ 1: ชอบแบบไหน</h4><p>5 ข้อ ไม่มีถูกผิด</p></div><ul><li>วันหยุดชอบทำอะไร</li><li>เพื่อนมาขอให้ช่วยเรื่องไหน</li><li>อยากทำงานแบบไหน ...</li></ul></div><div class="fs-node " data-node="skill"><span class="si" data-icon="g:code" data-kind="glyph" role="img" aria-label="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></svg></span><div class="fs-txt"><h4>ส่วนที่ 2: โจทย์สั้น</h4><p>6 ข้อ ทักษะละ 1 ข้อ</p></div><ul><li>ตรรกะ · คำนวณ · อังกฤษ</li><li>ดิจิทัล · ออกแบบ · สื่อสาร</li></ul></div></div><div class="fs-lane"><div class="fs-lane-h"><b>02</b>แปลงเป็นตัวเลข</div><div class="fs-node is-primary" data-node="vec"><span class="si" data-icon="g:chart" data-kind="glyph" role="img" aria-label="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5h17"/><rect x="5.5" y="11" width="3" height="7" rx=".8"/><rect x="10.5" y="6" width="3" height="12" rx=".8"/><rect x="15.5" y="13.5" width="3" height="4.5" rx=".8"/></svg></span><div class="fs-txt"><h4>ความสนใจ 19 ด้าน</h4><p>ทุกตัวเลือกมีน้ำหนักประจำ</p></div><ul><li>เช่น 'เล่นเกม' = เกม 1.3 + เขียนโปรแกรม 0.4</li><li>รวมทุกข้อเป็นเวกเตอร์ 19 ช่อง</li></ul></div><div class="fs-node " data-node="sc"><span class="si" data-icon="g:gear" data-kind="glyph" role="img" aria-label="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><div class="fs-txt"><h4>คะแนนทักษะ 6 ด้าน</h4><p>ถูก 85 · ข้าม 50 · ผิด 35</p></div></div></div><div class="fs-lane"><div class="fs-lane-h"><b>03</b>ข้อมูลของแต่ละสาขา</div><div class="fs-node is-store" data-node="prof"><span class="si" data-icon="g:database" data-kind="glyph" role="img" aria-label="database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><div class="fs-txt"><h4>โปรไฟล์สาขา (19 ด้าน)</h4><p>จากคณะ + ทักษะที่สอน + คำในชื่อสาขา</p></div></div><div class="fs-node is-store" data-node="need"><span class="si" data-icon="g:database" data-kind="glyph" role="img" aria-label="database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><div class="fs-txt"><h4>ทักษะที่สาขาต้องการ</h4><p>ตารางต่อคณะ + ปรับจากชื่อสาขา</p></div><ul><li>เช่น IT: ตรรกะ 75 ดิจิทัล 80</li></ul></div></div><div class="fs-lane"><div class="fs-lane-h"><b>04</b>เทียบ</div><div class="fs-node " data-node="like"><span class="si" data-icon="g:sparkle" data-kind="glyph" role="img" aria-label="sparkle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.3 1.8 1 2.5 2.5 2.8-1.5.3-2.2 1-2.5 2.7-.3-1.7-1-2.4-2.5-2.7 1.5-.3 2.2-1 2.5-2.8z"/></svg></span><div class="fs-txt"><h4>ใจชอบ (0-100)</h4><p>ความคล้าย (cosine) ของ 2 เวกเตอร์</p></div><ul><li>ชี้ไปทางเดียวกัน = ชอบตรงกับที่สาขาสอน</li></ul></div><div class="fs-node " data-node="ready"><span class="si" data-icon="g:shield" data-kind="glyph" role="img" aria-label="shield"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 4.5 5.6v6.1c0 4.7 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.8 7.5-9.5V5.6z"/><path d="m8.8 12 2.2 2.2 4.3-4.4"/></svg></span><div class="fs-txt"><h4>พร้อมเรียน (0-100)</h4><p>ทักษะครอบคลุมสิ่งที่สาขาต้องการแค่ไหน</p></div><ul><li>ด้านที่สาขาต้องการมาก นับน้ำหนักมาก</li></ul></div></div><div class="fs-lane"><div class="fs-lane-h"><b>05</b>ผลลัพธ์</div><div class="fs-node is-primary" data-node="match"><span class="fs-badge is-accent">สูตรเดียว</span><span class="si" data-icon="g:bolt" data-kind="glyph" role="img" aria-label="bolt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></svg></span><div class="fs-txt"><h4>% เข้ากัน</h4><p>60% ใจชอบ + 40% พร้อมเรียน</p></div><ul><li>เรียงทุกสาขาที่เปิดรับ</li><li>เลือกคณะละ 1 สาขา ได้ 3 อันดับ</li></ul></div><div class="fs-node " data-node="why"><span class="si" data-icon="g:file" data-kind="glyph" role="img" aria-label="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h5"/></svg></span><div class="fs-txt"><h4>เหตุผลและคำแนะนำ</h4><p>'สาย' จากด้านที่เด่นสุด</p></div><ul><li>ความสนใจที่ตรงกัน 2 อย่าง</li><li>ทักษะที่ขาด + วิธีฝึก</li></ul></div></div></section>
+<section class="fs-steps"><div class="fs-step"><i>1</i><div><b>ทำไม 60/40</b>สิ่งที่ชอบนำ ทักษะปรับให้สมจริง: ฝึกทักษะได้ แต่ความชอบเปลี่ยนยาก</div></div><div class="fs-step"><i>2</i><div><b>ทำไมคณะละ 1 สาขา</b>ให้เห็นทางเลือกที่ต่างกันจริง ไม่ใช่ 3 สาขาในคณะเดียว</div></div><div class="fs-step"><i>3</i><div><b>ตรวจสอบได้</b>กฎและน้ำหนักอยู่ในโค้ด (match.py) ไม่มีการสุ่ม ตอบเหมือนเดิมได้ผลเดิม</div></div><div class="fs-step"><i>4</i><div><b>ไม่เก็บคำตอบ</b>คำนวณแล้วทิ้ง เก็บแค่ตัวเลขรวมสำหรับแดชบอร์ด</div></div></section>
+<footer class="fs-foot"><div class="fs-legend"><span class="" style="--c:var(--tone-accent)">คำตอบของผู้ใช้</span><span class="" style="--c:var(--tone-data)">ข้อมูลสาขา</span><span class="" style="--c:var(--tone-ext)">คำนวณผล</span></div><div class="fs-note">source: docs/diagrams/quiz-logic.html</div></footer>
+</div>
+<script type="application/json" id="edges">[
+  {"from":"vibe","to":"vec","tone":"accent"},
+  {"from":"skill","to":"sc","tone":"accent"},
+  {"from":"vec","to":"prof","label":"เทียบกับ","tone":"accent"},
+  {"from":"sc","to":"need","label":"เทียบกับ","tone":"accent"},
+  {"from":"prof","to":"like","tone":"data"},
+  {"from":"need","to":"ready","tone":"data"},
+  {"from":"like","to":"match","label":"× 0.6","tone":"ext"},
+  {"from":"ready","to":"match:left","label":"× 0.4","tone":"ext"},
+  {"from":"match","to":"why","tone":"ext"}
+]</script>
+<script data-flowshot="connectors">
+/* flowshot connectors: draws arrows between [data-node] elements inside #canvas.
+   Edges come from a JSON script element with id="edges": [ {...}, ... ]
+   Edge: { "from":"web", "to":"api:left", "label":"REST", "step":2,
+           "tone":"accent|data|ext|async|muted|warn", "dash":false, "route":"curve|elbow", "both":false,
+           "offset":40 (elbow only: middle segment distance from the start side), "at":0.5 (label position 0-1) }
+   "id:side" pins the side (top|right|bottom|left); otherwise the side is picked from the geometry. */
+(function () {
+  window.flowshotReady = false;
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function draw() {
+    window.flowshotReady = false;
+    var warnings = [];
+    var canvas = document.getElementById('canvas');
+    var src = document.getElementById('edges');
+    if (!canvas || !src) { window.flowshotWarnings = warnings; window.flowshotReady = true; return; }
+    var edges = [];
+    try { edges = JSON.parse(src.textContent || '[]'); } catch (e) { warnings.push('edges JSON: ' + e.message); }
+    var old = canvas.querySelectorAll('.fs-wires, .fs-label');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+
+    var cr = canvas.getBoundingClientRect();
+    var cs = getComputedStyle(canvas);
+    function rectOf(id) {
+      var el = canvas.querySelector('[data-node="' + id + '"]');
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      var x = r.left - cr.left, y = r.top - cr.top;
+      return { x: x, y: y, w: r.width, h: r.height, cx: x + r.width / 2, cy: y + r.height / 2 };
+    }
+    function parse(ref) { var p = String(ref).split(':'); return { id: p[0], side: p[1] || null }; }
+
+    // 1. endpoints and sides
+    var list = [];
+    edges.forEach(function (e, idx) {
+      var a = parse(e.from), b = parse(e.to);
+      var ra = rectOf(a.id), rb = rectOf(b.id);
+      if (!ra || !rb) { warnings.push('edge ' + idx + ': unknown node "' + (!ra ? a.id : b.id) + '"'); return; }
+      var dx = rb.cx - ra.cx, dy = rb.cy - ra.cy;
+      var gapX = Math.max(rb.x - (ra.x + ra.w), ra.x - (rb.x + rb.w));
+      var gapY = Math.max(rb.y - (ra.y + ra.h), ra.y - (rb.y + rb.h));
+      var horiz = gapX > 0 && (gapX >= gapY || gapY <= 0);
+      var sa = a.side || (horiz ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'bottom' : 'top'));
+      var sb = b.side || (horiz ? (dx > 0 ? 'left' : 'right') : (dy > 0 ? 'top' : 'bottom'));
+      list.push({ e: e, a: { id: a.id, r: ra, side: sa }, b: { id: b.id, r: rb, side: sb } });
+    });
+
+    // 2. spread connections that share one side of a node
+    var ports = {};
+    list.forEach(function (it) {
+      [['a', 'b'], ['b', 'a']].forEach(function (pair) {
+        var me = it[pair[0]], other = it[pair[1]];
+        var key = me.id + ':' + me.side;
+        (ports[key] = ports[key] || []).push({ end: me, other: other });
+      });
+    });
+    Object.keys(ports).forEach(function (k) {
+      var arr = ports[k], vertical = /left|right/.test(arr[0].end.side);
+      arr.sort(function (p, q) { return vertical ? p.other.r.cy - q.other.r.cy : p.other.r.cx - q.other.r.cx; });
+      arr.forEach(function (p, j) { p.end.frac = arr.length === 1 ? 0.5 : 0.25 + 0.5 * (j / (arr.length - 1)); });
+    });
+    function point(end) {
+      var r = end.r, f = end.frac == null ? 0.5 : end.frac;
+      if (end.side === 'left') return { x: r.x, y: r.y + r.h * f, nx: -1, ny: 0 };
+      if (end.side === 'right') return { x: r.x + r.w, y: r.y + r.h * f, nx: 1, ny: 0 };
+      if (end.side === 'top') return { x: r.x + r.w * f, y: r.y, nx: 0, ny: -1 };
+      return { x: r.x + r.w * f, y: r.y + r.h, nx: 0, ny: 1 };
+    }
+
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'fs-wires');
+    svg.setAttribute('width', cr.width);
+    svg.setAttribute('height', cr.height);
+    svg.setAttribute('viewBox', '0 0 ' + cr.width + ' ' + cr.height);
+    var defs = document.createElementNS(NS, 'defs');
+    svg.appendChild(defs);
+    var made = {};
+    function tone(t) {
+      var v = cs.getPropertyValue('--tone-' + (t || 'muted')).trim();
+      return v || cs.getPropertyValue('--tone-muted').trim() || '#8a93a6';
+    }
+    function marker(t) {
+      var id = 'fs-arrow-' + (t || 'muted');
+      if (made[id]) return id;
+      made[id] = 1;
+      var m = document.createElementNS(NS, 'marker');
+      m.setAttribute('id', id);
+      m.setAttribute('viewBox', '0 0 12 12');
+      m.setAttribute('refX', '10');
+      m.setAttribute('refY', '6');
+      m.setAttribute('markerWidth', '11');
+      m.setAttribute('markerHeight', '11');
+      m.setAttribute('markerUnits', 'userSpaceOnUse');
+      m.setAttribute('orient', 'auto-start-reverse');
+      var p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', 'M1.5 1.5 L10.5 6 L1.5 10.5 L4.2 6 Z');
+      p.setAttribute('fill', tone(t));
+      m.appendChild(p);
+      defs.appendChild(m);
+      return id;
+    }
+
+    var labels = [];
+    list.forEach(function (it) {
+      var e = it.e, p1 = point(it.a), p2 = point(it.b), d, mid;
+      var len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (e.route === 'elbow') {
+        var m1, m2;
+        // "offset" (px) pushes the middle segment out from the start side, to route around cards.
+        if (p1.nx !== 0 && p2.nx !== 0) {
+          var mx = e.offset != null ? p1.x + p1.nx * e.offset : (p1.x + p2.x) / 2;
+          m1 = { x: mx, y: p1.y }; m2 = { x: mx, y: p2.y };
+        } else if (p1.ny !== 0 && p2.ny !== 0) {
+          var my = e.offset != null ? p1.y + p1.ny * e.offset : (p1.y + p2.y) / 2;
+          m1 = { x: p1.x, y: my }; m2 = { x: p2.x, y: my };
+        }
+        else if (p1.nx !== 0) { m1 = m2 = { x: p2.x, y: p1.y }; }
+        else { m1 = m2 = { x: p1.x, y: p2.y }; }
+        d = roundedPath([p1, m1, m2, p2], 12);
+        mid = { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 };
+      } else {
+        var k = Math.max(36, Math.min(160, len * 0.42));
+        var c1 = { x: p1.x + p1.nx * k, y: p1.y + p1.ny * k };
+        var c2 = { x: p2.x + p2.nx * k, y: p2.y + p2.ny * k };
+        d = 'M' + p1.x + ' ' + p1.y + ' C' + c1.x + ' ' + c1.y + ' ' + c2.x + ' ' + c2.y + ' ' + p2.x + ' ' + p2.y;
+        mid = {
+          x: 0.125 * p1.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * p2.x,
+          y: 0.125 * p1.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * p2.y
+        };
+      }
+      var col = tone(e.tone);
+      var halo = document.createElementNS(NS, 'path');
+      halo.setAttribute('d', d);
+      halo.setAttribute('class', 'fs-halo');
+      svg.appendChild(halo);
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', 'fs-wire' + (e.dash || e.tone === 'async' ? ' is-dash' : ''));
+      path.setAttribute('stroke', col);
+      path.setAttribute('marker-end', 'url(#' + marker(e.tone) + ')');
+      if (e.both) path.setAttribute('marker-start', 'url(#' + marker(e.tone) + ')');
+      svg.appendChild(path);
+      if (!e.both) {
+        var dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('cx', p1.x);
+        dot.setAttribute('cy', p1.y);
+        dot.setAttribute('r', 3.4);
+        dot.setAttribute('class', 'fs-port');
+        dot.setAttribute('stroke', col);
+        svg.appendChild(dot);
+      }
+      if (e.label || e.step != null) labels.push({ e: e, x: mid.x, y: mid.y, col: col, path: path });
+    });
+    canvas.insertBefore(svg, canvas.firstChild);
+
+    // 3. labels as HTML pills, nudged apart when they collide
+    var placed = [];
+    var nodes = [];
+    var nodeEls = canvas.querySelectorAll('[data-node]');
+    for (var ni = 0; ni < nodeEls.length; ni++) nodes.push(rectOf(nodeEls[ni].getAttribute('data-node')));
+    labels.forEach(function (L) {
+      var el = document.createElement('div');
+      el.className = 'fs-label tone-' + (L.e.tone || 'muted');
+      el.style.setProperty('--c', L.col);
+      if (L.e.step != null) { var n = document.createElement('i'); n.textContent = String(L.e.step); el.appendChild(n); }
+      if (L.e.label) { var s = document.createElement('span'); s.textContent = L.e.label; el.appendChild(s); }
+      canvas.appendChild(el);
+      var w = el.offsetWidth, h = el.offsetHeight;
+      // Slide the pill along its own wire until it covers no card and no other label.
+      var total = L.path.getTotalLength(), best = null;
+      var fracs = L.e.at != null ? [L.e.at] : [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
+      for (var f = 0; f < fracs.length; f++) {
+        var pt = L.path.getPointAtLength(total * fracs[f]);
+        var bx = pt.x - w / 2, by = pt.y - h / 2, cost = 0;
+        var obs = nodes.concat(placed);
+        for (var q = 0; q < obs.length; q++) {
+          var o = obs[q];
+          var ox = Math.min(bx + w + 4, o.x + o.w) - Math.max(bx - 4, o.x);
+          var oy = Math.min(by + h + 3, o.y + o.h) - Math.max(by - 3, o.y);
+          if (ox > 0 && oy > 0) cost += ox * oy;
+        }
+        if (!best || cost < best.cost) best = { x: bx, y: by, cost: cost };
+        if (cost === 0) break;
+      }
+      if (best.cost > w * h * 0.35) warnings.push('label "' + (L.e.label || L.e.step) + '" overlaps a card; give the lanes more gap or set "at" (0-1)');
+      var x = best.x, y = best.y;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      placed.push({ x: x, y: y, w: w, h: h });
+    });
+    window.flowshotWarnings = warnings;
+    window.flowshotReady = true;
+  }
+
+  function unit(a, b) { var l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; }
+  function roundedPath(pts, r) {
+    var c = [pts[0]];
+    for (var i = 1; i < pts.length; i++) {
+      var q = c[c.length - 1];
+      if (Math.abs(q.x - pts[i].x) > 0.5 || Math.abs(q.y - pts[i].y) > 0.5) c.push(pts[i]);
+    }
+    var d = 'M' + c[0].x + ' ' + c[0].y;
+    for (var j = 1; j < c.length - 1; j++) {
+      var a = c[j - 1], b = c[j], n = c[j + 1];
+      var rr = Math.min(r, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.hypot(n.x - b.x, n.y - b.y) / 2);
+      var u1 = unit(a, b), u2 = unit(b, n);
+      d += ' L' + (b.x - u1.x * rr) + ' ' + (b.y - u1.y * rr) + ' Q' + b.x + ' ' + b.y + ' ' + (b.x + u2.x * rr) + ' ' + (b.y + u2.y * rr);
+    }
+    var last = c[c.length - 1];
+    return d + ' L' + last.x + ' ' + last.y;
+  }
+
+  window.flowshotDraw = draw;
+  function start() { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(draw); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  var timer;
+  window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(draw, 60); });
+})();
+
+</script>
+</body>
+</html>
