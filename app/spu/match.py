@@ -9,6 +9,8 @@ enjoys leads and current skill adjusts it. Pure functions, no database, nothing 
 """
 from __future__ import annotations
 
+import re
+
 from . import assessment as quiz
 from . import skills as skillcheck
 from .assessment import AnswerError, ProgramInfo
@@ -116,3 +118,51 @@ def evaluate(raw: dict, programs: list[ProgramInfo], target_slug: str | None = N
         "top": top, "target": target,
         "note": "เป็นแบบทดสอบเบื้องต้นไว้ดูแนวทาง ไม่ใช่ผลสอบคัดเลือก ระบบไม่เก็บคำตอบ",
     }
+
+
+# --- the same 11 questions for AI chats: shown all at once, answered in one reply ("1B 2A 3C ...") --------------
+LETTERS = "ABCDEF"
+MAX_CODE = 200
+
+
+def form_text() -> str:
+    """All 11 questions as one numbered message, options lettered A, B, C ... (the same order as the website)."""
+    lines = ["แบบทดสอบหาคณะที่ใช่ 11 ข้อ (ชุดเดียวกับหน้าเว็บ) ตอบทีเดียวทุกข้อ แล้วพิมพ์คำตอบในข้อความเดียว",
+             "เช่น 1B 2A 3C 4D 5A 6C 7B 8A 9D 10B 11C (ข้อ 6-11 ข้ามได้ ใส่ - เช่น 9-)", ""]
+    part = None
+    for n, q in enumerate(questions()["questions"], 1):
+        if q["part"] != part:
+            part = q["part"]
+            lines.append("ส่วนที่ 1: ชอบแบบไหน (ไม่มีถูกผิด)" if part == "vibe"
+                         else "ส่วนที่ 2: ลองโจทย์สั้น ๆ ข้อละ 1 ทักษะ (ผิดได้ ข้ามได้)")
+        tag = f"[{q['skill_label']}] " if part == "skill" else ""
+        lines.append(f"{n}. {tag}{q['question']}")
+        lines.extend(f"   {LETTERS[i]}) {o['label']}" for i, o in enumerate(q["options"]))
+    return "\n".join(lines)
+
+
+def parse_code(code: str) -> dict[str, str]:
+    """Turn a one-line answer like "1B 2A 3-C" or "BACDA CB-DBC" into {question id: option id}.
+
+    Numbered pairs win; otherwise the letters are read in order. "-" or "?" skips a question.
+    """
+    qs = questions()["questions"]
+    text = (code or "")[:MAX_CODE].upper().replace("ข้อ", " ")
+    pairs = re.findall(r"(\d{1,2})\s*[-.:)=]?\s*([A-F?\-])(?![A-Z])", text)
+    if pairs:
+        chosen = {int(n): letter for n, letter in pairs}
+    else:
+        letters = re.findall(r"[A-F?\-]", re.sub(r"[^A-F?\-]", "", text))
+        chosen = {i: letter for i, letter in enumerate(letters, 1)}
+    picks = {}
+    for n, letter in chosen.items():
+        if not 1 <= n <= len(qs):
+            raise AnswerError(f"ไม่มีข้อ {n} (มี {len(qs)} ข้อ)")
+        if letter in "?-":
+            continue
+        opts = qs[n - 1]["options"]
+        i = LETTERS.index(letter)
+        if i >= len(opts):
+            raise AnswerError(f"ข้อ {n} ไม่มีตัวเลือก {letter}")
+        picks[qs[n - 1]["id"]] = opts[i]["id"]
+    return picks
