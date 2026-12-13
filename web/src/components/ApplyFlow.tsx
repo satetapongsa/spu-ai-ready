@@ -1,21 +1,22 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { api, ApiError, type Application, type DocSlot, type Faculty, type Round, type User } from "../api";
-import { thDate } from "../format";
+import { Link, useNavigate } from "react-router-dom";
+import { api, ApiError, type Application, type DocSlot, type Faculty, type FormSchema, type FormValues, type Round,
+         type User } from "../api";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
+import AppForm, { formPayload, formProblems } from "./AppForm";
 import Documents from "./Documents";
 import { ErrorBox, Loading } from "./Status";
 
 interface Draft { application_id: number; confirm_token: string; documents: DocSlot[] }
-const STEPS = ["ข้อมูลผู้สมัคร", "แนบเอกสาร", "ส่งใบสมัคร"];
+const STEPS = ["กรอกประวัติ", "แนบเอกสาร", "ส่งใบสมัคร"];
 
 function Steps({ now }: { now: number }) {
   return (
-    <ol className="steps" aria-label="ขั้นตอนการสมัคร">
+    <ol className="af-steps" aria-label="ขั้นตอนการสมัคร">
       {STEPS.map((s, i) => (
         <li key={s} className={i < now ? "done" : i === now ? "now" : ""} aria-current={i === now ? "step" : undefined}>
-          <b>{i + 1}</b><span>{s}</span>
+          {i + 1}.{s}
         </li>
       ))}
     </ol>
@@ -49,12 +50,17 @@ function SignIn({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Apply in one place: account + PDPA + program in one form, then proof documents, then send. */
+/** Apply in one place: the university's 7-section form (+ account and PDPA), then proof documents, then send. */
 export default function ApplyFlow({ programId, roundId }: { programId?: number; roundId?: number }) {
   const session = useSession();
+  const navigate = useNavigate();
   const { data, error } = useApi<{ faculties: Faculty[]; rounds: Round[] }>("/api/v1/home");
-  const [form, setForm] = useState({ program_id: programId ? String(programId) : "", round_id: "", phone: "", school: "", gpa: "" });
-  const [acct, setAcct] = useState({ full_name: "", email: "", password: "" });
+  const { data: schema, error: schemaError } = useApi<FormSchema>("/api/v1/apply/form");
+  const [pick, setPick] = useState({ program: programId ? String(programId) : "", round: "" });
+  const [values, setValues] = useState<FormValues>({});
+  const [loadedFor, setLoadedFor] = useState<number | null | undefined>(undefined);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [acct, setAcct] = useState({ email: "", password: "" });
   const [consent, setConsent] = useState(false);
   const [haveAccount, setHaveAccount] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -64,36 +70,64 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
   const [err, setErr] = useState<ApiError | null>(null);
 
   const open = data?.rounds.filter((r) => r.state === "open") ?? [];
-  useEffect(() => { if (programId) setForm((f) => ({ ...f, program_id: String(programId) })); }, [programId]);
+  useEffect(() => { if (programId) setPick((p) => ({ ...p, program: String(programId) })); }, [programId]);
   useEffect(() => {
-    if (form.round_id || !open.length) return;
+    if (pick.round || !open.length) return;
     // a link from a chat (?round=) picks its round when that round is open; one open round is picked anyway
     const wanted = roundId && open.find((r) => r.id === roundId);
-    if (wanted) setForm((f) => ({ ...f, round_id: String(wanted.id) }));
-    else if (open.length === 1) setForm((f) => ({ ...f, round_id: String(open[0].id) }));
-  }, [open, form.round_id, roundId]);
+    if (wanted) setPick((p) => ({ ...p, round: String(wanted.id) }));
+    else if (open.length === 1) setPick((p) => ({ ...p, round: String(open[0].id) }));
+  }, [open, pick.round, roundId]);
+  // defaults, then what this applicant typed before (their draft for this program, else their last application)
+  useEffect(() => {
+    if (!schema || !session.ready) return;
+    const uid = session.user?.id ?? null;
+    if (loadedFor === uid) return;
+    setLoadedFor(uid);
+    setValues({ ...schema.defaults });
+    if (!uid) return;
+    const q = new URLSearchParams({ program: pick.program || "0", round: pick.round || "0" });
+    api<{ form: FormValues }>(`/api/v1/me/form?${q}`)
+      .then((r) => setValues((v) => ({ ...schema.defaults, ...v, ...r.form })))
+      .catch(() => undefined);
+  }, [schema, session.ready, session.user, loadedFor, pick.program, pick.round]);
 
-  if (!session.ready || !data) return error ? <ErrorBox error={error} /> : <Loading />;
+  if (!session.ready || !data || !schema) return error || schemaError ? <ErrorBox error={(error || schemaError)!} /> : <Loading />;
 
   async function run(fn: () => Promise<void>) {
     setErr(null); setBusy(true);
     try { await fn(); } catch (e) { setErr(e as ApiError); } finally { setBusy(false); }
   }
 
-  const save = (e: FormEvent) => { e.preventDefault(); void run(async () => {
-    const r = await api<Draft & { user: User; csrf: string }>("/api/v1/apply", { body: {
-      ...form, program_id: Number(form.program_id), round_id: Number(form.round_id), consent,
-      account: session.user ? null : acct } });
-    session.set({ user: r.user, csrf: r.csrf, consent: true });
-    setDraft(r);
-  }); };
+  const save = (later: boolean) => (e?: FormEvent) => {
+    e?.preventDefault();
+    const problems = formProblems(schema, values, pick);
+    if (!session.user && !acct.email) problems.email = "กรุณากรอก";
+    if (!session.user && acct.password.length < 10) problems.password = "อย่างน้อย 10 ตัว";
+    setErrors(problems);
+    if (Object.keys(problems).length) {
+      setErr(new ApiError(400, `กรอกให้ครบและถูกต้องก่อน (${Object.keys(problems).length} ช่อง ดูที่ขอบสีแดง)`));
+      window.setTimeout(() => document.querySelector(".af-field.bad")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      return;
+    }
+    if (!consent) { setErr(new ApiError(400, "กรุณาติ๊กยินยอมให้ใช้ข้อมูลเพื่อการรับสมัคร (PDPA)")); return; }
+    const fullName = [values.first_name_th, values.last_name_th].filter(Boolean).join(" ");
+    void run(async () => {
+      const r = await api<Draft & { user: User; csrf: string }>("/api/v1/apply", { body: {
+        program_id: Number(pick.program), round_id: Number(pick.round), consent, form: formPayload(schema, values),
+        account: session.user ? null : { ...acct, full_name: fullName } } });
+      session.set({ user: r.user, csrf: r.csrf, consent: true });
+      if (later) navigate("/me", { state: { saved: r.application_id } });
+      else setDraft(r);
+    });
+  };
 
   const send = () => draft && run(async () => {
     const r = await api<{ application: Application }>(`/api/v1/applications/confirm/${draft.confirm_token}`, { body: { agree } });
     setSent(r.application);
   });
 
-  const programName = data.faculties.flatMap((f) => f.programs).find((p) => String(p.id) === form.program_id)?.name_th;
+  const programName = data.faculties.flatMap((f) => f.programs).find((p) => String(p.id) === pick.program)?.name_th;
 
   if (sent) {
     return (
@@ -131,6 +165,23 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
 
   if (!open.length) return <p className="muted">ตอนนี้ยังไม่มีรอบที่เปิดรับสมัคร ดู<Link to="/admissions">กำหนดการรับสมัคร</Link></p>;
 
+  const account = !session.user && (
+    <>
+      <label className={`af-field w2${errors.email ? " bad" : ""}`}>
+        <span className="af-label">อีเมล (ใช้เข้าสู่ระบบ)<b className="req" aria-hidden="true">*</b></span>
+        <input type="email" autoComplete="email" value={acct.email} maxLength={254} required
+               onChange={(e) => setAcct({ ...acct, email: e.target.value })} />
+        {errors.email && <small className="msg">{errors.email}</small>}
+      </label>
+      <label className={`af-field w2${errors.password ? " bad" : ""}`}>
+        <span className="af-label">ตั้งรหัสผ่าน (10 ตัวขึ้นไป)<b className="req" aria-hidden="true">*</b></span>
+        <input type="password" autoComplete="new-password" minLength={10} required value={acct.password}
+               onChange={(e) => setAcct({ ...acct, password: e.target.value })} />
+        {errors.password && <small className="msg">{errors.password}</small>}
+      </label>
+    </>
+  );
+
   return (
     <>
       <Steps now={0} />
@@ -140,46 +191,22 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
           <button type="button" role="tab" aria-selected={haveAccount} onClick={() => setHaveAccount(true)}>มีบัญชีแล้ว</button>
         </div>
       )}
-      {!session.user && haveAccount ? <SignIn onDone={() => setHaveAccount(false)} /> : (
-        <form className="form two" onSubmit={save}>
-          {session.user && <p className="span2 muted small">สมัครในชื่อ <b>{session.user.full_name}</b> ({session.user.email})</p>}
-          <label className="span2">หลักสูตรที่สมัคร
-            <select value={form.program_id} onChange={(e) => setForm({ ...form, program_id: e.target.value })} required>
-              <option value="">เลือกหลักสูตร</option>
-              {data.faculties.map((f) => (
-                <optgroup key={f.slug} label={f.name_th}>
-                  {f.programs.filter((p) => p.is_open).map((p) => <option key={p.id} value={p.id}>{p.name_th}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label className="span2">รอบรับสมัคร
-            <select value={form.round_id} onChange={(e) => setForm({ ...form, round_id: e.target.value })} required>
-              <option value="">เลือกรอบ</option>
-              {open.map((r) => <option key={r.id} value={r.id}>{r.name} (ถึง {thDate(r.close_at)})</option>)}
-            </select>
-          </label>
-          {!session.user && (
-            <>
-              <label className="span2">ชื่อ-นามสกุล<input autoComplete="name" value={acct.full_name} maxLength={200} required
-                                       onChange={(e) => setAcct({ ...acct, full_name: e.target.value })} /></label>
-              <label>อีเมล<input type="email" autoComplete="email" value={acct.email} maxLength={254} required
-                                 onChange={(e) => setAcct({ ...acct, email: e.target.value })} /></label>
-              <label>ตั้งรหัสผ่าน (10 ตัวขึ้นไป)<input type="password" autoComplete="new-password" minLength={10} required
-                                 value={acct.password} onChange={(e) => setAcct({ ...acct, password: e.target.value })} /></label>
-            </>
-          )}
-          <label>เบอร์โทร<input value={form.phone} maxLength={20} inputMode="tel" autoComplete="tel" placeholder="ไม่บังคับ"
-                                onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-          <label>โรงเรียน<input value={form.school} maxLength={200} placeholder="ไม่บังคับ"
-                                onChange={(e) => setForm({ ...form, school: e.target.value })} /></label>
-          <label className="check span2">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
-            ยินยอมให้มหาวิทยาลัยใช้ชื่อ อีเมล และข้อมูลในใบสมัคร เพื่อพิจารณารับเข้าศึกษาเท่านั้น (PDPA ถอนได้ทุกเมื่อ)
-          </label>
-          {err && <div className="span2"><ErrorBox error={err} /></div>}
-          <div className="span2">
-            <button className="btn" disabled={busy}>{busy ? "กำลังบันทึก..." : session.user ? "บันทึกแล้วไปแนบเอกสาร" : "สร้างบัญชีและบันทึกใบสมัคร"}</button>
+      {!session.user && haveAccount ? <SignIn onDone={() => { setHaveAccount(false); setLoadedFor(undefined); }} /> : (
+        <form onSubmit={save(false)} noValidate>
+          {session.user && <p className="muted small">สมัครในชื่อ <b>{session.user.full_name}</b> ({session.user.email}) ข้อมูลที่เคยกรอกเติมให้แล้ว</p>}
+          <AppForm schema={schema} values={values} errors={errors} faculties={data.faculties} rounds={open}
+                   pick={pick} onPick={setPick} account={account}
+                   onChange={(k, v) => { setValues((old) => ({ ...old, [k]: v })); setErrors(({ [k]: _, ...rest }) => rest); }} />
+          <div className="af-sec af-final">
+            <label className="check">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              ยินยอมให้มหาวิทยาลัยใช้ข้อมูลในใบสมัคร เพื่อพิจารณารับเข้าศึกษาเท่านั้น (PDPA ถอนได้ทุกเมื่อ)
+            </label>
+            {err && <ErrorBox error={err} />}
+            <div className="af-actions">
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => save(true)()}>ยื่นใบสมัครไว้ก่อน</button>
+              <button className="btn" disabled={busy}>{busy ? "กำลังบันทึก..." : "บันทึกแล้วแนบเอกสาร"}</button>
+            </div>
           </div>
         </form>
       )}

@@ -588,3 +588,73 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
   .hbars li { grid-template-columns: minmax(6em, 42%) 1fr 2.6em; font-size: .8rem; gap: 8px; }
   .weekly-plot { height: 120px; }
 }
+
+/* ---- application form, in the university's layout: pink step bar, numbered white sections, 4-column grid ---- */
+.af-steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; margin: 8px 0 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 10px; overflow: hidden; }
+.af-steps li { padding: 12px 16px; font-size: 1.05rem; color: var(--accent); background: var(--accent-soft);
+  border-left: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); }
+.af-steps li:first-child { border-left: 0; }
+.af-steps li.now { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.af-steps li.done { color: var(--ok); background: var(--ok-soft); }
+.af { display: grid; gap: 16px; }
+.af-sec { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px 22px; }
+.af-sec h2 { font-size: 1.15rem; margin: 0 0 16px; }
+.af-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 18px; align-items: start; }
+.af-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.af-field.w2 { grid-column: span 2; } .af-field.w4 { grid-column: 1 / -1; }
+.af-label, .af-field legend { font-weight: 600; font-size: .95rem; padding: 0; }
+.af-field .req { color: var(--bad); margin-left: 3px; }
+.af-field input, .af-field select { width: 100%; }
+.af-field .hint { color: var(--muted); font-size: .8rem; font-style: italic; }
+.af-field .msg { color: var(--bad); font-size: .82rem; font-style: italic; }
+.af-field.bad input, .af-field.bad select { border-color: var(--bad); }
+.af-field.bad .af-pill { border-color: var(--bad); }
+.af-field label.check { margin: 0; }
+.af-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.af-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--field-line);
+  border-radius: 999px; cursor: pointer; background: var(--field); font-weight: 400; }
+.af-pill input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.af-pill:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.af-final { margin-top: 16px; }
+.af-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: 8px; }
+.af-actions .btn { min-width: 220px; justify-content: center; padding: 12px 22px; }
+@media (max-width: 760px) { .af-grid { grid-template-columns: 1fr 1fr; } .af-field.w2 { grid-column: 1 / -1; }
+  .af-sec { padding: 16px; } .af-steps li { padding: 10px; font-size: .9rem; } .af-actions .btn { flex: 1; min-width: 0; } }
+@media (max-width: 460px) { .af-grid { grid-template-columns: 1fr; } }
+
+/* ---- the three steps an applicant sees, live ---- */
+.track { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; margin: 10px 0 4px; }
+.track li { position: relative; text-align: center; font-size: .85rem; color: var(--muted); padding-top: 30px; }
+.track li::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 3px; background: var(--line); }
+.track li:first-child::before { left: 50%; } .track li:last-child::before { right: 50%; }
+.track li::after { content: ""; position: absolute; top: 2px; left: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%;
+  background: var(--paper); border: 3px solid var(--line); box-sizing: border-box; }
+.track li.done, .track li.now { color: var(--ink); }
+.track li.done::before, .track li.now::before { background: var(--ok); }
+.track li.done::after { background: var(--ok); border-color: var(--ok); }
+.track li.now { font-weight: 700; } .track li.now::after { border-color: var(--ok); }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.flash { animation: flash 2.4s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--ok); } 100% { box-shadow: var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+.status-acknowledged, .status-confirmed { color: var(--ok); } .status-submitted { color: var(--warn); }
+
+/* ---- admissions management ---- */
+.mg-search { display: flex; gap: 8px; margin: 12px 0; max-width: 520px; }
+.mg-search input { flex: 1; }
+.mg-table { padding: 0; }
+.mg-table td { vertical-align: top; }
+.mg-table .track { min-width: 260px; font-size: .75rem; }
+.mg-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mg-actions select { max-width: 170px; padding: 6px 8px; }
+.mg-detail td { background: var(--wash); }
+.mg-sheet h3 { margin: 0; font-size: 1.05rem; }
+.mg-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+.mg-form section { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.mg-form h4, .mg-sheet > h4 { margin: 0 0 6px; font-size: .92rem; }
+.mg-form dl { margin: 0; display: grid; gap: 4px; }
+.mg-form dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; font-size: .88rem; }
+.mg-form dt { color: var(--muted); } .mg-form dd { margin: 0; overflow-wrap: anywhere; }
+.mg-docs { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }

@@ -92,7 +92,7 @@ export interface User {
   id: number; email: string; full_name: string; role: "applicant" | "staff" | "executive" | "admin";
   email_verified: boolean;
 }
-export interface Session { user: User | null; csrf: string; consent: boolean; console_url: string | null }
+export interface Session { user: User | null; csrf: string; consent: boolean; console_url: string | null; can_manage?: boolean }
 export interface Program {
   id: number; slug: string; name_th: string; name_en: string; faculty: string; degree: string; years: number;
   tuition_per_term_thb: number; summary: string; careers: string; skills: string[]; is_open: boolean; url: string;
@@ -111,8 +111,20 @@ export interface DocSlot {
 export interface Application {
   id: number; program: string; program_slug: string; round: string; status: string; status_th: string;
   note: string; reference: string | null; created_at: string; program_id?: number; round_id?: number;
-  documents?: DocSlot[];
+  documents?: DocSlot[]; stage?: number | null; missing?: string[]; submitted_at?: string | null; updated_at?: string;
 }
+
+// ---- the application form (same definition as the chat form) ----
+export interface FormField {
+  key: string; label: string; type: "text" | "tel" | "email" | "date" | "number" | "select" | "radio" | "check";
+  req?: boolean; max?: number; opts?: string[]; w?: 1 | 2 | 4; hint?: string; ph?: string; pattern?: string;
+  show_if?: Record<string, string>;
+}
+export interface FormSchema {
+  sections: { id: string; title: string; fields: FormField[] }[];
+  defaults: Record<string, string | boolean>; stages?: string[];
+}
+export type FormValues = Record<string, string | boolean | undefined>;
 export interface QuizOption { id: string; label: string }
 export interface QuizQuestion {
   id: string; type: "single" | "multi" | "grades" | "number"; required: boolean; question: string;
