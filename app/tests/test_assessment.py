@@ -123,14 +123,16 @@ def test_gateway_skill_test_hides_the_answer_key():
 def test_mcp_has_tools_resources_and_prompts():
     from spu import mcp_server as m
     tools = {t.name for t in asyncio.run(m.mcp.list_tools())}
-    assert {"get_quiz_questions", "assess_major_fit", "get_assessment_result", "search_spu_info",
-            "get_skill_test", "check_skill_readiness", "get_faculty_quiz", "check_faculty_match"} <= tools
+    assert {"spu_start", "search_spu_info", "get_faculty_quiz", "check_faculty_match"} <= tools
+    assert not {"get_quiz_questions", "assess_major_fit", "get_skill_test", "check_skill_readiness"} & tools
+    assert set(m.NEXT_PROMPTS) - {"start_application", "upload_document", "submit_application",
+                                  "get_application_status"} <= tools  # every guide belongs to a real tool
     resources = {str(r.uri) for r in asyncio.run(m.mcp.list_resources())}
-    assert {"spu://faculties", "spu://admission-rounds", "spu://quiz/questions"} <= resources
+    assert {"spu://faculties", "spu://admission-rounds", "spu://quiz/questions", m.QUIZ_UI} <= resources
     templates = {t.uriTemplate for t in asyncio.run(m.mcp.list_resource_templates())}
     assert "spu://programs/{slug}" in templates
     prompts = {p.name for p in asyncio.run(m.mcp.list_prompts())}
-    assert {"find_my_major", "apply_now", "compare_programs", "admission_help"} <= prompts
+    assert {"start", "find_my_major", "apply_now", "compare_programs", "admission_help"} <= prompts
     text = asyncio.run(m.mcp.get_prompt("find_my_major")).messages[0].content.text
     assert "get_faculty_quiz" in text and "check_faculty_match" in text
 
