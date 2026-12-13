@@ -77,6 +77,7 @@
     border-radius: 10px; padding: 8px 10px; min-height: 40px; width: 100%; }
   .f input:focus, .f select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); outline: none; }
   .f.bad input, .f.bad select, .f.bad .pills { border-color: var(--bad); }
+  .date3 { display: grid; grid-template-columns: 1fr 2fr 1.4fr; gap: 8px; }
   .f .hint { color: var(--muted); font-size: .78rem; font-weight: 400; }
   .f .msg { color: var(--bad); font-size: .78rem; }
   .f .note { margin: 0; padding: 9px 10px; min-height: 40px; border: 1px dashed var(--line); border-radius: 10px;

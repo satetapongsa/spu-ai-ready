@@ -1,3 +1,32 @@
+const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+
+/* A date as three drop-downs: day / Thai month / Buddhist-era year. The value stays YYYY-MM-DD. */
+function dateSelects(f, value, onChange) {
+  const [y0, m0, d0] = /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value.split("-").map(Number) : [0, 0, 0];
+  const day = el("select", { name: `${f.key}_d`, "aria-label": "วัน" }, el("option", { value: "", text: "วัน" }));
+  const mon = el("select", { name: `${f.key}_m`, "aria-label": "เดือน" }, el("option", { value: "", text: "เดือน" }));
+  const yr = el("select", { name: `${f.key}_y`, "aria-label": "ปี พ.ศ." }, el("option", { value: "", text: "ปี พ.ศ." }));
+  TH_MONTHS.forEach((name, i) => mon.append(el("option", { value: i + 1, text: name, selected: i + 1 === m0 })));
+  const now = new Date().getFullYear();
+  for (let y = now - 12; y >= now - 80; y--) yr.append(el("option", { value: y, text: y + 543, selected: y === y0 }));
+  function fillDays() {
+    const keep = Number(day.value) || d0;
+    const last = new Date(Number(yr.value) || 2000, Number(mon.value) || 1, 0).getDate();
+    day.replaceChildren(el("option", { value: "", text: "วัน" }));
+    for (let d = 1; d <= last; d++) day.append(el("option", { value: d, text: d, selected: d === keep }));
+  }
+  function update() {
+    const [d, m, y] = [day.value, mon.value, yr.value].map(Number);
+    onChange(d && m && y ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "");
+  }
+  fillDays();
+  mon.addEventListener("change", () => { fillDays(); update(); });
+  yr.addEventListener("change", () => { fillDays(); update(); });
+  day.addEventListener("change", update);
+  return el("div", { class: "date3" }, day, mon, yr);
+}
+
 /* ---- the application form inside a chat: the same sections and checks as the website's form ----
    data: { sections, defaults, faculties, rounds, prefill, selected_program_id, applicant, consent, manage_url }
    Sending needs the person's own click on the last button; that tool is hidden from the AI model. */
@@ -64,6 +93,7 @@ function mountApplyForm(root, data, opts = {}) {
       input.addEventListener("change", () => { values[f.key] = input.checked; });
       return el("span", { class: "tick" }, input, el("span", { text: "รับทราบ" }));
     }
+    if (f.type === "date") return dateSelects(f, v, (iso) => { values[f.key] = iso; });
     const attrs = { name: f.key, value: v || "", placeholder: f.ph || "", maxlength: f.max || 120,
                     type: f.type === "number" ? "text" : f.type, inputmode: f.type === "number" ? "decimal" : f.type === "tel" ? "tel" : null,
                     autocomplete: { phone: "tel", first_name_en: "given-name", last_name_en: "family-name" }[f.key] || null };
