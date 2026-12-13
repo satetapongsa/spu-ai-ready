@@ -68,6 +68,10 @@ def skill_scores(picks: dict[str, str]) -> dict[str, int]:
 def evaluate(raw: dict, programs: list[ProgramInfo], target_slug: str | None = None, limit: int = 3) -> dict:
     if not isinstance(raw, dict) or not isinstance(raw.get("picks") or {}, dict):
         raise AnswerError("รูปแบบคำตอบไม่ถูกต้อง")
+    if raw.get("code") is not None:  # a one-line answer such as "1B 2A 3C" (chat, or a /quiz?code= link)
+        if not isinstance(raw["code"], str):
+            raise AnswerError("รูปแบบคำตอบไม่ถูกต้อง")
+        raw = {**raw, "picks": {**parse_code(raw["code"]), **(raw.get("picks") or {})}}
     valid = {qid: {o for o, _, _ in opts} for qid, _, opts in _VIBES.values()}
     valid |= {qid: {o for o, _ in opts} for qid, _, _, opts, _ in _CHALLENGES.values()}
     picks = _pick(raw.get("picks") or {}, valid)
@@ -116,6 +120,7 @@ def evaluate(raw: dict, programs: list[ProgramInfo], target_slug: str | None = N
                    for k in skillcheck.S],
         "correct": right, "total": len(CHALLENGE_IDS),
         "top": top, "target": target,
+        "answer_code": answer_code(picks), "result_path": result_path(picks),
         "note": "เป็นแบบทดสอบเบื้องต้นไว้ดูแนวทาง ไม่ใช่ผลสอบคัดเลือก ระบบไม่เก็บคำตอบ",
     }
 
@@ -139,6 +144,21 @@ def form_text() -> str:
         lines.append(f"{n}. {tag}{q['question']}")
         lines.extend(f"   {LETTERS[i]}) {o['label']}" for i, o in enumerate(q["options"]))
     return "\n".join(lines)
+
+
+def answer_code(picks: dict[str, str]) -> str:
+    """The one-line form of a set of answers ("1B 2A 3- ..."), the reverse of parse_code; "-" for a skipped one."""
+    out = []
+    for n, q in enumerate(questions()["questions"], 1):
+        ids = [o["id"] for o in q["options"]]
+        chosen = picks.get(q["id"])
+        out.append(f"{n}{LETTERS[ids.index(chosen)] if chosen in ids else '-'}")
+    return " ".join(out)
+
+
+def result_path(picks: dict[str, str]) -> str:
+    """Web address (path) that shows this result again: /quiz?code=1B2A3-... (no spaces, safe in any link)."""
+    return "/quiz?code=" + answer_code(picks).replace(" ", "")
 
 
 def parse_code(code: str) -> dict[str, str]:
