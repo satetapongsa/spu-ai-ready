@@ -97,10 +97,12 @@ export default function Me() {
     setMsg(accept ? "บันทึกความยินยอมแล้ว" : "ถอนความยินยอมแล้ว");
   });
 
-  const cancel = (id: number) => run(async () => {
-    await api(`/api/v1/me/applications/${id}/cancel`, { body: {} });
+  const cancel = (a: Application) => run(async () => {
+    const sent = a.status !== "draft";
+    if (!window.confirm(`ยกเลิกใบสมัคร ${a.program} (${a.round})?${sent ? "\nใบสมัครนี้ส่งแล้ว ฝ่ายรับสมัครจะเห็นว่าคุณยกเลิก" : ""}\nสมัครใหม่ได้ภายหลังถ้ารอบยังเปิดอยู่`)) return;
+    await api(`/api/v1/me/applications/${a.id}/cancel`, { body: {} });
     await reload();
-    setMsg("ยกเลิกฉบับร่างแล้ว");
+    setMsg(`ยกเลิกใบสมัคร ${a.program} แล้ว`);
   });
 
   const remove = (e: FormEvent) => { e.preventDefault(); void run(async () => {
@@ -154,7 +156,8 @@ export default function Me() {
                     <td aria-live="polite"><span className={`status status-${a.status}`}>{a.status_th}</span>
                       {a.note && <div className="muted">{a.note}</div>}<Tracker stage={a.stage} /></td>
                     <td>{a.reference ?? "-"}</td>
-                    <td>{a.status === "draft" && <button type="button" className="btn link" onClick={() => void cancel(a.id)}>ยกเลิก</button>}</td>
+                    <td>{a.status !== "cancelled" && (
+                      <button type="button" className="btn link danger-link" onClick={() => void cancel(a)}>ยกเลิกใบสมัคร</button>)}</td>
                   </tr>,
                   <tr key={`${a.id}-docs`} className="doc-row">
                     <td colSpan={5}>
