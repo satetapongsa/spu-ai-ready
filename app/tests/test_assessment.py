@@ -126,7 +126,8 @@ def test_mcp_has_tools_resources_and_prompts():
     assert {"spu_start", "search_spu_info", "get_faculty_quiz", "check_faculty_match"} <= tools
     assert not {"get_quiz_questions", "assess_major_fit", "get_skill_test", "check_skill_readiness"} & tools
     assert set(m.NEXT_PROMPTS) - {"start_application", "upload_document", "submit_application",
-                                  "get_application_status"} <= tools  # every guide belongs to a real tool
+                                  "get_application_status", "open_application_form",
+                                  "submit_application_form"} <= tools  # every guide belongs to a real tool
     resources = {str(r.uri) for r in asyncio.run(m.mcp.list_resources())}
     assert {"spu://faculties", "spu://admission-rounds", "spu://quiz/questions", m.QUIZ_UI} <= resources
     templates = {t.uriTemplate for t in asyncio.run(m.mcp.list_resource_templates())}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ใบสมัครเรียน | SPU AI Ready</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<main id="app"><p class="muted" role="status">กำลังเปิดใบสมัคร...</p></main>
+<script>
+/*__BRIDGE__*/
+/*__APPLY__*/
+const SITE = __SITE__;
+const root = document.getElementById("app");
+let mounted = false;
+function show(data) {
+  if (mounted || !data) return;
+  if (data.sections) { mounted = true; mountApplyForm(root, data); return; }
+  if (data.error) root.replaceChildren(el("p", { class: "bad-box", text: data.error }));
+}
+onToolResult(show);
+// a host that does not pass the tool result to the page: ask for the form ourselves
+setTimeout(() => {
+  if (mounted) return;
+  callTool("open_application_form", {}).then(show).catch((e) => {
+    const box = el("div", { class: "bad-box" }, el("p", { text: `เปิดใบสมัครในแชตไม่ได้ (${e.message})` }));
+    const web = el("button", { type: "button", text: "สมัครบนเว็บแทน" });
+    web.addEventListener("click", () => openLink(`${SITE}/apply`));
+    box.append(el("div", { class: "actions" }, web));
+    root.replaceChildren(box);
+  });
+}, 2500);
+</script>
+</body>
+</html>

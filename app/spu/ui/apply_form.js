@@ -1,0 +1,181 @@
+/* ---- the application form inside a chat: the same sections and checks as the website's form ----
+   data: { sections, defaults, faculties, rounds, prefill, selected_program_id, applicant, consent, manage_url }
+   Sending needs the person's own click on the last button; that tool is hidden from the AI model. */
+function mountApplyForm(root, data, opts = {}) {
+  const values = Object.assign({}, data.defaults || {}, data.prefill || {});
+  const state = { program: data.selected_program_id || "", round: (data.rounds || []).length === 1 ? data.rounds[0].id : "" };
+  const fields = [];
+  root.replaceChildren();
+
+  const head = el("div", { class: "bar-top" },
+    el("div", { class: "bar-row" },
+      el("div", {}, el("h1", { text: "ใบสมัครเรียน ปริญญาตรี" }),
+        el("p", { class: "muted", text: "กรอกให้ครบแล้วกดยืนยันส่งท้ายฟอร์ม ข้อมูลเข้าระบบรับสมัครทันที เหมือนสมัครบนเว็บ" })),
+      el("button", { type: "button", class: "ghost small", text: "ขยายเต็มจอ", onclick: null })),
+    el("div", { class: "steps", "aria-hidden": "true" },
+      el("span", { class: "now", text: "1. กรอกประวัติ" }), el("span", { text: "2. แนบเอกสาร" }), el("span", { text: "3. ติดตามสถานะ" })));
+  head.querySelector("button").addEventListener("click", fullscreen);
+  root.append(head);
+  if (opts.onBack) {
+    const back = el("button", { type: "button", class: "ghost small", text: "กลับไปดูผลแบบทดสอบ" });
+    back.addEventListener("click", opts.onBack);
+    root.append(el("div", { class: "actions" }, back));
+  }
+  if (data.applicant) {
+    root.append(el("p", { class: "who" }, "สมัครในชื่อบัญชี ", el("b", { text: data.applicant.full_name }),
+                   ` (${data.applicant.email})`));
+  }
+  if (!(data.rounds || []).length) {
+    root.append(el("p", { class: "bad-box", text: "ตอนนี้ยังไม่มีรอบที่เปิดรับสมัคร" }));
+    return;
+  }
+
+  function shown(f) {
+    const c = f.show_if;
+    return !c || Object.entries(c).every(([k, v]) => values[k] === v);
+  }
+  function fieldBox(f, control) {
+    const box = el("label", { class: `f${f.w === 2 ? " w2" : f.w === 4 ? " w4" : ""}` },
+      el("span", {}, f.label, f.req ? el("b", { class: "req", text: "*" }) : null), control,
+      f.hint ? el("small", { class: "hint", text: f.hint }) : null, el("small", { class: "msg" }));
+    fields.push({ f, box });
+    return box;
+  }
+  function control(f) {
+    const v = values[f.key];
+    if (f.type === "select") {
+      const s = el("select", { name: f.key }, el("option", { value: "", text: `เลือก${f.label}` }));
+      f.opts.forEach((o) => s.append(el("option", { value: o, text: o, selected: o === v })));
+      s.addEventListener("change", () => { values[f.key] = s.value; sync(); });
+      return s;
+    }
+    if (f.type === "radio") {
+      const wrap = el("div", { class: "pills", role: "radiogroup", "aria-label": f.label });
+      f.opts.forEach((o) => {
+        const input = el("input", { type: "radio", name: f.key, value: o, checked: o === v });
+        input.addEventListener("change", () => { values[f.key] = o; sync(); });
+        wrap.append(el("label", { class: "choice" }, input, el("span", { class: "dot" }), el("span", { text: o })));
+      });
+      return wrap;
+    }
+    if (f.type === "check") {
+      const input = el("input", { type: "checkbox", name: f.key, checked: !!v });
+      input.addEventListener("change", () => { values[f.key] = input.checked; });
+      return el("span", { class: "tick" }, input, el("span", { text: "รับทราบ" }));
+    }
+    const attrs = { name: f.key, value: v || "", placeholder: f.ph || "", maxlength: f.max || 120,
+                    type: f.type === "number" ? "text" : f.type, inputmode: f.type === "number" ? "decimal" : f.type === "tel" ? "tel" : null,
+                    autocomplete: { phone: "tel", first_name_en: "given-name", last_name_en: "family-name" }[f.key] || null };
+    const input = el("input", attrs);
+    input.addEventListener("input", () => { values[f.key] = input.value; });
+    return input;
+  }
+
+  const form = el("div", { class: "apply" });
+  (data.sections || []).forEach((sec) => {
+    const grid = el("div", { class: "grid" });
+    if (sec.id === "program") {
+      const prog = el("select", { name: "program_id" }, el("option", { value: "", text: "เลือกสาขา / หลักสูตร" }));
+      (data.faculties || []).forEach((fac) => {
+        const g = el("optgroup", { label: fac.name_th });
+        fac.programs.forEach((p) => g.append(el("option", { value: p.id, text: p.name_th, selected: p.id === state.program })));
+        prog.append(g);
+      });
+      prog.addEventListener("change", () => { state.program = Number(prog.value) || ""; });
+      const rnd = el("select", { name: "round_id" }, el("option", { value: "", text: "เลือกรอบรับสมัคร" }));
+      data.rounds.forEach((r) => rnd.append(el("option", { value: r.id, text: r.name, selected: r.id === state.round })));
+      rnd.addEventListener("change", () => { state.round = Number(rnd.value) || ""; });
+      grid.append(fieldBox({ key: "program_id", label: "คณะ / สาขา", req: true, w: 4, type: "x" }, prog),
+                  fieldBox({ key: "round_id", label: "รอบรับสมัคร", req: true, w: 4, type: "x" }, rnd));
+    } else {
+      sec.fields.forEach((f) => grid.append(fieldBox(f, control(f))));
+    }
+    form.append(el("section", { class: "sec" }, el("h3", { text: sec.title }), grid));
+  });
+  root.append(form);
+
+  function sync() {
+    fields.forEach(({ f, box }) => { box.hidden = f.show_if ? !shown(f) : false; });
+  }
+  sync();
+
+  // last step: consent (first time only), a confirmation tick, then the send button
+  const consent = el("input", { type: "checkbox" });
+  const agree = el("input", { type: "checkbox" });
+  const send = el("button", { type: "button", text: "ยืนยันส่งใบสมัคร" });
+  const save = el("button", { type: "button", class: "ghost", text: "บันทึกไว้ก่อน" });
+  const errBox = el("div", { role: "alert" });
+  root.append(el("div", { class: "final" },
+    data.consent ? null : el("label", { class: "tick" }, consent,
+      el("span", { text: "ยินยอมให้มหาวิทยาลัยใช้ข้อมูลในใบสมัครเพื่อพิจารณารับเข้าศึกษาเท่านั้น (PDPA ถอนได้ทุกเมื่อ)" })),
+    el("label", { class: "tick" }, agree, el("span", { text: "ข้อมูลถูกต้องและเป็นความจริง ยืนยันส่งใบสมัครเข้าระบบรับสมัคร" })),
+    el("p", { class: "muted", text: "เลขบัตรประชาชนไม่ต้องกรอกในแชต แสดงบัตรตัวจริงหรือกรอกบนเว็บตอนยืนยันเอกสาร" }),
+    el("div", { class: "actions" }, send, save), errBox));
+
+  function check() {
+    let first = null;
+    fields.forEach(({ f, box }) => {
+      const msg = box.querySelector(".msg");
+      let problem = "";
+      if (!box.hidden) {
+        const v = f.key === "program_id" ? state.program : f.key === "round_id" ? state.round : values[f.key];
+        const empty = v == null || v === "" || v === false;
+        if (f.req && empty) problem = "กรุณากรอก";
+        else if (!empty && f.pattern && !new RegExp(f.pattern).test(String(v).replace(f.type === "tel" ? /[\s-]/g : /$^/, ""))) problem = "รูปแบบไม่ถูกต้อง";
+        else if (!empty && f.type === "number" && !(Number(v) >= 0 && Number(v) <= 4)) problem = "0.00-4.00";
+      }
+      msg.textContent = problem;
+      box.classList.toggle("bad", !!problem);
+      if (problem && !first) first = box;
+    });
+    if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    return !first;
+  }
+  function payload() {
+    const out = {};
+    fields.forEach(({ f, box }) => {
+      if (f.key === "program_id" || f.key === "round_id" || box.hidden) return;
+      const v = values[f.key];
+      if (v !== undefined && v !== "" && v !== false) out[f.key] = v;
+    });
+    return out;
+  }
+  function fail(e) {
+    errBox.replaceChildren(el("p", { class: "bad-box", text: `ยังส่งไม่ได้: ${e.message}` }));
+  }
+  function done(r, sent) {
+    const box = el("div", { class: "done", role: "status" },
+      el("b", { text: sent ? "ส่งใบสมัครเข้าระบบแล้ว" : "บันทึกฉบับร่างแล้ว ยังไม่ได้ส่ง" }),
+      el("p", { text: `${r.program} · ${r.round} · สถานะ: ${r.status_th}` }),
+      el("p", { class: "muted", text: sent ? "ขั้นต่อไป แนบเอกสาร (ปพ.1 รูปถ่าย ผลงาน) และติดตามสถานะได้ที่หน้าใบสมัครของฉัน สถานะอัปเดตทันทีเมื่อเจ้าหน้าที่ตอบรับ"
+                                            : "กลับมากดยืนยันส่งในฟอร์มนี้ หรือที่หน้าใบสมัครของฉันบนเว็บ" }));
+    const go = el("button", { type: "button", text: sent ? "แนบเอกสารและติดตามสถานะ" : "เปิดหน้าใบสมัครของฉัน" });
+    go.addEventListener("click", () => openLink(r.upload_url || data.manage_url));
+    box.append(el("div", { class: "actions" }, go));
+    root.replaceChildren(box);
+    window.scrollTo(0, 0);
+  }
+  send.addEventListener("click", async () => {
+    errBox.replaceChildren();
+    if (!check()) return fail(new Error("กรอกช่องที่มีเครื่องหมาย * ให้ครบและถูกต้อง"));
+    if (!data.consent && !consent.checked) return fail(new Error("กรุณาติ๊กยินยอม PDPA"));
+    if (!agree.checked) return fail(new Error("กรุณาติ๊กยืนยันว่าข้อมูลถูกต้อง"));
+    send.disabled = save.disabled = true; send.textContent = "กำลังส่ง...";
+    try {
+      const r = await callTool("submit_application_form", { program_id: state.program, round_id: state.round,
+                                                            form: payload(), consent: data.consent || consent.checked, confirm: true });
+      if (!r || r.error) throw new Error((r && r.error) || "ไม่มีผลตอบกลับ");
+      done(r, true);
+    } catch (e) { fail(e); } finally { send.disabled = save.disabled = false; send.textContent = "ยืนยันส่งใบสมัคร"; }
+  });
+  save.addEventListener("click", async () => {
+    errBox.replaceChildren();
+    if (!state.program || !state.round) return fail(new Error("เลือกสาขาและรอบรับสมัครก่อน"));
+    save.disabled = true;
+    try {
+      const r = await callTool("start_application", { program_id: state.program, round_id: state.round, form: payload() });
+      if (!r || r.error) throw new Error((r && r.error) || "ไม่มีผลตอบกลับ");
+      done(r, false);
+    } catch (e) { fail(e); } finally { save.disabled = false; }
+  });
+}
