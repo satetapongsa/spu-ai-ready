@@ -5,6 +5,14 @@ import { useApi } from "../useApi";
 
 interface Info { mcp_public: string; mcp_applicant: string }
 
+// keep in step with START_MENU in app/spu/mcp_server.py
+const STARTERS = [
+  "SPU เริ่มต้น",
+  "ไม่รู้จะเรียนอะไร ขอทำแบบทดสอบหาคณะที่ใช่ของศรีปทุม 11 ข้อ",
+  "ศรีปทุมมีคณะและสาขาอะไรบ้าง ค่าเทอมเท่าไร",
+  "รอบรับสมัครของศรีปทุมที่เปิดอยู่มีอะไรบ้าง",
+];
+
 function Copy({ value }: { value: string }) {
   const [done, setDone] = useState(false);
   return (
@@ -41,8 +49,15 @@ export default function Connect() {
           <ol className="steps">
             <li><b>Claude</b>: ตั้งค่า &gt; Connectors &gt; Add custom connector แล้ววางที่อยู่ด้านบน</li>
             <li><b>ChatGPT</b>: Settings &gt; Apps &amp; Connectors &gt; Advanced เปิด Developer mode แล้วสร้าง connector ด้วยที่อยู่เดียวกัน</li>
-            <li>ลองถาม: "มีทุนอะไรบ้าง", "ชอบเขียนโปรแกรมกับคณิต ควรเรียนอะไร"</li>
+            <li>พิมพ์ <b>SPU</b> หรือ <b>เริ่ม</b> ในแชต AI จะแสดงเมนูให้เลือก และทุกคำตอบจะมีคำถามต่อไปให้กด</li>
           </ol>
+          <section className="panel">
+            <h2>ประโยคเริ่มต้น (คัดลอกไปวางในแชต)</h2>
+            <p className="muted small">ประโยคเหล่านี้ทำให้ AI รู้ว่าต้องใช้ข้อมูลของศรีปทุม</p>
+            {STARTERS.map((x) => <Copy key={x} value={x} />)}
+            <p className="muted small">แบบทดสอบในแชตเป็นชุดเดียวกับหน้าเว็บ 11 ข้อ: แอปที่แสดงฟอร์มได้ (เช่น Claude, ChatGPT)
+              จะให้กดตอบครบแล้วส่งทีเดียว แอปอื่นจะแสดงคำถามทั้งหมดในข้อความเดียว แล้วพิมพ์ตอบบรรทัดเดียว เช่น 1B 2A 3C</p>
+          </section>
           <McpUsage />
         </>
       )}
