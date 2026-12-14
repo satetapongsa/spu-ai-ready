@@ -159,10 +159,10 @@ SPU_SYNC_HOURS = float(os.getenv("SPU_SYNC_HOURS", "0") or 0)
 # university's own server. SMTP_HOST empty = nothing is sent; with MAIL_LOG_LINKS=true (local only) the link is
 # written to the log instead so the flow can be tried without a mail server.
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587") or 587)
+SMTP_PORT = int(os.getenv("SMTP_PORT", "").strip() or 587)
 SMTP_USER = os.getenv("SMTP_USER", "").strip()
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
-SMTP_SECURITY = os.getenv("SMTP_SECURITY", "starttls").strip().lower()  # starttls | ssl | none (local test only)
+SMTP_SECURITY = os.getenv("SMTP_SECURITY", "").strip().lower() or "starttls"  # starttls | ssl | none (local test only)
 SMTP_FROM = os.getenv("SMTP_FROM", "").strip() or SMTP_USER
 SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "SPU AI Ready").strip()
 SMTP_TIMEOUT_S = float(os.getenv("SMTP_TIMEOUT_S", "15"))
