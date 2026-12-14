@@ -313,7 +313,16 @@ html.chat-typing body { overflow: hidden; }
 /* connect, tables */
 .copy { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .copy code { padding: 6px 10px; }
-.steps li { margin: 6px 0; }
+/* connect page */
+.add-to { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.add-hint { flex-basis: 100%; margin: 4px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--wash); font-size: .92rem; }
+.connect-how { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.connect-how li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; }
+.connect-how .tag { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--wash); font-weight: 700; font-size: .9rem; }
+@media (max-width: 560px) { .connect-how li { grid-template-columns: 1fr; gap: 4px; } }
+.starters { display: grid; gap: 8px; margin: 10px 0; }
+.starters .copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.starters .copy code { white-space: normal; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
