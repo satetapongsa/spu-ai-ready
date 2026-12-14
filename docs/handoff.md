@@ -224,6 +224,14 @@
 
 ทุก tool ห่อด้วย [logged()](../app/spu/mcp_server.py#L172): จำกัดจำนวนครั้งต่อผู้ใช้ต่อ tool, บันทึก `tool_calls` (ไม่เก็บข้อมูลส่วนตัว), แปลง error เป็นข้อความที่ปลอดภัย
 
+**ผลลัพธ์และการเชื่อมต่อจากแอปต่าง ๆ**
+
+- ทุก tool ประกาศ `outputSchema` และส่ง `structuredContent` (JSON object) คู่กับข้อความ JSON เดิม แอปที่อ่านแต่ข้อความจึงไม่เปลี่ยน ส่วน ChatGPT Apps ใช้ `structuredContent` ส่งให้ฟอร์มในแชต
+- ส่ง argument ผิดชนิด ได้ error ที่บอกแค่ชื่อช่องที่ผิด (`SpuFastMCP.call_tool`) ไม่มีชื่อ model ภายในหรือเวอร์ชัน library
+- เปิด CORS (`allow_origins=*`, ไม่ส่ง cookie) และ expose `WWW-Authenticate`, `Mcp-Session-Id` ให้เครื่องมือทดสอบบนเบราว์เซอร์เรียกตรงได้โดยไม่ต้องผ่าน proxy
+- ทุกคำตอบมี `Strict-Transport-Security`
+- `submit_application` ไม่ส่งจนกว่า `user_confirmed=true` (ผู้ใช้ตรวจสรุปและพิมพ์ยืนยันในแชตแล้ว)
+
 ### 2.6 แบบทดสอบ 11 ข้อ: คิดคะแนนยังไง (โค้ดและหลักการ)
 
 ![ตรรกะแบบทดสอบ](slides/dev/slide-07.png)
@@ -386,6 +394,36 @@ docker compose run --rm --no-deps mcp python scripts/smoke_admin.py
 | mcp สาธารณะ / ผู้สมัคร / เจ้าหน้าที่ | 8301 / 8302 / 8303 (`/mcp`) |
 | Mailpit (ดูอีเมล) | 8025 |
 | หน้าเว็บ dev (`npm --prefix web run dev`) | 5173 |
+
+---
+
+## ภาคผนวก: ผลทดสอบ MCP กับเครื่องมือทดสอบภายนอก (14 ธ.ค. 2569)
+
+ทดสอบกับระบบจริงบน Render (`spu-mcp.onrender.com`, `spu-mcp-applicant.onrender.com`)
+
+| เครื่องมือ | endpoint | ผล |
+|---|---|---|
+| สคริปต์เรียกทุกความสามารถ (MCP Python SDK) | สาธารณะ | 9 tools, 6 resources (รวม template), 5 prompts ผ่านทั้งหมด, protocol 2025-11-25 |
+| [mcptest.io](https://mcptest.io) Playground | สาธารณะ | เชื่อมแบบ Direct HTTP, เรียก `spu_start`, `get_faculty_quiz` ได้, ผลแบบ structured ตรง output schema |
+| mcptest.io Check resilience | สาธารณะ | 4/4 ผ่าน |
+| mcptest.io OAuth checker | ผู้สมัคร | ผ่าน 8 ข้อ (metadata, DCR, PKCE S256, resource indicator); ข้อ redirect URI ตรวจจากภายนอกไม่ได้ |
+| mcptest.io Playground (ล็อกอิน OAuth) | ผู้สมัคร | เชื่อมได้, 14 tools / 7 resources / 5 prompts; `get_application_status`, `open_application_form`, `start_application` ผ่าน; `submit_application` ปฏิเสธเมื่อผู้ใช้ยังไม่ยืนยัน (ถูกต้อง) |
+| [mcptester.dev](https://mcptester.dev) | ผู้สมัคร | ลงทะเบียน OAuth และพาไปหน้าเข้าสู่ระบบของเว็บได้ |
+| [mcpplaygroundonline.com](https://mcpplaygroundonline.com/mcp-tester) | สาธารณะ | LIVE, 9 tools / 5 prompts / 5 resources |
+| mcpplaygroundonline Security scanner | สาธารณะ | protocol, security headers, CORS ผ่าน; ดูสรุปด้านล่าง |
+
+**ผล security scanner และสิ่งที่แก้**
+
+| ข้อ | สรุป |
+|---|---|
+| ไม่มีการล็อกอิน (3 ข้อ) | ตั้งใจ: endpoint สาธารณะให้ข้อมูลมหาวิทยาลัยที่เปิดเผยอยู่แล้ว ข้อมูลส่วนตัวอยู่หลัง OAuth ที่ endpoint ผู้สมัคร |
+| Error verbosity | แก้แล้ว: error ของ argument ผิดบอกแค่ชื่อช่อง |
+| HSTS | แก้แล้ว: เพิ่ม `Strict-Transport-Security` |
+| Code injection risk | ตัวสแกนเดาจากชื่อช่อง (เช่น `answer_code`) ระบบไม่รันโค้ดจากข้อมูลที่ส่งเข้ามา `answer_code` แค่แยกตัวอักษรตามรูปแบบ `1B 2A ...` |
+
+**บั๊กที่พบระหว่างทดสอบและแก้แล้ว**: สมัครหลักสูตรและรอบเดิมอีกครั้งหลังยกเลิก ใบสมัครฉบับร่างยังมีหมายเหตุ "ผู้สมัครยกเลิกเอง" วันที่ส่ง และเลขอ้างอิงเดิมค้างอยู่ ตอนนี้เริ่มฉบับร่างใหม่ที่สะอาด (มีขั้นทดสอบใน `smoke_admin.py`) ใบสมัครที่ค้างข้อมูลเก่าไว้ก่อนแก้ จะยังมีค่าเดิมจนกว่าจะยกเลิกแล้วสมัครใหม่
+
+**ผลทดสอบในเครื่องหลังแก้**: unit test 154 passed, `smoke.py` ALL PASS, `smoke_admin.py` ผ่าน
 
 ---
 
