@@ -5,7 +5,7 @@ import { api, ApiError, type Application, type DocSlot, type Faculty, type FormS
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import AppForm, { formPayload, formProblems } from "./AppForm";
-import Documents from "./Documents";
+import Documents, { missingDocs } from "./Documents";
 import { ErrorBox, Loading } from "./Status";
 
 interface Draft { application_id: number; confirm_token: string; documents: DocSlot[] }
@@ -143,6 +143,7 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
 
   if (draft) {
     const done = draft.documents.filter((d) => d.uploaded).length;
+    const need = missingDocs(draft.documents);
     return (
       <>
         <Steps now={agree ? 2 : 1} />
@@ -155,10 +156,12 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
           ข้อมูลถูกต้องและเป็นความจริง ยืนยันส่งใบสมัคร
         </label>
         <div className="quiz-nav">
-          <button type="button" className="btn" disabled={busy || !agree} onClick={() => void send()}>ส่งใบสมัคร</button>
+          <button type="button" className="btn" disabled={busy || !agree || need.length > 0} onClick={() => void send()}>ส่งใบสมัคร</button>
           <Link to="/me" className="btn ghost">เก็บไว้ก่อน ส่งทีหลัง</Link>
         </div>
-        {done < 4 && <p className="small muted">ยังแนบเอกสารไม่ครบก็ส่งได้ แล้วค่อยแนบเพิ่มที่หน้าใบสมัครของฉัน</p>}
+        {need.length > 0
+          ? <p className="small doc-bad" role="status">แนบ {need.map((d) => d.kind_th).join(" และ ")} เป็นไฟล์ PDF ก่อน จึงจะส่งใบสมัครได้</p>
+          : done < 4 && <p className="small muted">ผลงานและเอกสารอื่นไม่บังคับ แนบเพิ่มทีหลังได้ที่หน้าใบสมัครของฉัน</p>}
       </>
     );
   }

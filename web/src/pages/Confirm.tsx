@@ -45,6 +45,7 @@ export default function Confirm() {
       ) : (
         <form className="form" onSubmit={submit}>
           {err && <ErrorBox error={err} />}
+          <p className="small muted">ต้องแนบใบ ปพ.1 และรูปถ่ายหน้าตรงเป็นไฟล์ PDF ก่อนส่ง แนบได้ที่ <Link to="/me#applications">ใบสมัครของฉัน</Link></p>
           <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             ข้าพเจ้ายืนยันว่าข้อมูลถูกต้อง และต้องการส่งใบสมัครนี้</label>
           <button className="btn" disabled={!agree}>ส่งใบสมัคร</button>

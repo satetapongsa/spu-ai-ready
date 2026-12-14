@@ -105,7 +105,7 @@ export interface Round {
 export interface Hit { title: string; url: string; text: string; score: number; kind: string }
 export interface Recommendation { program_id: number; slug: string; name_th: string; faculty: string; score: number; reasons: string[] }
 export interface DocSlot {
-  kind: string; kind_th: string; uploaded: boolean;
+  kind: string; kind_th: string; uploaded: boolean; required?: boolean; pdf_only?: boolean;
   file?: { id: number; filename: string; size: number; content_type: string; uploaded_at: string };
 }
 export interface Application {
