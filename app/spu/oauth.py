@@ -117,6 +117,18 @@ def check_authorize(s: Session, q: dict) -> tuple[OAuthClient, dict]:
     return client, params
 
 
+def resource_for_scope(scope: str) -> str | None:
+    """The MCP endpoint (RFC 8707 audience) a token was issued for. authorize() binds the scope to the endpoint:
+    the staff resource gets STAFF_SCOPE, the applicant resource (or none) gets OAUTH_SCOPE, any other resource is
+    refused; personal connector tokens carry OAUTH_SCOPE and are for the applicant endpoint only."""
+    scopes = set((scope or "").split())
+    if scopes == {config.STAFF_SCOPE}:
+        return config.MCP_STAFF_URL
+    if scopes == {config.OAUTH_SCOPE}:
+        return config.MCP_APPLICANT_URL
+    return None  # unknown or mixed: no endpoint accepts it
+
+
 def issue_code(s: Session, user: User, params: dict) -> str:
     raw = secrets.token_urlsafe(32)
     s.add(OAuthCode(code_hash=token_hash(raw), client_id=params["client_id"], user_id=user.id,

@@ -42,7 +42,7 @@ from mcp.server.auth.provider import AccessToken as SdkAccessToken, TokenVerifie
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import Context, FastMCP
 
-from . import config, services
+from . import config, oauth, services
 from . import match as matcher
 from .assessment import AnswerError
 from . import gateway_client as gw
@@ -82,14 +82,17 @@ class SpuTokenVerifier(TokenVerifier):
                 return None
             row = s.scalar(select(AccessToken).where(AccessToken.token_hash == token_hash(token)))
             return SdkAccessToken(token=token, client_id=row.client_id or "personal", scopes=row.scope.split(),
-                                  expires_at=int(row.expires_at.timestamp()), subject=str(user.id))
+                                  expires_at=int(row.expires_at.timestamp()), subject=str(user.id),
+                                  resource=oauth.resource_for_scope(row.scope))
 
 
 if APPLICANT or STAFF:
     _kwargs["token_verifier"] = SpuTokenVerifier()
-    # the SDK refuses tokens without the scope: staff tokens fail here on the applicant endpoint and the reverse
+    # two checks by the SDK: the token must be issued for this endpoint (validate_token_resource, the audience the
+    # verifier reports) and carry its scope, so staff tokens fail on the applicant endpoint and the reverse
     _kwargs["auth"] = AuthSettings(issuer_url=config.PUBLIC_BASE_URL,
                                    resource_server_url=config.MCP_STAFF_URL if STAFF else config.MCP_APPLICANT_URL,
+                                   validate_token_resource=True,
                                    service_documentation_url=f"{config.SITE_URL}/connect",
                                    required_scopes=[config.STAFF_SCOPE if STAFF else config.OAUTH_SCOPE])
 
