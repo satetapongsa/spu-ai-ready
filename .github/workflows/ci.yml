@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Create .env for CI
         run: |
@@ -32,13 +32,26 @@ jobs:
           done
           exit 1
 
+      - name: Check mail settings (no secrets printed)
+        run: >
+          docker compose exec -T web python -c "from spu import config as c;
+          got = (c.SMTP_HOST, c.SMTP_PORT, c.SMTP_SECURITY); print('mail goes to', *got);
+          assert got == ('mailpit', 1025, 'none'), 'web must send test mail to Mailpit on port 1025 without TLS'"
+
       - name: Unit tests
         run: docker compose run --rm --no-deps mcp python -m pytest -q tests
 
       - name: End-to-end smoke test
         run: docker compose run --rm --no-deps mcp python scripts/smoke.py
 
+      - name: Admin console smoke test
+        run: |
+          # the smoke test above used up this runner's sign-up allowance (5 an hour per address); reset the counter
+          docker compose exec -T redis sh -c 'redis-cli --scan --pattern "*register:*" | xargs -r redis-cli del'
+          docker compose run --rm --no-deps mcp python scripts/smoke_admin.py
+
       - name: Dependency audit
+        if: ${{ !cancelled() }}
         run: docker compose run --rm --no-deps mcp sh -c "pip install -q --no-warn-script-location pip-audit && python -m pip_audit -r constraints.txt"
 
       - name: Logs on failure
@@ -52,8 +65,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
