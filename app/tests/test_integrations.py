@@ -300,3 +300,43 @@ def test_waiting_for_documents_keeps_uploads_open():
     from spu.services import DOC_EDITABLE, STAGE_OF
     assert "docs_pending" in REVIEW_FLOW["received"] and "docs_pending" in DOC_EDITABLE
     assert STAGE_OF["docs_pending"] == 1
+
+
+def test_token_audience_follows_its_scope():
+    from spu import config
+    assert oauth.resource_for_scope(config.STAFF_SCOPE) == config.MCP_STAFF_URL
+    assert oauth.resource_for_scope(config.OAUTH_SCOPE) == config.MCP_APPLICANT_URL
+    assert oauth.resource_for_scope("") is None and oauth.resource_for_scope("staff applications") is None
+
+
+@pytest.mark.parametrize("scope,endpoint,accepted", [
+    ("applications", "applicant", True), ("staff", "staff", True),
+    ("applications", "staff", False), ("staff", "applicant", False), ("other", "applicant", False)])
+def test_sdk_refuses_tokens_issued_for_another_endpoint(scope, endpoint, accepted):
+    """The MCP SDK's bearer check with validate_token_resource=True, fed the audience our verifier reports."""
+    import asyncio
+
+    from mcp.server.auth.middleware.bearer_auth import BearerAuthBackend
+    from mcp.server.auth.provider import AccessToken as SdkToken
+    from pydantic import AnyHttpUrl
+    from starlette.requests import HTTPConnection
+
+    from spu import config
+
+    class Verifier:
+        async def verify_token(self, token):
+            return SdkToken(token=token, client_id="c", scopes=scope.split(), resource=oauth.resource_for_scope(scope))
+
+    url = config.MCP_STAFF_URL if endpoint == "staff" else config.MCP_APPLICANT_URL
+    backend = BearerAuthBackend(Verifier(), resource_server_url=AnyHttpUrl(url))
+    conn = HTTPConnection({"type": "http", "headers": [(b"authorization", b"Bearer spu_x")]})
+    assert (asyncio.run(backend.authenticate(conn)) is not None) is accepted
+
+
+def test_mcp_servers_check_the_token_audience():
+    from pathlib import Path
+
+    from mcp.server.auth.settings import AuthSettings
+    src = (Path(__file__).resolve().parents[1] / "spu" / "mcp_server.py").read_text(encoding="utf-8")
+    assert "validate_token_resource=True" in src
+    assert "validate_token_resource" in AuthSettings.model_fields
