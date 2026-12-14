@@ -340,3 +340,19 @@ def test_mcp_servers_check_the_token_audience():
     src = (Path(__file__).resolve().parents[1] / "spu" / "mcp_server.py").read_text(encoding="utf-8")
     assert "validate_token_resource=True" in src
     assert "validate_token_resource" in AuthSettings.model_fields
+
+
+def test_mcp_endpoint_answers_browser_clients():
+    from starlette.testclient import TestClient
+
+    from spu import mcp_server as m
+
+    with TestClient(m.http_app()) as c:
+        pre = c.options("/mcp", headers={"Origin": "https://inspector.example", "Access-Control-Request-Method": "POST",
+                                         "Access-Control-Request-Headers": "authorization,content-type,mcp-protocol-version"})
+        assert pre.status_code == 200
+        assert pre.headers["access-control-allow-origin"] == "*"
+        assert "access-control-allow-credentials" not in pre.headers
+        r = c.get("/healthz", headers={"Origin": "https://inspector.example"})
+        assert r.headers["access-control-allow-origin"] == "*"
+        assert "www-authenticate" in r.headers["access-control-expose-headers"].lower()

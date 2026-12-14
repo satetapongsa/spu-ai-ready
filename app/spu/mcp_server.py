@@ -672,7 +672,8 @@ def find_my_major() -> str:
 
 
 @mcp.prompt(name="apply_now", title="สมัครเรียน",
-            description="เปิดใบสมัครในแชต (ช่องเดียวกับหน้าเว็บ) กรอกแล้วกดยืนยันส่งเข้าระบบได้ทันที")
+            description=("เปิดใบสมัครในแชต (ช่องเดียวกับหน้าเว็บ) กรอกแล้วกดยืนยันส่งเข้าระบบได้ทันที" if APPLICANT
+                         else "ให้ลิงก์สมัครที่เลือกหลักสูตรและรอบไว้แล้ว หรือวิธีกรอกใบสมัครในแชต (connector ผู้สมัคร)"))
 def apply_now(program: Annotated[str, Field(description="ชื่อหรือ slug ของหลักสูตรที่อยากสมัคร")] = "") -> str:
     target = f"หลักสูตร \"{program[:80]}\"" if program else "หลักสูตรที่ผู้ใช้เลือก"
     return (
@@ -932,5 +933,22 @@ async def healthz(_request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "mode": MODE})
 
 
+# Browser-based MCP clients (web inspectors, MCP Apps hosts) call /mcp from another origin. Tokens travel in the
+# Authorization header, never in cookies, so allowing any origin without credentials gives a page nothing it could
+# not already send itself. The exposed headers let those clients read the 401 challenge and the session id.
+CORS_EXPOSE = ["WWW-Authenticate", "Mcp-Session-Id", "Mcp-Protocol-Version"]
+CORS_ALLOW = ["Authorization", "Content-Type", "Accept", "Mcp-Session-Id", "Mcp-Protocol-Version", "Last-Event-ID"]
+
+
+def http_app():
+    from starlette.middleware.cors import CORSMiddleware
+
+    return CORSMiddleware(mcp.streamable_http_app(), allow_origins=["*"], allow_credentials=False,
+                          allow_methods=["GET", "POST", "DELETE", "OPTIONS"], allow_headers=CORS_ALLOW,
+                          expose_headers=CORS_EXPOSE, max_age=600)
+
+
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    import uvicorn
+
+    uvicorn.run(http_app(), host=mcp.settings.host, port=mcp.settings.port, log_level=mcp.settings.log_level.lower())
