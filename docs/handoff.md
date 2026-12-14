@@ -61,10 +61,14 @@
 ### ใช้ในแชต AI: พิมพ์อะไรถึงจะเริ่ม
 
 1. เพิ่ม connector (ทำครั้งเดียว)
-   - **ChatGPT**: Settings → Apps & Connectors → Advanced เปิด Developer mode แล้วสร้าง connector ด้วย URL `https://spu-mcp.onrender.com/mcp`
-   - **Claude**: Settings → Connectors → Add custom connector → ใส่ URL เดียวกัน
-   - อยากสมัครในแชตด้วย ใช้ URL ของผู้สมัคร `https://spu-mcp-applicant.onrender.com/mcp` แล้วล็อกอินตามที่แอปพาไป
-2. พิมพ์ประโยคใดประโยคหนึ่ง
+   - **ChatGPT**: Plugins (`chatgpt.com/plugins`) → Add → Add custom MCP server ตั้งชื่อ `SPU` ใส่ URL `https://spu-mcp.onrender.com/mcp` Authentication เลือก No authentication ติ๊กยอมรับ → Create → Connect
+   - **Claude**: Settings → Connectors → Add custom connector ตั้งชื่อ `SPU` ใส่ URL เดียวกัน
+   - อยากสมัครในแชตด้วย ใช้ URL ของผู้สมัคร `https://spu-mcp-applicant.onrender.com/mcp` (ChatGPT: Authentication เลือก OAuth) แล้วล็อกอินตามที่แอปพาไป
+   - หน้า `/connect` ของเว็บมีปุ่ม "เพิ่มใน Claude" / "เพิ่มใน ChatGPT" ที่คัดลอก URL และเปิดหน้าตั้งค่าให้
+2. เริ่มแชตใหม่
+   - **ChatGPT**: พิมพ์ `@SPU` เลือก SPU จากรายการ แล้วพิมพ์คำถาม เช่น `@SPU เริ่มต้น`
+   - **Claude**: กด `+` ใต้ช่องพิมพ์ ดูว่าเปิด SPU อยู่ แล้วพิมพ์คำถามที่มีคำว่า SPU หรือ ศรีปทุม คำสั่งสำเร็จรูป (prompts) อยู่ในเมนู `+` ใต้หัวข้อ SPU
+3. พิมพ์ประโยคใดประโยคหนึ่ง
 
 | พิมพ์ | ได้อะไร |
 |---|---|
@@ -409,6 +413,8 @@ docker compose run --rm --no-deps mcp python scripts/smoke_admin.py
 | mcptest.io OAuth checker | ผู้สมัคร | ผ่าน 8 ข้อ (metadata, DCR, PKCE S256, resource indicator); ข้อ redirect URI ตรวจจากภายนอกไม่ได้ |
 | mcptest.io Playground (ล็อกอิน OAuth) | ผู้สมัคร | เชื่อมได้, 14 tools / 7 resources / 5 prompts; `get_application_status`, `open_application_form`, `start_application` ผ่าน; `submit_application` ปฏิเสธเมื่อผู้ใช้ยังไม่ยืนยัน (ถูกต้อง) |
 | [mcptester.dev](https://mcptester.dev) | ผู้สมัคร | ลงทะเบียน OAuth และพาไปหน้าเข้าสู่ระบบของเว็บได้ |
+| Claude (claude.ai, เพิ่ม custom connector) | สาธารณะ + ผู้สมัคร | เมนูตรงตามหน้า `/connect`; เรียก `spu_start` และ `get_application_status` (หลังล็อกอิน OAuth) ได้ |
+| ChatGPT (Plugins → Add custom MCP server) | สาธารณะ | `@SPU เริ่มต้น` ได้เมนู; ฟอร์มแบบทดสอบ 11 ข้อแสดงในแชต กดตอบแล้วได้ผล 3 อันดับ; พบกรอบฟอร์มไม่หดหลังแสดงผล แก้แล้ว (รายงานความสูงจริงของเนื้อหา) |
 | [mcpplaygroundonline.com](https://mcpplaygroundonline.com/mcp-tester) | สาธารณะ | LIVE, 9 tools / 5 prompts / 5 resources |
 | mcpplaygroundonline Security scanner | สาธารณะ | protocol, security headers, CORS ผ่าน; ดูสรุปด้านล่าง |
 

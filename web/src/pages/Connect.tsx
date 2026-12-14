@@ -16,8 +16,8 @@ const STARTERS = [
 const APPS = [
   { name: "Claude", url: "https://claude.ai/settings/connectors",
     how: "Settings > Connectors > Add custom connector ตั้งชื่อ SPU แล้ววางที่อยู่ที่คัดลอกไว้ กด Add" },
-  { name: "ChatGPT", url: "https://chatgpt.com/#settings/Connectors",
-    how: "Settings > Apps & Connectors > Advanced settings เปิด Developer mode แล้วกด Create ตั้งชื่อ SPU วางที่อยู่ที่คัดลอกไว้" },
+  { name: "ChatGPT", url: "https://chatgpt.com/plugins",
+    how: "กด Add > Add custom MCP server ตั้งชื่อ SPU วางที่อยู่ที่คัดลอกไว้ เลือก Authentication ตามที่อยู่ (ทุกคน: No authentication, ผู้สมัคร: OAuth) ติ๊กยอมรับ แล้วกด Create และ Connect" },
 ];
 
 /** Copy the MCP address, then open the app's connector settings in a new tab so the user only has to paste. */
@@ -76,15 +76,15 @@ export default function Connect() {
             <p className="muted small">กดปุ่ม "เพิ่มใน Claude" หรือ "เพิ่มใน ChatGPT" ด้านบน ระบบจะคัดลอกที่อยู่และเปิดหน้าตั้งค่าให้ แล้วทำตามนี้</p>
             <ol className="connect-how">
               <li><span className="tag">Claude</span><span>Settings &gt; Connectors &gt; Add custom connector ตั้งชื่อ <b>SPU</b> วางที่อยู่ แล้วกด Add</span></li>
-              <li><span className="tag">ChatGPT</span><span>Settings &gt; Apps &amp; Connectors &gt; Advanced settings เปิด Developer mode แล้วกด Create ตั้งชื่อ <b>SPU</b> วางที่อยู่เดียวกัน</span></li>
+              <li><span className="tag">ChatGPT</span><span>Plugins &gt; Add &gt; Add custom MCP server ตั้งชื่อ <b>SPU</b> วางที่อยู่ Authentication: ที่อยู่สำหรับทุกคนเลือก No authentication, ที่อยู่ผู้สมัครเลือก OAuth แล้วกด Create และ Connect</span></li>
               <li><span className="tag">เริ่มใช้</span><span>พิมพ์ <b>SPU</b> หรือ <b>เริ่ม</b> ในแชต AI จะแสดงเมนูให้เลือก และทุกคำตอบจะมีคำถามต่อไปให้กด</span></li>
             </ol>
             <h3>เริ่มแชตใหม่ครั้งแรก</h3>
             <ol className="connect-how">
               <li><span className="tag">Claude</span><span>กดปุ่ม <b>+</b> ใต้ช่องพิมพ์ ดูว่าเปิด <b>SPU</b> ไว้ แล้วพิมพ์คำถามที่มีคำว่า <b>SPU</b> หรือ <b>ศรีปทุม</b> Claude จะเรียกเครื่องมือเอง
                 ถ้าอยากใช้คำสั่งสำเร็จรูป (เช่น เริ่มต้น, หาคณะที่ใช่) กด <b>+</b> แล้วเลือกจากหัวข้อ SPU</span></li>
-              <li><span className="tag">ChatGPT</span><span>กดปุ่ม <b>+</b> ใต้ช่องพิมพ์ เลือก Developer mode แล้วเลือก <b>SPU</b> จากนั้นพิมพ์คำถามที่มีคำว่า SPU หรือ ศรีปทุม</span></li>
-              <li><span className="tag">ไม่ต้องใช้</span><span>ไม่ต้องพิมพ์ <code>/</code> หรือ <code>@</code> หรือชื่อเครื่องมือ แค่ถามเป็นภาษาปกติ</span></li>
+              <li><span className="tag">ChatGPT</span><span>พิมพ์ <b>@SPU</b> แล้วเลือก SPU จากรายการ ตามด้วยคำถาม เช่น <b>@SPU เริ่มต้น</b></span></li>
+              <li><span className="tag">ไม่ต้องจำ</span><span>ไม่ต้องรู้ชื่อเครื่องมือ แค่ถามเป็นภาษาปกติ AI จะเลือกเรียกเครื่องมือเอง</span></li>
             </ol>
           </section>
           <section className="panel">
