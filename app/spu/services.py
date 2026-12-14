@@ -188,6 +188,9 @@ def _submit(s: Session, user: User, app: Application, via: str) -> Application:
     gaps = apply_form.missing(app.form or {})
     if gaps:
         raise RuleError("กรอกใบสมัครให้ครบก่อนส่ง ยังขาด: " + ", ".join(gaps))
+    docs = missing_documents(s, app.id)
+    if docs:
+        raise RuleError("แนบเอกสารให้ครบก่อนส่ง (ไฟล์ PDF) ยังขาด: " + ", ".join(docs))
     app.status, app.submitted_at = "submitted", utcnow()
     app.confirm_token_hash, app.confirm_expires_at = None, None
     s.add(OutboxEvent(kind="application.submitted", aggregate_id=app.id, payload=submission_payload(user, app)))
@@ -204,8 +207,11 @@ def submission_payload(user: User, app: Application) -> dict:
 
 
 def submit_form(s: Session, user: User, program_id: int, round_id: int, form: dict, via: str) -> Application:
-    """Save the whole form and send it in one step: the user pressed the final send button themself."""
+    """Save the whole form and send it in one step: the user pressed the final send button themself.
+    Without the required files the form is kept as a draft (returned unsent) so nothing typed is lost."""
     app, _ = start_application(s, user, program_id, round_id, form, actor="web")
+    if not apply_form.missing(app.form or {}) and missing_documents(s, app.id):  # a gap in the form is said first
+        return app
     return _submit(s, user, app, via=via)
 
 
@@ -373,6 +379,8 @@ def round_dict(r: AdmissionRound) -> dict:
 # --- application documents (proof files 1-4) ---------------------------------------------
 DOC_KINDS = {"transcript": "ใบแสดงผลการเรียน (ปพ.1)", "photo": "รูปถ่ายหน้าตรง",
              "portfolio": "แฟ้มสะสมผลงาน / เกียรติบัตร", "other": "เอกสารอื่น ๆ"}
+# must be attached, as PDF, before an application can be sent; the other two are optional (PDF, JPG or PNG)
+REQUIRED_DOCS = ("transcript", "photo")
 DOC_MAX_BYTES = 5 * 1024 * 1024
 DOC_EDITABLE = ("draft", "submitted", "received", "docs_pending")
 _MAGIC = ((b"%PDF-", "application/pdf"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
@@ -410,6 +418,8 @@ def add_document(s: Session, user: User, app_id: int, kind: str, filename: str, 
     if len(data) > DOC_MAX_BYTES:
         raise RuleError("ไฟล์ใหญ่เกิน 5 MB")
     ctype = sniff_type(data)
+    if kind in REQUIRED_DOCS and ctype != "application/pdf":
+        raise RuleError(f"{DOC_KINDS[kind]} ต้องเป็นไฟล์ PDF เท่านั้น")
     if not ctype:
         raise RuleError("รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG")
     doc = s.scalar(select(ApplicationDocument).where(ApplicationDocument.application_id == app.id,
@@ -446,8 +456,15 @@ def document_dict(d: ApplicationDocument) -> dict:
 
 def document_checklist(s: Session, app_id: int) -> list[dict]:
     have = {d.kind: d for d in documents_of(s, app_id)}
-    return [{"kind": k, "kind_th": v, "uploaded": k in have,
+    return [{"kind": k, "kind_th": v, "uploaded": k in have, "required": k in REQUIRED_DOCS,
+             "pdf_only": k in REQUIRED_DOCS,
              **({"file": document_dict(have[k])} if k in have else {})} for k, v in DOC_KINDS.items()]
+
+
+def missing_documents(s: Session, app_id: int) -> list[str]:
+    """Required files not attached yet, or attached before the PDF rule (an image): both must be (re)sent as PDF."""
+    have = {d.kind: d.content_type for d in documents_of(s, app_id)}
+    return [DOC_KINDS[k] for k in REQUIRED_DOCS if have.get(k) != "application/pdf"]
 
 
 # --- major-fit assessment --------------------------------------------------------------------

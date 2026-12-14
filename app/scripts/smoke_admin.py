@@ -26,7 +26,13 @@ def new_applicant() -> tuple[httpx.Client, str, int]:
     r = api(c, "/api/v1/apply", {"program_id": program["id"], "round_id": rnd["id"], "form": FULL, "consent": True,
                                  "account": {"email": email, "full_name": "ผู้ทดสอบ แอดมิน", "password": "Smoke-Test-9xq!"}})
     ok(r.status_code == 200, f"applicant draft created ({r.status_code} {r.text[:120]})")
-    token = r.json()["confirm_token"]
+    token, app_id = r.json()["confirm_token"], r.json()["application_id"]
+    r = api(c, f"/api/v1/applications/confirm/{token}", {"agree": True})
+    ok(r.status_code == 400 and "ปพ.1" in r.text, "sending without ปพ.1 and photo is refused")
+    for kind in ("transcript", "photo"):
+        r = c.post(f"/api/v1/me/applications/{app_id}/documents", headers={"X-CSRF-Token": c.get("/api/v1/session").json()["csrf"]},
+                   data={"kind": kind}, files={"file": (f"{kind}.pdf", b"%PDF-1.4 " + kind.encode(), "application/pdf")})
+        ok(r.status_code == 200, f"{kind} attached as PDF ({r.status_code} {r.text[:80]})")
     r = api(c, f"/api/v1/applications/confirm/{token}", {"agree": True})
     ok(r.status_code == 200 and r.json()["application"]["status"] == "submitted", "applicant sent the application")
     return c, email, r.json()["application"]["id"]

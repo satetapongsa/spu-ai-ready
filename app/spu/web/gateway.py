@@ -225,6 +225,7 @@ def _app_out(s: Session, a: Application) -> dict:
             "status_th": services.STATUS_TH.get(a.status, a.status), "note": a.status_note or None,
             "reference": a.external_ref, "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None,
             "documents": services.document_checklist(s, a.id),
+            "missing_documents": services.missing_documents(s, a.id) if a.status == "draft" else [],
             "upload_url": f"{config.SITE_URL}/me#app-{a.id}"}
 
 

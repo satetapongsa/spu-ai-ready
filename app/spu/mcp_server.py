@@ -465,7 +465,7 @@ def apply_for_program(
         "apply_url": f"{config.SITE_URL}/apply?program={p['id']}&round={chosen['id']}",
         "steps_on_web": ["กรอกใบสมัคร 7 ส่วน: ข้อมูลผู้สมัคร ที่อยู่ การศึกษา สาขา กยศ. ทุน ประกันอุบัติเหตุ",
                          "ตั้งรหัสผ่าน (สร้างบัญชีให้อัตโนมัติ) และติ๊กยินยอม PDPA",
-                         "แนบเอกสาร 1-4: ใบ ปพ.1 รูปถ่าย ผลงาน อื่น ๆ (แนบทีหลังได้)", "ตรวจข้อมูลแล้วกดยืนยันส่ง"],
+                         "แนบเอกสาร: ใบ ปพ.1 และรูปถ่ายหน้าตรง (บังคับ ไฟล์ PDF) ผลงานและอื่น ๆ (ไม่บังคับ)", "ตรวจข้อมูลแล้วกดยืนยันส่ง"],
         "in_chat": {"connector_url": config.MCP_APPLICANT_URL,
                     "how": "เพิ่ม URL นี้เป็น connector แล้วเข้าสู่ระบบ SPU ครั้งเดียว พิมพ์ว่า สมัคร "
                            "ใบสมัครจะขึ้นเป็นฟอร์มในแชต กรอกแล้วกดยืนยันส่งเข้าระบบได้ทันที"},
@@ -520,7 +520,9 @@ def submit_application_form(
         raise ToolError("ยังไม่ส่ง: ต้องให้ผู้ใช้ติ๊กยืนยันและกดส่งในฟอร์ม")
     data = _gw(ctx, "POST", "/me/applications/submit-form", user=True,
                json={"program_id": program_id, "round_id": round_id, "form": form, "consent": consent, "confirm": True})
-    data["message"] = "ส่งใบสมัครแล้ว แนบเอกสารและติดตามสถานะได้ที่ manage_url"
+    data["message"] = ("ส่งใบสมัครแล้ว ติดตามสถานะได้ที่ manage_url" if data.get("status") != "draft" else
+                       "บันทึกฉบับร่างแล้ว ยังไม่ได้ส่ง: ต้องแนบ " + ", ".join(data.get("missing_documents") or []) +
+                       " เป็นไฟล์ PDF ที่ upload_url ก่อน แล้วกดส่งบนเว็บ หรือพิมพ์ยืนยันในแชตให้เรียก submit_application")
     return data, 1, ""
 
 
@@ -542,7 +544,8 @@ def start_application(
                json={"program_id": program_id, "round_id": round_id, "school": school or "", "gpa": gpa or "",
                      "form": {k: v for k, v in (form or {}).items() if k != "national_id"}})
     data["message"] = ("บันทึกฉบับร่างแล้ว ถ้า missing ยังมีช่อง ให้เปิด open_application_form ให้ผู้ใช้กรอกต่อ "
-                       "ไม่อย่างนั้นแนบเอกสาร (upload_url หรือ upload_document) สรุปให้ผู้ใช้ตรวจ แล้วถามว่ายืนยันส่งไหม")
+                       "ไม่อย่างนั้นให้แนบใบ ปพ.1 และรูปถ่ายหน้าตรงเป็นไฟล์ PDF (บังคับ, upload_url หรือ upload_document) "
+                       "สรุปให้ผู้ใช้ตรวจ แล้วถามว่ายืนยันส่งไหม")
     return data, 1, ""
 
 
@@ -579,7 +582,8 @@ def upload_document(
                     Field(description="1 transcript = ใบ ปพ.1, 2 photo = รูปถ่าย, 3 portfolio = ผลงาน/เกียรติบัตร, 4 other")],
     filename: Annotated[str, Field(min_length=1, max_length=120)],
     content_base64: Annotated[str, Field(min_length=8, max_length=7_000_000,
-                                         description="เนื้อไฟล์ PDF/JPG/PNG แบบ base64 ไม่เกิน 5 MB")],
+                                         description="เนื้อไฟล์แบบ base64 ไม่เกิน 5 MB: transcript และ photo ต้องเป็น PDF, "
+                                                     "portfolio และ other เป็น PDF/JPG/PNG")],
     ctx: Context = None,  # type: ignore[assignment]
 ):
     """แนบไฟล์หลักฐานเข้าใบสมัคร (ช่อง 1-4) ใช้ได้เมื่อแอป AI ส่งเนื้อไฟล์ได้ ถ้าส่งไม่ได้ให้ผู้ใช้อัปโหลดที่ upload_url บนเว็บ"""
@@ -706,7 +710,7 @@ def apply_now(program: Annotated[str, Field(description="ชื่อหรื�
         "จบที่ขั้นนี้ ถ้าแอปแสดงฟอร์มไม่ได้ ให้ถามข้อมูลตามช่องในผลของ tool แล้วบันทึกด้วย start_application(form=...)\n"
         "2. ถ้าไม่มี tool นั้น (ยังไม่ได้เชื่อมต่อระบบสมัคร) ให้เรียก apply_for_program แล้วให้ลิงก์ apply_url "
         f"และบอกว่าเพิ่ม connector {config.MCP_APPLICANT_URL} เพื่อกรอกและส่งในแชตได้\n"
-        "3. หลังส่งแล้ว บอกให้แนบเอกสารและติดตามสถานะที่หน้าใบสมัครของฉัน\n"
+        "3. ก่อนส่งต้องแนบใบ ปพ.1 และรูปถ่ายหน้าตรงเป็นไฟล์ PDF (บังคับ) ถ้ายังไม่แนบ ระบบจะเก็บเป็นฉบับร่างและให้ลิงก์แนบเอกสาร\n"
         "ห้ามขอเลขบัตรประชาชนหรือรหัสผ่านในแชต ห้ามทวนข้อมูลส่วนตัวของผู้ใช้ ห้ามบอกว่าสมัครไม่ได้"
     )
 

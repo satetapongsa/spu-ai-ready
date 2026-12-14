@@ -176,12 +176,15 @@ function mountApplyForm(root, data, opts = {}) {
     errBox.replaceChildren(el("p", { class: "bad-box", text: `ยังส่งไม่ได้: ${e.message}` }));
   }
   function done(r, sent) {
+    if (sent && r.status === "draft") sent = false; // the required files are not attached yet: kept as a draft
+    const need = (r.missing_documents || []).join(", ");
     const box = el("div", { class: "done", role: "status" },
       el("b", { text: sent ? "ส่งใบสมัครเข้าระบบแล้ว" : "บันทึกฉบับร่างแล้ว ยังไม่ได้ส่ง" }),
       el("p", { text: `${r.program} · ${r.round} · สถานะ: ${r.status_th}` }),
-      el("p", { class: "muted", text: sent ? "ขั้นต่อไป แนบเอกสาร (ปพ.1 รูปถ่าย ผลงาน) และติดตามสถานะได้ที่หน้าใบสมัครของฉัน สถานะอัปเดตทันทีเมื่อเจ้าหน้าที่ตอบรับ"
-                                            : "กลับมากดยืนยันส่งในฟอร์มนี้ หรือที่หน้าใบสมัครของฉันบนเว็บ" }));
-    const go = el("button", { type: "button", text: sent ? "แนบเอกสารและติดตามสถานะ" : "เปิดหน้าใบสมัครของฉัน" });
+      el("p", { class: "muted", text: sent ? "ติดตามสถานะได้ที่หน้าใบสมัครของฉัน สถานะอัปเดตทันทีเมื่อเจ้าหน้าที่ตอบรับ"
+                                      : need ? `ขั้นต่อไป แนบ ${need} เป็นไฟล์ PDF แล้วกดส่งใบสมัครที่หน้าใบสมัครของฉัน`
+                                             : "กลับมากดยืนยันส่งในฟอร์มนี้ หรือที่หน้าใบสมัครของฉันบนเว็บ" }));
+    const go = el("button", { type: "button", text: sent ? "ติดตามสถานะ" : need ? "แนบเอกสาร (PDF)" : "เปิดหน้าใบสมัครของฉัน" });
     go.addEventListener("click", () => openLink(r.upload_url || data.manage_url));
     box.append(el("div", { class: "actions" }, go));
     root.replaceChildren(box);

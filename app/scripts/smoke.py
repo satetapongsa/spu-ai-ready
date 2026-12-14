@@ -250,6 +250,21 @@ async def main():
     fake = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": draft["application_id"],
                       "kind": "photo", "filename": "x.jpg", "content_base64": base64.b64encode(b"<html>").decode()})
     ok("error" in fake, "a file that is not PDF/JPG/PNG is refused")
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n smoke photo").decode()
+    img = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": draft["application_id"],
+                     "kind": "photo", "filename": "face.png", "content_base64": png})
+    ok("error" in img and "PDF" in img["error"], "the required photo must be a PDF, an image is refused")
+    port = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": draft["application_id"],
+                      "kind": "portfolio", "filename": "work.png", "content_base64": png})
+    ok(not port.get("error"), "optional documents may still be images")
+
+    async def attach_required(app_id: int):
+        for kind in ("transcript", "photo"):
+            r = await call(MCP_APPLICANT, oauth_token, "upload_document", {"application_id": app_id, "kind": kind,
+                           "filename": f"{kind}.pdf", "content_base64": base64.b64encode(b"%PDF-1.4 " + kind.encode()).decode()})
+            ok(not r.get("error"), f"{kind} attached as PDF")
+
+    await attach_required(draft["application_id"])
     status = await call(MCP_APPLICANT, oauth_token, "get_application_status", {})
     ok(status["applications"][0]["status"] == "draft", "status is draft until the user confirms")
 
@@ -260,6 +275,10 @@ async def main():
     no = await call(MCP_APPLICANT, oauth_token, "submit_application",
                     {"application_id": d2["application_id"], "user_confirmed": False})
     ok("error" in no, "submit_application refuses without the user's confirmation")
+    nodocs = await call(MCP_APPLICANT, oauth_token, "submit_application",
+                        {"application_id": d2["application_id"], "user_confirmed": True})
+    ok("error" in nodocs and "ปพ.1" in nodocs["error"], "an application without ปพ.1 and photo (PDF) cannot be sent")
+    await attach_required(d2["application_id"])
     yes = await call(MCP_APPLICANT, oauth_token, "submit_application",
                      {"application_id": d2["application_id"], "user_confirmed": True})
     ok(yes.get("status") == "submitted", "submit_application sends the draft from the chat")
@@ -277,6 +296,12 @@ async def main():
                      {"program_id": third["program_id"], "round_id": open_round["id"], "consent": True, "confirm": True,
                       "form": {k: v for k, v in FULL.items() if k != "phone"}})
     ok("error" in gap and "เบอร์มือถือ" in gap["error"], "submit_application_form refuses a form with a gap")
+    sent = await call(MCP_APPLICANT, oauth_token, "submit_application_form",
+                      {"program_id": third["program_id"], "round_id": open_round["id"], "form": FULL, "consent": True,
+                       "confirm": True})
+    ok(sent.get("status") == "draft" and len(sent.get("missing_documents") or []) == 2,
+       "submit_application_form keeps the form as a draft until ปพ.1 and photo are attached")
+    await attach_required(sent["application_id"])
     sent = await call(MCP_APPLICANT, oauth_token, "submit_application_form",
                       {"program_id": third["program_id"], "round_id": open_round["id"], "form": FULL, "consent": True,
                        "confirm": True})
