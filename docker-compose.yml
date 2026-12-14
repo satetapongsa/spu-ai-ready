@@ -71,6 +71,7 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      mailpit: { condition: service_healthy }  # the only service that sends mail
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8300/readyz')"]
       interval: 10s
@@ -129,6 +130,11 @@ services:
     image: axllent/mailpit:latest
     container_name: spu-mailpit
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     ports:
       - "127.0.0.1:8025:8025"
 
