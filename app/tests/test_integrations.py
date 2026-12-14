@@ -356,6 +356,7 @@ def test_mcp_endpoint_answers_browser_clients():
         r = c.get("/healthz", headers={"Origin": "https://inspector.example"})
         assert r.headers["access-control-allow-origin"] == "*"
         assert "www-authenticate" in r.headers["access-control-expose-headers"].lower()
+        assert r.headers["strict-transport-security"].startswith("max-age=")  # browsers keep to HTTPS
 
 
 def test_tools_return_structured_content():
@@ -366,3 +367,18 @@ def test_tools_return_structured_content():
     tools = asyncio.run(m.mcp.list_tools())
     assert tools and all(t.outputSchema and t.outputSchema["type"] == "object" for t in tools)
     assert all("ctx" not in t.inputSchema.get("properties", {}) for t in tools)
+
+
+def test_tool_argument_errors_do_not_leak_internals():
+    import asyncio
+
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    from spu import mcp_server as m
+
+    try:
+        asyncio.run(m.mcp.call_tool("get_program_detail", {"program": 123}))
+        raise AssertionError("expected a ToolError")
+    except ToolError as e:
+        msg = str(e)
+    assert "program" in msg and "pydantic" not in msg and "Arguments" not in msg
