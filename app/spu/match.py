@@ -168,7 +168,8 @@ def parse_code(code: str) -> dict[str, str]:
     """
     qs = questions()["questions"]
     text = (code or "")[:MAX_CODE].upper().replace("ข้อ", " ")
-    pairs = re.findall(r"(\d{1,2})\s*[-.:)=]?\s*([A-F?\-])(?![A-Z])", text)
+    # any letter after a number counts, so "5G" is refused instead of silently dropped
+    pairs = re.findall(r"(\d{1,2})\s*[-.:)=]?\s*([A-Z?\-])(?![A-Z])", text)
     if pairs:
         chosen = {int(n): letter for n, letter in pairs}
     else:
@@ -181,8 +182,8 @@ def parse_code(code: str) -> dict[str, str]:
         if letter in "?-":
             continue
         opts = qs[n - 1]["options"]
-        i = LETTERS.index(letter)
-        if i >= len(opts):
+        i = LETTERS.find(letter)
+        if not 0 <= i < len(opts):
             raise AnswerError(f"ข้อ {n} ไม่มีตัวเลือก {letter}")
         picks[qs[n - 1]["id"]] = opts[i]["id"]
     return picks

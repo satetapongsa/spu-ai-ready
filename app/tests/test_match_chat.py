@@ -28,11 +28,11 @@ def test_parse_code_accepts_loose_formats():
     assert match.parse_code("ข้อ1:b, 2) a, 3=c") == match.parse_code("1B 2A 3C")
 
 
-@pytest.mark.parametrize("code", ["12A", "1Z 2A", "5F"])
+@pytest.mark.parametrize("code", ["12A", "1Z 2A", "5<past-last>"])
 def test_parse_code_refuses_unknown_items(code):
     qs = match.questions()["questions"]
-    if code == "5F" and len(qs[4]["options"]) >= 6:
-        pytest.skip("question 5 has an F option")
+    if code == "5<past-last>":  # the letter right after question 5's last option, however many it has
+        code = "5" + chr(ord("A") + len(qs[4]["options"]))
     with pytest.raises(AnswerError):
         match.parse_code(code) if code != "1Z 2A" else match.evaluate({"picks": match.parse_code(code)}, [])
 
