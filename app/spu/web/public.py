@@ -184,7 +184,7 @@ def api_chat(request: Request, body: ChatIn):
     return {"answer": ans.text, "sources": ans.sources, "mode": ans.mode}
 
 
-@router.get("/healthz", include_in_schema=False)
+@router.api_route("/healthz", methods=["GET", "HEAD"], include_in_schema=False)  # uptime monitors send HEAD
 def healthz():
     return {"status": "ok"}
 
