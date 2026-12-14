@@ -78,11 +78,18 @@ function fullscreen() {
   if (legacy && legacy.requestDisplayMode) return legacy.requestDisplayMode({ mode: "fullscreen" });
   rpc("ui/request-display-mode", { mode: "fullscreen" }).catch(() => undefined);
 }
-function resize() {
-  notify("ui/notifications/size-changed",
-         { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight });
+/* The content's own height, not scrollHeight: scrollHeight never drops below the frame the host already gave us,
+   so a page that gets shorter (the quiz turning into its result) would keep a tall empty frame. */
+function contentHeight() {
+  const b = document.body, cs = getComputedStyle(b);
+  return Math.ceil(b.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
 }
-if (window.ResizeObserver) new ResizeObserver(() => { if (!legacy) resize(); }).observe(document.body);
+function resize() {
+  const height = contentHeight();
+  if (legacy) { if (legacy.notifyIntrinsicHeight) legacy.notifyIntrinsicHeight(height); return; }
+  notify("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height });
+}
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(document.body);
 
 /* plain DOM with textContent only: labels come from our server, still never inserted as HTML */
 function el(tag, attrs = {}, ...kids) {
