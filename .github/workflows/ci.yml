@@ -39,7 +39,9 @@ jobs:
           assert got == ('mailpit', 1025, 'none'), 'web must send test mail to Mailpit on port 1025 without TLS'"
 
       - name: Unit tests
-        run: docker compose run --rm --no-deps mcp python -m pytest -q tests
+        run: >
+          docker compose run --rm --no-deps mcp sh -c
+          "pip install -q --no-warn-script-location -r requirements-test.txt && python -m pytest -q -rs tests"
 
       - name: End-to-end smoke test
         run: docker compose run --rm --no-deps mcp python scripts/smoke.py
@@ -52,7 +54,7 @@ jobs:
 
       - name: Dependency audit
         if: ${{ !cancelled() }}
-        run: docker compose run --rm --no-deps mcp sh -c "pip install -q --no-warn-script-location pip-audit && python -m pip_audit -r constraints.txt"
+        run: docker compose run --rm --no-deps mcp sh -c "pip install -q --no-warn-script-location pip-audit && python -m pip_audit -r constraints.txt -r requirements-test.txt"
 
       - name: Logs on failure
         if: failure()

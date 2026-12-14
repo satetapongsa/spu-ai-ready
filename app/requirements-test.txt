@@ -1,0 +1,3 @@
+# Test-only packages, installed by CI before the unit tests; not part of the deployed image.
+# starlette >= 1.x wants httpx2 for its TestClient (plain httpx still works but is deprecated there).
+httpx2==2.18.1
