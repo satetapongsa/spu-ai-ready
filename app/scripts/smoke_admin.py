@@ -49,6 +49,12 @@ def main():
     ok(next(a for a in mine if a["id"] == app_id)["status"] == "cancelled", "applicant sees it cancelled")
     r = api(c, f"/api/v1/me/applications/{app_id}/cancel", {})
     ok(r.status_code == 400, "cancelling twice is refused")
+    first = next(a for a in mine if a["id"] == app_id)
+    r = api(c, "/api/v1/me/applications", {"program_id": first["program_id"], "round_id": first["round_id"], "form": FULL})
+    ok(r.status_code == 200, f"applicant applies again after withdrawing ({r.text[:120]})")
+    again = next(a for a in c.get("/api/v1/me").json()["applications"] if a["id"] == app_id)
+    ok(again["status"] == "draft" and not again["note"] and not again["submitted_at"] and not again["reference"],
+       "the reopened application starts clean (no old note, send date or reference)")
 
     # 2. roles: only admins reach the console; a role given by email takes effect on the next call
     ok(c.get("/api/v1/admin/users").status_code == 403, "applicant is refused the admin API")

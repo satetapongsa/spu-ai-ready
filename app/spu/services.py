@@ -139,6 +139,8 @@ def start_application(s: Session, user: User, program_id: int, round_id: int, fo
         app = Application(user_id=user.id, program_id=program_id, round_id=round_id, status="draft", form=data)
         s.add(app)
     else:  # the web form sends everything; a chat may send a few fields at a time
+        if app.status == "cancelled":  # applying again after withdrawing starts a fresh draft, not the old record
+            app.status_note, app.submitted_at, app.external_ref = "", None, None
         app.status = "draft"
         app.form = data if actor == "web" else {**(app.form or {}), **data}
     raw = new_token("cf_")
