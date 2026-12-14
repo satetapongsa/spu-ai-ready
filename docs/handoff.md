@@ -414,7 +414,7 @@ docker compose run --rm --no-deps mcp python scripts/smoke_admin.py
 | mcptest.io Playground (ล็อกอิน OAuth) | ผู้สมัคร | เชื่อมได้, 14 tools / 7 resources / 5 prompts; `get_application_status`, `open_application_form`, `start_application` ผ่าน; `submit_application` ปฏิเสธเมื่อผู้ใช้ยังไม่ยืนยัน (ถูกต้อง) |
 | [mcptester.dev](https://mcptester.dev) | ผู้สมัคร | ลงทะเบียน OAuth และพาไปหน้าเข้าสู่ระบบของเว็บได้ |
 | Claude (claude.ai, เพิ่ม custom connector) | สาธารณะ + ผู้สมัคร | เมนูตรงตามหน้า `/connect`; เรียก `spu_start` และ `get_application_status` (หลังล็อกอิน OAuth) ได้ |
-| ChatGPT (Plugins → Add custom MCP server) | สาธารณะ | `@SPU เริ่มต้น` ได้เมนู; ฟอร์มแบบทดสอบ 11 ข้อแสดงในแชต กดตอบแล้วได้ผล 3 อันดับ; พบกรอบฟอร์มไม่หดหลังแสดงผล แก้แล้ว (รายงานความสูงจริงของเนื้อหา) |
+| ChatGPT (Plugins → Add custom MCP server) | สาธารณะ | `@SPU เริ่มต้น` ได้เมนู; ฟอร์มแบบทดสอบ 11 ข้อแสดงในแชต กดตอบแล้วได้ผล 3 อันดับ; ใช้บัญชีฟรีได้; หลังแสดงผล กรอบฟอร์มไม่หด (มีพื้นที่ว่างด้านล่าง) ลองให้ฟอร์มรายงานความสูงจริงแล้ว ChatGPT กดตอบไม่ได้ จึงย้อนกลับ ยังเปิดอยู่ |
 | [mcpplaygroundonline.com](https://mcpplaygroundonline.com/mcp-tester) | สาธารณะ | LIVE, 9 tools / 5 prompts / 5 resources |
 | mcpplaygroundonline Security scanner | สาธารณะ | protocol, security headers, CORS ผ่าน; ดูสรุปด้านล่าง |
 
