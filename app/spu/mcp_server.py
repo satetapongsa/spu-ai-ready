@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import contextvars
 import functools
+import inspect
 import json
 
 import anyio
@@ -205,6 +206,9 @@ def logged(tool_name: str, private: bool = False):
                 except Exception:
                     log.exception("could not write tool_calls")
 
+        # every tool returns a JSON object: declaring it lets the SDK send structuredContent (what ChatGPT Apps hand
+        # to widgets) and an outputSchema next to the same JSON as text, so text-only clients see no change
+        wrapper.__signature__ = inspect.signature(fn, eval_str=True).replace(return_annotation=dict[str, Any])
         return wrapper
 
     return deco

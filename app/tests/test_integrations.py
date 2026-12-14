@@ -356,3 +356,13 @@ def test_mcp_endpoint_answers_browser_clients():
         r = c.get("/healthz", headers={"Origin": "https://inspector.example"})
         assert r.headers["access-control-allow-origin"] == "*"
         assert "www-authenticate" in r.headers["access-control-expose-headers"].lower()
+
+
+def test_tools_return_structured_content():
+    import asyncio
+
+    from spu import mcp_server as m
+
+    tools = asyncio.run(m.mcp.list_tools())
+    assert tools and all(t.outputSchema and t.outputSchema["type"] == "object" for t in tools)
+    assert all("ctx" not in t.inputSchema.get("properties", {}) for t in tools)
