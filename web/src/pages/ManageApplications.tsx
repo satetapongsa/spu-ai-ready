@@ -16,6 +16,14 @@ interface Detail extends Row {
 }
 
 const POLL_MS = 8000;
+
+/** Admin only: remove one application and its files from the database for good. The applicant is not notified;
+    it simply disappears from their page. */
+async function purgeApplication(id: number, who: string): Promise<boolean> {
+  if (!window.confirm(`ลบใบสมัคร #${id} ของ ${who} และเอกสารทั้งหมดออกจากฐานข้อมูลถาวร\nผู้สมัครจะไม่เห็นใบสมัครนี้อีก และไม่มีการแจ้งเตือน ย้อนกลับไม่ได้`)) return false;
+  await api(`/api/v1/admin/applications/${id}/delete`, { body: { confirm: String(id) } });
+  return true;
+}
 // the main path first; other outcomes after
 const MAIN = ["received", "acknowledged", "confirmed"];
 const ACTION: Record<string, string> = {
@@ -58,16 +66,13 @@ function DetailPanel({ id, onClose, canDelete, onDeleted }: { id: number; onClos
   useEffect(() => { api<Detail>(`/api/v1/manage/applications/${id}`).then(setD).catch(setErr); }, [id]);
   const purge = async () => {
     if (!d) return;
-    const typed = window.prompt(`ลบใบสมัคร #${d.id} ของ ${d.applicant} และเอกสารทั้งหมดออกจากฐานข้อมูลถาวร ย้อนกลับไม่ได้\nพิมพ์เลขใบสมัคร ${d.id} เพื่อยืนยัน`);
-    if (typed === null) return;
     try {
-      await api(`/api/v1/admin/applications/${d.id}/delete`, { body: { confirm: typed.trim() } });
-      onDeleted(`ลบใบสมัคร #${d.id} ออกจากฐานข้อมูลแล้ว`);
+      if (await purgeApplication(d.id, d.applicant)) onDeleted(`ลบใบสมัคร #${d.id} ออกจากฐานข้อมูลแล้ว`);
     } catch (e) { setErr(e as ApiError); }
   };
   return (
     <tr className="mg-detail">
-      <td colSpan={6}>
+      <td colSpan={canDelete ? 7 : 6}>
         {err ? <ErrorBox error={err} /> : !d ? <Loading /> : (
           <div className="mg-sheet">
             <div className="row-head">
@@ -157,6 +162,17 @@ export default function ManageApplications({ embedded = false }: { embedded?: bo
     } catch (e) { setErr(e as ApiError); } finally { setBusy(null); }
   };
 
+  const removeRow = async (row: Row) => {
+    setMsg(null); setErr(null); setBusy(row.id);
+    try {
+      if (await purgeApplication(row.id, row.applicant)) {
+        if (open === row.id) setOpen(null);
+        setMsg(`ลบใบสมัคร #${row.id} (${row.applicant}) ออกจากฐานข้อมูลแล้ว`);
+        await load();
+      }
+    } catch (e) { setErr(e as ApiError); } finally { setBusy(null); }
+  };
+
   const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const tabs: [string, string][] = [["", "ทั้งหมด"], ["received", "รอตอบรับ"], ["acknowledged", "ได้รับใบสมัครแล้ว"],
@@ -196,7 +212,7 @@ export default function ManageApplications({ embedded = false }: { embedded?: bo
       {!data ? <Loading /> : !data.applications.length ? <p className="muted">ไม่มีใบสมัครในกลุ่มนี้</p> : (
         <div className="table-wrap card mg-table">
           <table>
-            <thead><tr><th>#</th><th>ผู้สมัคร</th><th>สาขา / รอบ</th><th>ส่งเมื่อ</th><th>สถานะ</th><th>เปลี่ยนสถานะ</th></tr></thead>
+            <thead><tr><th>#</th><th>ผู้สมัคร</th><th>สาขา / รอบ</th><th>ส่งเมื่อ</th><th>สถานะ</th><th>เปลี่ยนสถานะ</th>{isAdmin && <th>ลบ</th>}</tr></thead>
             <tbody>
               {data.applications.flatMap((a) => [
                 <tr key={a.id}>
@@ -208,6 +224,9 @@ export default function ManageApplications({ embedded = false }: { embedded?: bo
                   <td className="small">{a.submitted_at ? thDate(a.submitted_at) : "-"}</td>
                   <td><span className={`status status-${a.status}`}>{a.status_th}</span><Tracker stage={a.stage} /></td>
                   <td><StatusButtons row={a} th={data.status_th} busy={busy === a.id} onSet={(s) => void setStatusOf(a, s)} /></td>
+                  {isAdmin && <td><button type="button" className="btn danger small" disabled={busy === a.id}
+                                          aria-label={`ลบใบสมัคร ${a.id} ของ ${a.applicant}`}
+                                          onClick={() => void removeRow(a)}>ลบใบสมัคร</button></td>}
                 </tr>,
                 open === a.id ? <DetailPanel key={`${a.id}-d`} id={a.id} onClose={() => setOpen(null)} canDelete={isAdmin}
                                              onDeleted={(m) => { setOpen(null); setMsg(m); void load(); }} /> : null,
