@@ -117,9 +117,9 @@ async function openApply(f, btn) {
     btn.closest(".fit").append(box);
   } finally { btn.disabled = false; btn.textContent = "สมัครคณะนี้"; }
 }
-function summary(r) {
-  const top = r.top.map((f, i) => `${i + 1}) ${f.name_th} (${f.faculty}) ${f.match}%`).join(", ");
-  return `ผลแบบทดสอบหาคณะที่ใช่ของฉัน: ${r.type.name} | ${top} ช่วยแนะนำต่อหน่อย`;
+function summary(r, step) {
+  const top = r.top.map((f, i) => `${i + 1}) ${f.name_th} ${f.match}%`).join(", ");
+  return `${step} (ผลแบบทดสอบของฉัน: ${r.type.name} | ${top})`;
 }
 function showResult(r) {
   lastResult = r;
@@ -135,9 +135,16 @@ function showResult(r) {
   r.skills.forEach((s) => resultBox.append(meter(s.label, s.score)));
   const again = el("button", { type: "button", class: "ghost", text: "ทำใหม่" });
   again.addEventListener("click", () => { form.reset(); refresh(); form.hidden = false; resultBox.hidden = true; window.scrollTo(0, 0); });
-  const ask = el("button", { type: "button", text: "ให้ AI แนะนำต่อ" });
-  ask.addEventListener("click", () => { ask.disabled = true; sendToChat(summary(r)).catch(() => { ask.disabled = false; }); });
-  resultBox.append(el("div", { class: "actions" }, ask, again), el("p", { class: "muted", text: r.note }));
+  // next steps come from the tool (next_prompts), so the chat continues on our path toward applying
+  resultBox.append(el("h2", { text: "ขั้นต่อไป" }));
+  const steps = el("div", { class: "actions" });
+  (r.next_prompts || []).slice(0, 4).forEach((step, i) => {
+    const b = el("button", { type: "button", class: i ? "ghost" : "", text: step });
+    b.addEventListener("click", () => { b.disabled = true; sendToChat(summary(r, step)).catch(() => { b.disabled = false; }); });
+    steps.append(b);
+  });
+  steps.append(again);
+  resultBox.append(steps, el("p", { class: "muted", text: r.note }));
   form.hidden = true;
   resultBox.hidden = false;
   window.scrollTo(0, 0);
