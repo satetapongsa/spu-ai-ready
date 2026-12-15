@@ -103,18 +103,26 @@ _INSTRUCTIONS = (
     f"Tools for {config.UNIVERSITY_NAME_EN} (SPU, {config.UNIVERSITY_NAME}), Bangkok: faculties, programs, tuition, "
     "scholarships, admission rounds, a find-my-faculty quiz and applying. Use them whenever the user mentions SPU, "
     "Sripatum or ศรีปทุม, or asks what to study, which faculty fits them, tuition, scholarships or how to apply.\n"
-    "START: if the user greets, types SPU / ศรีปทุม / เริ่ม / start / เมนู, or does not know what to ask, call spu_start "
-    "and show its menu.\n"
-    "QUIZ: when the user does not know what to study, call get_faculty_quiz (the website's 11 questions). Never invent "
-    "questions and never ask them one at a time. If your app shows the tool's form, tell the user to tap the answers "
-    "and press the button there. Otherwise paste form_text whole in ONE message and send the user's one-line reply "
-    "(like 1B 2A 3C ...) to check_faculty_match(answer_code=...). Use recommend_programs only when the user already "
-    "described their interests in their own words.\n"
+    "START: when the user greets, types SPU / ศรีปทุม / เริ่ม / เริ่มต้น / start, asks for advice about SPU, or asks "
+    "which faculty or program fits them, call get_faculty_quiz at once (no menu first, no questions first). "
+    "Call spu_start only when the user asks for the menu (เมนู).\n"
+    "QUIZ: get_faculty_quiz has the website's 11 questions. Never invent questions. If your app shows the tool's "
+    "form, say in one line to answer there one question at a time and press 'ประเมินผล'. Otherwise paste form_text "
+    "whole in ONE message and send the user's one-line reply (like 1B 2A 3C ...) to "
+    "check_faculty_match(answer_code=...). Use recommend_programs only when the user already described their "
+    "interests in their own words.\n"
+    "AFTER THE QUIZ: when a quiz result arrives (a message starting 'ผลแบบทดสอบหาคณะที่ใช่ของฉัน' or a "
+    "check_faculty_match result), congratulate in one or two lines and call guide_next_step(stage='after_quiz', "
+    "program=<rank 1 program name>, second=<rank 2 program name>).\n"
+    "AFTER DETAILS: after answering about a program's details, tuition or scholarships, call "
+    "guide_next_step(stage='after_info', program=<that program name>). When the user picks 'ลงทะเบียนข้อมูลไว้ก่อน', "
+    "open the application the same way as APPLY: what they send without the PDF files is kept as a draft.\n"
     "GOAL: every conversation should end in an application or a scholarship request. Once the user shows interest in "
     "a program (a quiz result, program details, tuition, rounds), offer to apply for it and to check the scholarships "
     "they could get. Never leave an answer without a next step.\n"
     "STAY ON OUR PATH: never write your own extra quiz, questionnaire or follow-up questions (like 'answer 1A 2B to "
-    "narrow it down'); the 11-question quiz is the only one. The next choices are next_prompts, word for word.\n"
+    "narrow it down'); the 11-question quiz is the only one. The next choices are those of guide_next_step or "
+    "next_prompts, word for word.\n"
     "GUIDE EVERY ANSWER: tool results carry next_prompts, ordered: the first one moves the user closest to applying. "
     "End every answer with 'ถามต่อได้เลย' and 2-4 of them, the first one included (clickable suggestions if your app "
     "has them, else a numbered list the user can answer with a number).\n"
@@ -408,11 +416,12 @@ _QUIZ_META = {"ui": {"resourceUri": QUIZ_UI}, "openai/outputTemplate": QUIZ_UI,
 def get_faculty_quiz(ctx: Context = None):  # type: ignore[assignment]
     """แบบทดสอบ "หาคณะที่ใช่" ของมหาวิทยาลัยศรีปทุม (SPU) 11 ข้อ ชุดเดียวกับหน้าเว็บ: ชอบแบบไหน 5 ข้อ + โจทย์ทักษะ 6 ข้อ
     เรียกทันทีเมื่อผู้ใช้ไม่รู้จะเรียนอะไร อยากรู้ว่าเหมาะกับคณะไหน หรือขอทำแบบทดสอบ
-    แอปที่แสดงหน้าต่างได้จะเห็นฟอร์มให้กดตอบครบ 11 ข้อแล้วกดส่งทีเดียว ถ้าแสดงไม่ได้ ให้แสดง form_text ทั้งหมดในข้อความเดียว
+    เรียกเป็นอย่างแรกเมื่อผู้ใช้พิมพ์ SPU / ศรีปทุม / เริ่ม / เริ่มต้น หรือขอให้แนะนำคณะหรือสาขา
+    แอปที่แสดงหน้าต่างได้จะเห็นฟอร์มตอบทีละข้อ แล้วกดประเมินผล ถ้าแสดงไม่ได้ ให้แสดง form_text ทั้งหมดในข้อความเดียว
     แล้วให้ผู้ใช้พิมพ์คำตอบบรรทัดเดียว เช่น 1B 2A 3C ... ส่งต่อให้ check_faculty_match(answer_code=...)"""
     data = _gw(ctx, "GET", "/match/questions")
     data["form_text"] = matcher.form_text()
-    data["how_to_ask"] = ("ถ้าแอปของคุณแสดงฟอร์มของเครื่องมือนี้ได้ ให้บอกสั้น ๆ ว่ากดตอบในฟอร์มแล้วกด 'ดูคณะที่ใช่' "
+    data["how_to_ask"] = ("ถ้าแอปของคุณแสดงฟอร์มของเครื่องมือนี้ได้ ให้บอกบรรทัดเดียวว่ากดตอบทีละข้อในฟอร์มแล้วกด 'ประเมินผล' "
                           "ถ้าแสดงไม่ได้ ให้แสดง form_text ทั้งหมดตามตัวอักษรในข้อความเดียว (ห้ามถามทีละข้อ ห้ามแต่งหรือตัดคำถาม "
                           "ห้ามบอกเฉลย) แล้วรอผู้ใช้พิมพ์คำตอบบรรทัดเดียว ส่งไป check_faculty_match(answer_code=ข้อความนั้น) "
                           "ห้ามถามชื่อหรือข้อมูลติดต่อ")
@@ -444,7 +453,8 @@ def check_faculty_match(
     data["next"] = ("ถ้าผู้ใช้เห็นผลในฟอร์มแล้วไม่ต้องทวนทั้งหมด ไม่อย่างนั้นสรุป: 'คุณคือสาย...' แล้วตาราง 3 อันดับ "
                     "(สาขา คณะ % เข้ากัน ใจชอบ พร้อมเรียน แท่ง bar จาก chart) เหตุผล และทักษะที่ควรฝึก (tip) พร้อมลิงก์ url "
                     "บอกว่าเป็นแบบทดสอบเบื้องต้น และให้ลิงก์ result_url เพื่อเปิดดูผลเดียวกันบนเว็บ (ส่งต่อให้ผู้ปกครองได้) "
-                    "ห้ามตั้งคำถามหรือแบบทดสอบเพิ่มเอง ปิดท้ายด้วย next_prompts ตามตัวอักษรเป็นตัวเลือกให้กดหรือพิมพ์เลข")
+                    "ห้ามตั้งคำถามหรือแบบทดสอบเพิ่มเอง แล้วเรียก guide_next_step(stage='after_quiz', program=ชื่อสาขาอันดับ 1, "
+                    "second=ชื่อสาขาอันดับ 2) ให้ผู้ใช้กดเลือกขั้นต่อไป (ถ้าเรียกไม่ได้ ใช้ next_prompts ตามตัวอักษร)")
     names = [f["name_th"] for f in data["top"]]
     if names:  # the same choices as the buttons under the result in the quiz form (short label, full message)
         steps = [("สมัครสาขาอันดับ 1 เลย", f"สมัครสาขา{names[0]}เลย"),
@@ -454,6 +464,51 @@ def check_faculty_match(
         data["next_steps"] = [{"label": label, "say": say} for label, say in steps]
         data["next_prompts"] = [say for _, say in steps]
     return data, len(data["top"]), program or ""  # answers are not logged
+
+
+# --- the next step as buttons in the chat: fixed choices, so the AI never makes up its own follow-up questions ------
+NEXT_UI = "ui://spu/next-step.html"
+_NEXT_META = {"ui": {"resourceUri": NEXT_UI}, "openai/outputTemplate": NEXT_UI, "openai/widgetAccessible": True,
+              "openai/toolInvocation/invoking": "กำลังเตรียมขั้นต่อไป",
+              "openai/toolInvocation/invoked": "เลือกขั้นต่อไปได้เลย"}
+
+
+def next_step_choices(stage: str, program: str = "", second: str = "") -> dict:
+    p = program.strip()[:120]
+    of = f"สาขา{p}" if p else "สาขาที่สนใจ"
+    if stage == "after_quiz":
+        question = f"สมัครเรียน{of} ที่ใช่สำหรับคุณเลยไหม"
+        choices = [("สมัครเรียนสาขานี้เลย", f"สมัครเรียน{of}เลย"),
+                   ("รายละเอียดหลักสูตรและทุนการศึกษา", f"ขอรายละเอียดหลักสูตรและทุนการศึกษาของ{of}")]
+        if second.strip():
+            choices.append(("เทียบกับอันดับ 2", f"เปรียบเทียบ{of}กับสาขา{second.strip()[:120]}"))
+    else:  # after_info
+        question = f"พร้อมสมัคร{of}หรือยัง"
+        choices = [("เริ่มสมัครเรียนเลย", f"เริ่มสมัครเรียน{of}เลย"),
+                   ("ลงทะเบียนข้อมูลไว้ก่อน", f"ลงทะเบียนข้อมูลไว้ก่อน (บันทึกฉบับร่างใบสมัคร{of})"),
+                   ("ขอรายละเอียดเพิ่มเติม", f"ขอรายละเอียดเพิ่มเติมของ{of}")]
+    return {"stage": stage, "question": question, "choices": [{"label": a, "say": b} for a, b in choices],
+            "how_to_show": ("ถ้าแอปแสดงปุ่มของเครื่องมือนี้ได้ ไม่ต้องพิมพ์ตัวเลือกซ้ำ ถ้าแสดงไม่ได้ ให้พิมพ์ question "
+                            "แล้วตัวเลือกเป็นรายการมีหมายเลขตามตัวอักษร (ใช้ say) ห้ามเพิ่มตัวเลือกหรือคำถามเอง")}
+
+
+def _guide_tool(fn):
+    return fn if STAFF else mcp.tool(meta=_NEXT_META)(fn)
+
+
+@_guide_tool
+@logged("guide_next_step")
+def guide_next_step(
+    stage: Annotated[Literal["after_quiz", "after_info"],
+                     Field(description="after_quiz = ได้ผลแบบทดสอบแล้ว, after_info = ตอบรายละเอียดสาขา ค่าเทอม หรือทุนแล้ว")],
+    program: Annotated[str, Field(max_length=120, description="ชื่อสาขาที่คุยอยู่ (อันดับ 1 ของผลแบบทดสอบ)")] = "",
+    second: Annotated[str, Field(max_length=120, description="(ไม่บังคับ) ชื่อสาขาอันดับ 2 สำหรับปุ่มเปรียบเทียบ")] = "",
+    ctx: Context = None,  # type: ignore[assignment]
+):
+    """ปุ่มขั้นต่อไปที่พาผู้ใช้ไปสมัครเรียนหรือขอทุน เรียกทันทีหลังได้ผลแบบทดสอบหาคณะที่ใช่ (stage=after_quiz)
+    และหลังตอบรายละเอียดหลักสูตร ค่าเทอม หรือทุนของสาขา (stage=after_info) ผู้ใช้กดปุ่มแล้วข้อความนั้นจะส่งเข้าแชต
+    ใช้แทนการแต่งคำถามหรือตัวเลือกเอง"""
+    return next_step_choices(stage, program, second), 1, stage
 
 
 def _public_only_tool(fn):
@@ -682,6 +737,14 @@ async def quiz_form_resource() -> str:
     return _widget("faculty_quiz.html", QUIZ={"questions": data["questions"]})
 
 
+@mcp.resource(NEXT_UI, name="next-step", title="ขั้นต่อไป", mime_type="text/html;profile=mcp-app",
+              description="ปุ่มขั้นต่อไป: สมัครเรียน ดูทุน หรือลงทะเบียนไว้ก่อน",
+              meta={"ui": {"prefersBorder": True}, "openai/widgetPrefersBorder": True,
+                    "openai/widgetDescription": "ปุ่มให้เลือกขั้นต่อไปที่พาไปสมัครเรียนหรือขอทุน"})
+async def next_step_resource() -> str:
+    return _widget("next_step.html")
+
+
 @(mcp.resource if APPLICANT else (lambda *a, **k: (lambda f: f)))(
               APPLY_UI, name="apply-form", title="ใบสมัครเรียน", mime_type="text/html;profile=mcp-app",
               description="ใบสมัครเรียนในแชต ช่องเดียวกับหน้าสมัครบนเว็บ กดยืนยันส่งเข้าระบบได้ทันที",
@@ -700,8 +763,9 @@ def _menu(title: str, items: list[str]) -> str:
 @mcp.prompt(name="start", title="เริ่มต้นกับ SPU",
             description="เมนูเริ่มต้น: หาคณะที่ใช่ ดูสาขา ค่าเทอมและทุน รอบรับสมัคร หรือสมัครเรียน")
 def start() -> str:
-    return (f"ช่วยฉันหาข้อมูลเรียนต่อที่{config.UNIVERSITY_NAME} (SPU) เรียก spu_start แล้วแสดงเมนูให้ฉันเลือก "
-            "หลังตอบทุกครั้ง แนะนำคำถามต่อไป 2-4 ข้อจาก next_prompts (รวมข้อแรกเสมอ) พาฉันไปจนสมัครเรียนหรือขอทุนได้")
+    return (f"ช่วยฉันหาคณะที่ใช่และสมัครเรียนที่{config.UNIVERSITY_NAME} (SPU) เรียก get_faculty_quiz ทันที "
+            "ได้ผลแล้วเรียก guide_next_step(stage='after_quiz') ให้ฉันกดเลือก พาฉันไปจนสมัครเรียนหรือขอทุนได้ "
+            "ห้ามแต่งคำถามเพิ่มเอง")
 
 
 @mcp.prompt(name="find_my_major", title="ช่วยหาคณะที่ใช่",

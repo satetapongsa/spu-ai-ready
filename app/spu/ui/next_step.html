@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ขั้นต่อไป | SPU AI Ready</title>
+<style>
+/*__CSS__*/
+main { padding: 12px 14px; }
+.ask { font-weight: 600; margin: 0 0 4px; }
+.actions { margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="ask" id="ask">ขั้นต่อไป</p>
+  <div class="actions" id="choices"></div>
+</main>
+<script>
+/*__BRIDGE__*/
+// the choices come with the tool result: one tap sends that exact message, so the chat stays on our path
+function render(data) {
+  if (!data || !data.choices) return;
+  document.getElementById("ask").textContent = data.question || "ขั้นต่อไป";
+  const box = document.getElementById("choices");
+  box.replaceChildren(...data.choices.map((c, i) => {
+    const b = el("button", { type: "button", class: i ? "ghost small" : "small", text: c.label });
+    b.addEventListener("click", () => {
+      box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      sendToChat(c.say).catch(() => box.querySelectorAll("button").forEach((x) => { x.disabled = false; }));
+    });
+    return b;
+  }));
+  resize();
+}
+onToolResult(render);
+</script>
+</body>
+</html>

@@ -190,3 +190,19 @@ def test_quiz_result_next_steps_use_the_real_program_names(monkeypatch):
     assert [s["label"] for s in data["next_steps"]][0] == "สมัครสาขาอันดับ 1 เลย"
     assert m._guide("check_faculty_match", data)["next_prompts"][0] == "สมัครสาขากเลย"
     assert "ห้ามตั้งคำถาม" in data["next"] and "STAY ON OUR PATH" in m._INSTRUCTIONS
+
+
+def test_guide_next_step_offers_fixed_choices_toward_applying():
+    from spu import mcp_server as m
+    from spu.aeo import build_llms_txt
+    q = m.next_step_choices("after_quiz", "วิทยาการคอมพิวเตอร์", "เกม")
+    assert [c["label"] for c in q["choices"]] == ["สมัครเรียนสาขานี้เลย", "รายละเอียดหลักสูตรและทุนการศึกษา", "เทียบกับอันดับ 2"]
+    assert q["choices"][0]["say"] == "สมัครเรียนสาขาวิทยาการคอมพิวเตอร์เลย"
+    i = m.next_step_choices("after_info", "วิทยาการคอมพิวเตอร์")
+    assert [c["label"] for c in i["choices"]] == ["เริ่มสมัครเรียนเลย", "ลงทะเบียนข้อมูลไว้ก่อน", "ขอรายละเอียดเพิ่มเติม"]
+    tools = {t.name: t for t in asyncio.run(m.mcp.list_tools())}
+    assert "guide_next_step" in tools
+    assert m.NEXT_UI in {str(r.uri) for r in asyncio.run(m.mcp.list_resources())}
+    assert "get_faculty_quiz at once" in m._INSTRUCTIONS and "guide_next_step" in m._INSTRUCTIONS
+    assert "get_faculty_quiz" in asyncio.run(m.mcp.get_prompt("start")).messages[0].content.text
+    assert "ลงทะเบียนข้อมูลไว้ก่อน" in build_llms_txt("https://x.test", [], [], [])

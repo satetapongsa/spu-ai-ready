@@ -57,8 +57,10 @@ def test_chat_pages_are_built_without_placeholders():
     from spu import mcp_server as m
     quiz = m._widget("faculty_quiz.html", QUIZ={"questions": [{"id": "x", "question": "</script><b>"}]})
     page = m._widget("apply_form.html")
-    for html in (quiz, page):
-        assert "/*__" not in html and "__SITE__" not in html and "mountApplyForm" in html
+    step = m._widget("next_step.html")
+    for html in (quiz, page, step):
+        assert "/*__" not in html and "__SITE__" not in html and "function sendToChat" in html
+    assert "mountApplyForm" in page
     assert "</script><b>" not in quiz  # data cannot close the script tag
     assert '"letter"' not in quiz  # answers are plain choices, no A-F letters
 
