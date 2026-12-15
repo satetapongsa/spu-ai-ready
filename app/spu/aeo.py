@@ -26,11 +26,12 @@ PRIVATE_PATHS = ["/admin/", "/me", "/applications/", "/login", "/register", "/in
 
 
 def build_robots(base_url: str, allow_training: bool) -> str:
-    deny = [f"Disallow: {p}" for p in PRIVATE_PATHS]
-    lines = ["# SPU AI Ready Platform - generated, do not edit by hand", "User-agent: *", "Allow: /", *deny, "",
-             "# AI search and answer crawlers", *[f"User-agent: {b}" for b in SEARCH_BOTS], "Allow: /", *deny, "",
+    # private paths first: Google picks the longest match, but some crawlers take the first rule that matches
+    rules = [*(f"Disallow: {p}" for p in PRIVATE_PATHS), "Allow: /"]
+    lines = ["# SPU AI Ready Platform - generated, do not edit by hand", "User-agent: *", *rules, "",
+             "# AI search and answer crawlers", *[f"User-agent: {b}" for b in SEARCH_BOTS], *rules, "",
              "# AI training crawlers", *[f"User-agent: {b}" for b in TRAINING_BOTS]]
-    lines += (["Allow: /", *deny] if allow_training else ["Disallow: /"])
+    lines += (rules if allow_training else ["Disallow: /"])
     lines += ["", f"Sitemap: {base_url}/sitemap.xml", ""]
     return "\n".join(lines)
 
