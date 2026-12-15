@@ -143,8 +143,8 @@ async def main():
 
     # public MCP endpoint: public tools, resources and prompts; no application tools
     names = await tool_names(MCP_PUBLIC)
-    ok(len(names) == 9 and "start_application" not in names and "get_quiz_questions" not in names
-       and {"spu_start", "apply_for_program", "get_faculty_quiz", "check_faculty_match"} <= names, "public MCP has 9 tools")
+    ok(len(names) == 10 and "start_application" not in names and "get_quiz_questions" not in names
+       and {"spu_start", "apply_for_program", "get_faculty_quiz", "check_faculty_match", "guide_next_step"} <= names, "public MCP has 10 tools")
     menu = await call(MCP_PUBLIC, None, "spu_start", {})
     ok(len(menu["menu"]) == 5 and "get_faculty_quiz" in menu["how_to_show"], "spu_start shows the start menu")
     handoff = await call(MCP_PUBLIC, None, "apply_for_program", {"program": "computer-engineering"})
@@ -187,8 +187,8 @@ async def main():
     ok(mcp_status(None) == 401, "applicant MCP without token -> 401")
     ok(mcp_status("spu_not-a-real-token") == 401, "applicant MCP with a wrong token -> 401")
     names = await tool_names(MCP_APPLICANT, token)
-    ok(len(names) == 14 and {"open_application_form", "submit_application_form"} <= set(names),
-       "applicant MCP with personal token has 14 tools, the chat form included")
+    ok(len(names) == 15 and {"open_application_form", "submit_application_form", "guide_next_step"} <= set(names),
+       "applicant MCP with personal token has 15 tools, the chat form included")
 
     # OAuth 2.1: discovery, dynamic registration, authorization code + PKCE, refresh rotation
     prm = httpx.get(MCP_APPLICANT.rsplit("/mcp", 1)[0] + "/.well-known/oauth-protected-resource/mcp", timeout=10).json()
