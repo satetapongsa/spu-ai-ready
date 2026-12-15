@@ -113,6 +113,8 @@ _INSTRUCTIONS = (
     "GOAL: every conversation should end in an application or a scholarship request. Once the user shows interest in "
     "a program (a quiz result, program details, tuition, rounds), offer to apply for it and to check the scholarships "
     "they could get. Never leave an answer without a next step.\n"
+    "STAY ON OUR PATH: never write your own extra quiz, questionnaire or follow-up questions (like 'answer 1A 2B to "
+    "narrow it down'); the 11-question quiz is the only one. The next choices are next_prompts, word for word.\n"
     "GUIDE EVERY ANSWER: tool results carry next_prompts, ordered: the first one moves the user closest to applying. "
     "End every answer with 'ถามต่อได้เลย' and 2-4 of them, the first one included (clickable suggestions if your app "
     "has them, else a numbered list the user can answer with a number).\n"
@@ -267,7 +269,7 @@ NEXT_PROMPTS: dict[str, list[str]] = {
 
 def _guide(tool_name: str, result: Any) -> Any:
     if isinstance(result, dict) and "error" not in result and tool_name in NEXT_PROMPTS:
-        result["next_prompts"] = NEXT_PROMPTS[tool_name]
+        result.setdefault("next_prompts", NEXT_PROMPTS[tool_name])  # a tool may set its own, with real names
     return result
 
 
@@ -441,7 +443,13 @@ def check_faculty_match(
                       "bar": "█" * round(f["match"] / 10) + "░" * (10 - round(f["match"] / 10))} for f in data["top"]]
     data["next"] = ("ถ้าผู้ใช้เห็นผลในฟอร์มแล้วไม่ต้องทวนทั้งหมด ไม่อย่างนั้นสรุป: 'คุณคือสาย...' แล้วตาราง 3 อันดับ "
                     "(สาขา คณะ % เข้ากัน ใจชอบ พร้อมเรียน แท่ง bar จาก chart) เหตุผล และทักษะที่ควรฝึก (tip) พร้อมลิงก์ url "
-                    "บอกว่าเป็นแบบทดสอบเบื้องต้น และให้ลิงก์ result_url เพื่อเปิดดูผลเดียวกันบนเว็บ (ส่งต่อให้ผู้ปกครองได้)")
+                    "บอกว่าเป็นแบบทดสอบเบื้องต้น และให้ลิงก์ result_url เพื่อเปิดดูผลเดียวกันบนเว็บ (ส่งต่อให้ผู้ปกครองได้) "
+                    "ห้ามตั้งคำถามหรือแบบทดสอบเพิ่มเอง ปิดท้ายด้วย next_prompts ตามตัวอักษรเป็นตัวเลือกให้กดหรือพิมพ์เลข")
+    names = [f["name_th"] for f in data["top"]]
+    if names:  # the same choices as the buttons under the result in the quiz form
+        data["next_prompts"] = [f"สมัครสาขา{names[0]}เลย", f"ค่าเทอมและทุนที่ขอได้ของสาขา{names[0]}",
+                                *([f"เปรียบเทียบสาขา{names[0]}กับสาขา{names[1]}"] if len(names) > 1 else []),
+                                "รอบรับสมัครที่เปิดอยู่ตอนนี้"]
     return data, len(data["top"]), program or ""  # answers are not logged
 
 

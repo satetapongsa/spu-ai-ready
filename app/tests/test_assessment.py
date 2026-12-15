@@ -178,3 +178,14 @@ def test_responses_name_the_site_address_for_the_edge_worker():
     from spu.web.main import app
     r = TestClient(app).get("/healthz")
     assert r.headers["X-SPU-Site-Url"] == config.SITE_URL
+
+
+def test_quiz_result_next_steps_use_the_real_program_names(monkeypatch):
+    from spu import mcp_server as m
+    top = [{"name_th": n, "match": 90, "like": 90, "ready": 90} for n in ("ก", "ข", "ค")]
+    monkeypatch.setattr(m, "_gw", lambda *a, **k: {"top": [dict(f) for f in top]})
+    data, *_ = m.check_faculty_match.__wrapped__(picks={"x": "y"}) if hasattr(m.check_faculty_match, "__wrapped__") \
+        else m.check_faculty_match(picks={"x": "y"})
+    assert data["next_prompts"][0] == "สมัครสาขากเลย" and "ข" in data["next_prompts"][2]
+    assert m._guide("check_faculty_match", data)["next_prompts"][0] == "สมัครสาขากเลย"
+    assert "ห้ามตั้งคำถาม" in data["next"] and "STAY ON OUR PATH" in m._INSTRUCTIONS
