@@ -133,14 +133,15 @@ function showResult(r) {
   r.top.forEach((f, i) => resultBox.append(fitCard(f, i + 1)));
   resultBox.append(el("h2", { text: `ทักษะตอนนี้ (ตอบถูก ${r.correct} จาก ${r.total} ข้อ)` }));
   r.skills.forEach((s) => resultBox.append(meter(s.label, s.score)));
-  const again = el("button", { type: "button", class: "ghost", text: "ทำใหม่" });
+  const again = el("button", { type: "button", class: "ghost small", text: "ทำใหม่" });
   again.addEventListener("click", () => { form.reset(); refresh(); form.hidden = false; resultBox.hidden = true; window.scrollTo(0, 0); });
   // next steps come from the tool (next_prompts), so the chat continues on our path toward applying
   resultBox.append(el("h2", { text: "ขั้นต่อไป" }));
   const steps = el("div", { class: "actions" });
-  (r.next_prompts || []).slice(0, 4).forEach((step, i) => {
-    const b = el("button", { type: "button", class: i ? "ghost" : "", text: step });
-    b.addEventListener("click", () => { b.disabled = true; sendToChat(summary(r, step)).catch(() => { b.disabled = false; }); });
+  const list = r.next_steps || (r.next_prompts || []).map((say) => ({ label: say, say }));
+  list.slice(0, 4).forEach((step, i) => {
+    const b = el("button", { type: "button", class: i ? "ghost small" : "small", text: step.label });
+    b.addEventListener("click", () => { b.disabled = true; sendToChat(summary(r, step.say)).catch(() => { b.disabled = false; }); });
     steps.append(b);
   });
   steps.append(again);

@@ -187,5 +187,6 @@ def test_quiz_result_next_steps_use_the_real_program_names(monkeypatch):
     data, *_ = m.check_faculty_match.__wrapped__(picks={"x": "y"}) if hasattr(m.check_faculty_match, "__wrapped__") \
         else m.check_faculty_match(picks={"x": "y"})
     assert data["next_prompts"][0] == "สมัครสาขากเลย" and "ข" in data["next_prompts"][2]
+    assert [s["label"] for s in data["next_steps"]][0] == "สมัครสาขาอันดับ 1 เลย"
     assert m._guide("check_faculty_match", data)["next_prompts"][0] == "สมัครสาขากเลย"
     assert "ห้ามตั้งคำถาม" in data["next"] and "STAY ON OUR PATH" in m._INSTRUCTIONS

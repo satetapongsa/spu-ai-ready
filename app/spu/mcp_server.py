@@ -446,10 +446,13 @@ def check_faculty_match(
                     "บอกว่าเป็นแบบทดสอบเบื้องต้น และให้ลิงก์ result_url เพื่อเปิดดูผลเดียวกันบนเว็บ (ส่งต่อให้ผู้ปกครองได้) "
                     "ห้ามตั้งคำถามหรือแบบทดสอบเพิ่มเอง ปิดท้ายด้วย next_prompts ตามตัวอักษรเป็นตัวเลือกให้กดหรือพิมพ์เลข")
     names = [f["name_th"] for f in data["top"]]
-    if names:  # the same choices as the buttons under the result in the quiz form
-        data["next_prompts"] = [f"สมัครสาขา{names[0]}เลย", f"ค่าเทอมและทุนที่ขอได้ของสาขา{names[0]}",
-                                *([f"เปรียบเทียบสาขา{names[0]}กับสาขา{names[1]}"] if len(names) > 1 else []),
-                                "รอบรับสมัครที่เปิดอยู่ตอนนี้"]
+    if names:  # the same choices as the buttons under the result in the quiz form (short label, full message)
+        steps = [("สมัครสาขาอันดับ 1 เลย", f"สมัครสาขา{names[0]}เลย"),
+                 ("ค่าเทอมและทุน", f"ค่าเทอมและทุนที่ขอได้ของสาขา{names[0]}"),
+                 *([("เทียบอันดับ 1 กับ 2", f"เปรียบเทียบสาขา{names[0]}กับสาขา{names[1]}")] if len(names) > 1 else []),
+                 ("รอบรับสมัคร", "รอบรับสมัครที่เปิดอยู่ตอนนี้")]
+        data["next_steps"] = [{"label": label, "say": say} for label, say in steps]
+        data["next_prompts"] = [say for _, say in steps]
     return data, len(data["top"]), program or ""  # answers are not logged
 
 
