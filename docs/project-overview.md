@@ -6,9 +6,9 @@
 - เว็บไซต์: https://spu-ai-ready.spu-th.workers.dev
 - MCP สาธารณะ (ใส่ในแอป AI): https://spu-mcp.onrender.com/mcp
 - MCP ผู้สมัคร (ต้องล็อกอิน): https://spu-mcp-applicant.onrender.com/mcp
-- แผนภาพแนวคิด: [diagrams/system-architecture.png](diagrams/system-architecture.png)
+- แผนภาพสองเส้นทาง MCP และ AEO: [diagrams/two-channels.png](diagrams/two-channels.png)
 - แผนภาพระบบและการเชื่อมต่อ: [diagrams/system-connections.png](diagrams/system-connections.png)
-- สไลด์นำเสนอ: [SPU-AI-Ready-Overview.pptx](SPU-AI-Ready-Overview.pptx)
+- สไลด์นำเสนอ: [SPU-AI-Ready.pptx](SPU-AI-Ready.pptx)
 
 > สถานะ: ระบบต้นแบบ (prototype) ที่ใช้งานได้จริงบนอินเทอร์เน็ต ข้อมูลหลักสูตรดึงจาก www.spu.ac.th
 > แต่ยังไม่ได้เชื่อมระบบรับสมัครจริงของมหาวิทยาลัย

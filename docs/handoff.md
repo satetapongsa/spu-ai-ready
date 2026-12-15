@@ -7,9 +7,10 @@
 
 ภาพประกอบและสไลด์
 
-- สไลด์สำหรับผู้ใช้ 6 หน้า: [slides/user](slides/user/slide-01.png) (PNG 1920×1080)
-- สไลด์สำหรับวิศวกร 8 หน้า: [slides/dev](slides/dev/slide-01.png) (PNG 1920×1080)
-- PowerPoint รวมทั้งสองชุด 14 หน้า พร้อมโน้ตผู้พูด: [SPU-AI-Ready-Handoff.pptx](SPU-AI-Ready-Handoff.pptx)
+- แผนภาพสองเส้นทาง MCP และ AEO: [diagrams/two-channels.png](diagrams/two-channels.png) (3840×2160 วางใน Canva หรือสไลด์ได้)
+- สไลด์ 13 หน้า: [slides](slides/slide-01.png) (PNG 1920×1080) ต้นฉบับแก้ได้ที่ [slides/slides.html](slides/slides.html)
+- PowerPoint 13 หน้า พร้อมโน้ตผู้พูด: [SPU-AI-Ready.pptx](SPU-AI-Ready.pptx)
+- ไดอะแกรมและสไลด์ชุดเก่า (บีบอัดเก็บไว้): [archive/diagrams-slides-2026-12-15.zip](archive/diagrams-slides-2026-12-15.zip)
 
 ลิงก์ระบบจริง
 
@@ -29,7 +30,7 @@
 
 ### ระบบนี้คืออะไร
 
-![เข้าได้ 2 ทาง](slides/user/slide-02.png)
+![สองเส้นทาง MCP และ AEO](diagrams/two-channels.png)
 
 ผู้ช่วยรับสมัครของมหาวิทยาลัยศรีปทุม ใช้ได้ 2 ทาง และใช้ข้อมูลชุดเดียวกัน
 
@@ -49,7 +50,7 @@
 
 ### เส้นทางของผู้สมัคร
 
-![เส้นทางผู้สมัคร](slides/user/slide-03.png)
+![เส้นทางผู้สมัคร](slides/slide-09.png)
 
 ```
 ไม่รู้จะเรียนอะไร → ทำแบบทดสอบ 11 ข้อ → เห็นคณะที่ใช่ → ดูหลักสูตร/ค่าเทอม → สมัคร → แนบเอกสาร → ติดตามสถานะ
@@ -122,7 +123,7 @@
 
 ### 2.2 สถาปัตยกรรม
 
-![สถาปัตยกรรม](slides/dev/slide-02.png)
+![สถาปัตยกรรม](slides/slide-11.png)
 
 ```
                          ┌──────────────────────── Cloudflare ────────────────────────┐
@@ -216,7 +217,7 @@
 
 **ทั้ง 3 อย่างทำงานร่วมกันยังไง (ตัวอย่างแบบทดสอบในแชต)**
 
-![MCP](slides/dev/slide-06.png)
+![MCP](slides/slide-04.png)
 
 1. ผู้ใช้พิมพ์ "ไม่รู้จะเรียนอะไร" หรือเลือก prompt `find_my_major`
 2. **Server instructions** ([_INSTRUCTIONS](../app/spu/mcp_server.py#L99)) บอกโมเดลว่าให้เรียก `get_faculty_quiz` และห้ามแต่งคำถามเอง
@@ -238,7 +239,7 @@
 
 ### 2.6 แบบทดสอบ 11 ข้อ: คิดคะแนนยังไง (โค้ดและหลักการ)
 
-![ตรรกะแบบทดสอบ](slides/dev/slide-07.png)
+![ตรรกะแบบทดสอบ](slides/slide-10.png)
 
 **ไฟล์ที่เกี่ยวข้อง**
 

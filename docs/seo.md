@@ -62,6 +62,24 @@ Program pages link to their faculty and to the other programs of the same facult
 starts it sends all sitemap URLs to IndexNow (`app/spu/indexnow.py`); `python -m spu.manage indexnow` sends them by hand.
 Google does not use IndexNow.
 
+## AEO for AIs without MCP (Gemini, Google AI Overviews / AI Mode, Perplexity)
+
+These AIs do not call our tools; they read the public pages and answer with a link (diagram:
+[diagrams/two-channels.png](diagrams/two-channels.png)). Google's guide "Optimizing for generative AI" says its AI features
+use the normal Search ranking: pages must be indexed and allowed a snippet, the site verified in Search Console, the
+content specific and accurate. Google ignores `llms.txt` (kept for ChatGPT, Claude and Perplexity) and needs no special
+schema for AI. Every indexable page sends `max-snippet:-1, max-image-preview:large` so answers may quote it in full.
+
+Check the live site the way crawlers see it (read only):
+
+```bash
+python scripts/aeo_check.py            # inside app/, or: docker compose run --rm mcp python scripts/aeo_check.py
+```
+
+It checks robots.txt for Googlebot, Bingbot and the AI search crawlers, the sitemap, llms.txt, the Search Console tag,
+and on sample pages: title, description, canonical, indexable with full snippets, text readable without JavaScript and
+structured data. Indexed page counts and AI-feature reports are only in Search Console.
+
 ## Setup after deploy
 
 1. `SITE_URL` (env group `spu-shared` on Render) = the Cloudflare address.

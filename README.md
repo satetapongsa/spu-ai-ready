@@ -7,7 +7,7 @@
 | อ่านอะไร | สำหรับ |
 |---|---|
 | [docs/project-overview.md](docs/project-overview.md) | สรุปโปรเจคสำหรับอาจารย์และผู้บริหาร |
-| [docs/SPU-AI-Ready-Executive.pptx](docs/SPU-AI-Ready-Executive.pptx) | สไลด์นำเสนอผู้บริหาร (ภาพรวม คุณค่า การทำงาน) |
+| [docs/SPU-AI-Ready.pptx](docs/SPU-AI-Ready.pptx) | สไลด์นำเสนอ 13 หน้า พร้อมโน้ตผู้พูด (ต้นฉบับ [docs/slides/slides.html](docs/slides/slides.html)) |
 | [docs/system-guide.md](docs/system-guide.md) | เอกสารระบบและการเชื่อมต่อ: ส่วนผู้ใช้ และส่วนนักพัฒนา |
 | [docs/quiz-logic.md](docs/quiz-logic.md) | แบบทดสอบหาคณะที่ใช่คิดยังไง พร้อมตัวอย่างคำนวณ |
 
@@ -61,7 +61,7 @@
 | [user-journey.png](docs/diagrams/user-journey.png) | ผู้ใช้ทั่วไป: ใช้งานยังไง จากไม่รู้จะเรียนอะไร ถึงสมัครเสร็จ |
 | [system-connections.png](docs/diagrams/system-connections.png) | นักพัฒนา: ทุกบริการ stack และการเชื่อมต่อ (Cloudflare, Render, Neon, SMTP, LLM) |
 | [quiz-logic.png](docs/diagrams/quiz-logic.png) | แบบทดสอบหาคณะที่ใช่คิดยังไง |
-| [system-architecture.png](docs/diagrams/system-architecture.png) | แผนภาพแนวคิดเดิม (มี [pptx](docs/diagrams/system-architecture.pptx) แก้ไขได้) |
+| [two-channels.png](docs/diagrams/two-channels.png) | สองเส้นทางที่ AI พานักเรียนมาสมัคร: MCP (Claude, ChatGPT) และ AEO (Gemini, Google AI) |
 
 แก้แผนภาพ: แก้ไฟล์ `.html` ใน `docs/diagrams/` แล้ว render เป็น PNG ใหม่
 
