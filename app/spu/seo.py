@@ -56,11 +56,16 @@ def _breadcrumb(base: str, items: list[tuple[str, str]]) -> dict:
                                 for i, (name, path) in enumerate(items, 1)]}
 
 
+# Search and AI answers (Google AI Overviews / AI Mode, Bing, ChatGPT search) may quote a page only within its snippet
+# limits: no limit on text length, large image previews.
+INDEX = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
+
+
 def _result(path: str, title: str, description: str, body: str, jsonld: list[dict] | None = None,
             status: int = 200, index: bool = True, og_type: str = "website") -> dict:
     full = title if title.startswith(SITE_NAME) else f"{title} | {SITE_NAME}"
     return {"path": path, "status": status, "title": full, "description": _clip(description),
-            "canonical": config.SITE_URL + path, "robots": "index, follow" if index else "noindex, nofollow",
+            "canonical": config.SITE_URL + path, "robots": INDEX if index else "noindex, nofollow",
             "og_type": og_type, "site_name": SITE_NAME, "locale": "th_TH",
             "image": f"{config.SITE_URL}/og-share.png", "image_alt": f"{SITE_NAME}: เรียนต่อ{config.UNIVERSITY_NAME}",
             "verification": verification() if path == "/" else {},
