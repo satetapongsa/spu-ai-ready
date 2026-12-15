@@ -138,6 +138,24 @@ def test_mcp_has_tools_resources_and_prompts():
     assert "get_faculty_quiz" in text and "check_faculty_match" in text
 
 
+def test_every_conversation_leads_to_applying_or_a_scholarship():
+    from spu import mcp_server as m
+    from spu.aeo import build_llms_txt
+    # once a program is on the table, the first suggestion is to apply for it
+    for tool in ("get_program_detail", "get_admission_rounds", "recommend_programs", "check_faculty_match"):
+        assert "สมัคร" in m.NEXT_PROMPTS[tool][0], tool
+    # every discovery step offers applying or scholarships somewhere
+    for tool in ("search_spu_info", "list_programs", "get_program_detail", "get_admission_rounds",
+                 "check_faculty_match", "apply_for_program", "open_application_form"):
+        assert any("สมัคร" in s or "ทุน" in s for s in m.NEXT_PROMPTS[tool]), tool
+    assert "GOAL" in m._INSTRUCTIONS and "SCHOLARSHIPS" in m._INSTRUCTIONS
+    assert any("ทุน" in label for label, _ in m.START_MENU if "สมัคร" in label)
+    for name in ("start", "find_my_major", "apply_now", "admission_help"):
+        text = asyncio.run(m.mcp.get_prompt(name)).messages[0].content.text
+        assert "ทุน" in text and "สมัคร" in text, name
+    assert "/pages/scholarships" in build_llms_txt("https://x.test", [], [], [])
+
+
 def test_submit_tool_refuses_without_user_confirmation():
     from spu import mcp_server as m
     out = asyncio.run(m.submit_application(application_id=1, user_confirmed=False))
