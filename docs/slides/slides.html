@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>SPU AI Ready: สไลด์นำเสนอ</title>
+<!-- Source of docs/slides/slide-NN.png and docs/SPU-AI-Ready.pptx. One <section class="slide"> = one 1920x1080 page;
+     <aside class="notes"> = speaker notes. -->
+<style>
+  :root { --ink: #0f172a; --muted: #5b6474; --line: #e3e8f1; --bg: #f3f6fc; --card: #fff;
+    --pink: #d6336c; --blue: #2563eb; --green: #0e9f6e; --amber: #d97706; --navy: #13203b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #ccd; font-family: "Segoe UI", "Leelawadee UI", Tahoma, sans-serif; color: var(--ink); }
+  .slide { width: 1920px; height: 1080px; background: var(--bg); position: relative; overflow: hidden;
+    padding: 84px 110px 96px; display: flex; flex-direction: column; margin: 0 auto 40px; }
+  .notes { display: none; }
+  h1 { font-size: 60px; line-height: 1.15; letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--pink); } h1 em.b { color: var(--blue); } h1 em.g { color: var(--green); }
+  .sub { font-size: 25px; color: var(--muted); margin-top: 14px; line-height: 1.5; max-width: 1500px; }
+  .body { flex: none; display: flex; gap: 36px; margin: auto 0; padding-top: 30px; align-items: stretch; }
+  .body > .card { flex: 1; }
+  .foot { position: absolute; left: 110px; right: 110px; bottom: 40px; display: flex; justify-content: space-between;
+    font-size: 18px; color: #8a93a3; }
+  .card { background: var(--card); border-radius: 26px; box-shadow: 0 10px 30px rgba(15, 23, 42, .07); padding: 40px 42px;
+    flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card h3 { font-size: 34px; display: flex; align-items: center; gap: 14px; }
+  .card p, .card li { font-size: 26px; line-height: 1.55; color: #334155; }
+  .card ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .card li { padding-left: 28px; position: relative; }
+  .card li::before { content: ""; position: absolute; left: 4px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+  .card.dark { background: var(--navy); color: #fff; } .card.dark p, .card.dark li { color: #dbe4f5; }
+  .pill { display: inline-block; font-size: 18px; font-weight: 700; color: #fff; padding: 6px 16px; border-radius: 999px; }
+  .p-pink { background: var(--pink); } .p-blue { background: var(--blue); } .p-green { background: var(--green); } .p-amber { background: var(--amber); }
+  .num { width: 64px; height: 64px; border-radius: 50%; color: #fff; font: 700 30px "Segoe UI", sans-serif; flex: none; display: flex; align-items: center; justify-content: center; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; background: #eef2f9; padding: 2px 8px; border-radius: 8px; color: #1e293b; }
+  .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #f6f7fb; }
+  .figure { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .figure img { max-width: 100%; max-height: 100%; border-radius: 18px; box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
+  table { border-collapse: collapse; width: 100%; font-size: 25px; }
+  th, td { text-align: left; padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 19px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  .ok { color: var(--green); font-weight: 700; } .no { color: #b42318; font-weight: 700; }
+  .flow { display: flex; align-items: stretch; gap: 0; }
+  .flow .step { flex: 1; background: #fff; border-radius: 24px; padding: 44px 32px 52px; box-shadow: 0 10px 30px rgba(15,23,42,.07);
+    display: flex; flex-direction: column; gap: 14px; }
+  .flow .arrow { width: 54px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #94a3b8; }
+  .flow .step b { font-size: 31px; } .flow .step span { font-size: 25px; color: #475569; line-height: 1.5; }
+  .formula { font: 600 46px/1.4 "Cambria Math", Cambria, serif; color: var(--ink); background: #fff; border-radius: 22px;
+    padding: 30px 40px; box-shadow: 0 10px 30px rgba(15,23,42,.07); }
+  /* cover and closing */
+  .cover { background: var(--navy); color: #fff; justify-content: center; }
+  .cover h1 { font-size: 92px; } .cover .sub { color: #b9c6df; font-size: 32px; max-width: 1400px; }
+  .cover .tag { font: 700 22px/1 Consolas, monospace; letter-spacing: .25em; color: #f472b6; margin-bottom: 30px; }
+  .cover .foot { color: #7f8db0; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide cover">
+  <div class="tag">SPU AI READY</div>
+  <h1>AI พานักเรียน<br>จาก <em>"ไม่รู้จะเรียนอะไร"</em> ถึง<em class="g">สมัครเรียน</em></h1>
+  <p class="sub">ต้นแบบระบบแนะแนวและรับสมัคร มหาวิทยาลัยศรีปทุม ใช้ได้ทั้งบนเว็บ และในแอป AI ที่นักเรียนใช้อยู่แล้ว</p>
+  <div class="foot"><span>ธันวาคม 2569</span><span>spu-ai-ready.spu-th.workers.dev</span></div>
+  <aside class="notes">ระบบนี้ช่วยนักเรียนที่ยังไม่รู้จะเรียนอะไร ให้เจอคณะที่ใช่ แล้วสมัครได้ในที่เดียว ใช้ได้ทั้งบนเว็บและในแอป AI อย่าง Claude และ ChatGPT ส่วน AI ที่ยังไม่รองรับ MCP เช่น Gemini เราให้มันอ่านหน้าเว็บของเราแทน</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h1>เป้าหมายเดียว: ทุกบทสนทนา<em>จบที่การสมัคร</em></h1>
+  <p class="sub">นักเรียนเริ่มจากคำถามหรือแบบทดสอบ ระบบพาไปทีละขั้นจนสมัครเรียนหรือขอทุนได้ ไม่ปล่อยให้คุยวนโดยไม่มีทางไปต่อ</p>
+  <div class="body flow">
+    <div class="step"><span class="num" style="background:var(--amber)">1</span><b>ถาม / ทำแบบทดสอบ</b><span>แบบทดสอบ 11 ข้อ ใช้เวลาราว 2 นาที ไม่ต้องสมัครสมาชิก</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="num" style="background:var(--pink)">2</span><b>เห็นคณะที่ใช่</b><span>3 สาขาพร้อม % เข้ากัน เหตุผล และทักษะที่ควรฝึก</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="num" style="background:var(--blue)">3</span><b>ดูรายละเอียด</b><span>หลักสูตร ค่าเทอม ทุน รอบรับสมัคร จากข้อมูลของมหาวิทยาลัย</span></div>
+    <div class="arrow">→</div>
+    <div class="step" style="box-shadow:0 0 0 4px rgba(14,159,110,.25),0 10px 30px rgba(15,23,42,.07)"><span class="num" style="background:var(--green)">4</span><b>สมัคร / ขอทุน</b><span>กรอกฟอร์ม แนบ ปพ.1 และรูปถ่าย (PDF) แล้วติดตามสถานะเอง</span></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready</span><span>2</span></div>
+  <aside class="notes">ทุกช่องทางออกแบบให้จบที่การสมัครหรือขอทุน ในแชต AI ทุกคำตอบจะมีตัวเลือกขั้นต่อไปให้กดเสมอ</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" style="padding:0">
+  <img class="full" src="../diagrams/two-channels.png" alt="สองเส้นทาง MCP และ AEO">
+  <aside class="notes">ภาพนี้คือหัวใจของระบบ เส้นบน (A) คือ MCP: Claude และ ChatGPT เรียกเครื่องมือของเราได้ตรง ๆ เราส่งเมนู แบบทดสอบ และฟอร์มสมัครเข้าไปในแชต และคุมคำแนะนำด้วย prompt เส้นล่าง (B) คือ AEO: AI ที่ยังไม่มี MCP เช่น Gemini, Google AI Overviews, Perplexity เข้ามาอ่านหน้าเว็บของเรา แล้วตอบพร้อมลิงก์ นักเรียนกดลิงก์มาทำต่อบนเว็บ ทั้งสองเส้นใช้ข้อมูลชุดเดียวกันและจบที่การสมัคร</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h1>เส้น A: <em>MCP</em> ให้ AI ใช้เครื่องมือของเรา</h1>
+  <p class="sub">MCP มี 3 ส่วน: Tools (สิ่งที่ AI ทำได้), Resources (ข้อมูลที่อ่านได้), Prompts (บทที่เราเขียนไว้คุม AI)</p>
+  <div class="body">
+    <div class="card"><h3><span class="pill p-pink">Tools</span></h3>
+      <ul><li><b>สาธารณะ 9 ตัว</b> ไม่ต้องล็อกอิน: ค้นข้อมูล หลักสูตร รอบสมัคร แบบทดสอบ แนะนำสาขา</li>
+        <li><b>ผู้สมัคร 14 ตัว</b> ล็อกอินด้วย OAuth: ฟอร์มสมัคร แนบเอกสาร ส่งใบสมัคร ดูสถานะ</li>
+        <li>แบบทดสอบและฟอร์มขึ้นเป็นหน้าจอในแชต กดเลือกได้</li></ul></div>
+    <div class="card"><h3><span class="pill p-blue">Resources</span></h3>
+      <ul><li>ภาพรวมมหาวิทยาลัย</li><li>คณะ · สาขา · รอบรับสมัคร</li><li>คำถามแบบทดสอบ 11 ข้อ</li><li>หน้าจอแบบทดสอบและฟอร์มสมัคร</li></ul></div>
+    <div class="card dark"><h3><span class="pill p-green">Prompts 5 ตัว</span></h3>
+      <ul><li><code>start</code> เมนูเริ่มต้น</li><li><code>find_my_major</code> หาคณะที่ใช่</li><li><code>apply_now</code> สมัครเลย</li>
+        <li><code>compare_programs</code> เทียบสาขา</li><li><code>admission_help</code> ถามเรื่องรับสมัคร</li></ul>
+      <p style="margin-top:12px">คุมให้ AI ตอบในกรอบ และเสนอขั้นต่อไปจนถึงการสมัคร</p></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · เส้น MCP</span><span>4</span></div>
+  <aside class="notes">ตอนเพิ่มเซิร์ฟเวอร์ใน Claude หรือ ChatGPT ระบบจะเห็นว่ามี tool กี่ตัว resource อะไรบ้าง และ prompt 5 ตัว prompt คือข้อความที่เราเขียนไว้ล่วงหน้า ทำให้เราคุมทิศทางของ AI ฝั่งผู้ใช้ได้ เช่นให้ทุกคำตอบลงท้ายด้วยตัวเลือกไปสมัคร</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h1>เส้น A ในแชตจริง: <em>ทดสอบแล้วใช้ได้</em></h1>
+  <p class="sub">พิมพ์ <b>@SPU เริ่มต้น</b> ใน Claude หรือ ChatGPT แล้วกดตามได้ทั้งหมดโดยไม่ต้องออกจากแชต</p>
+  <div class="body">
+    <div class="card" style="flex:1.6">
+      <ul style="gap:22px">
+        <li><b>1. เมนู 5 ข้อ</b> หาคณะที่ใช่ · ดูหลักสูตร · รอบรับสมัคร · ทุน · สมัคร</li>
+        <li><b>2. แบบทดสอบในแชต</b> 11 ข้อ กดเลือกคำตอบ ส่งทีเดียว</li>
+        <li><b>3. ผล 3 สาขา</b> พร้อม % เข้ากัน และปุ่ม "สมัครคณะนี้" / "ดูหลักสูตร"</li>
+        <li><b>4. ฟอร์มสมัครในแชต</b> ล็อกอินครั้งเดียว ข้อมูลเดิมกรอกให้อัตโนมัติ</li>
+        <li><b>5. แนบ ปพ.1 และรูปถ่าย (PDF)</b> แล้วส่ง ติดตามสถานะได้</li>
+      </ul></div>
+    <div class="card dark">
+      <h3>ผลทดสอบ</h3>
+      <table style="color:#fff">
+        <tr><td>Claude</td><td class="ok" style="color:#4ade80">ใช้ได้</td></tr>
+        <tr><td>ChatGPT</td><td class="ok" style="color:#4ade80">ใช้ได้</td></tr>
+        <tr><td>Gemini</td><td style="color:#fca5a5;font-weight:700">ยังไม่มี MCP</td></tr>
+      </table>
+      <p style="margin-top:12px">Gemini จึงต้องใช้เส้น B (AEO)</p></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · เส้น MCP</span><span>5</span></div>
+  <aside class="notes">ทดสอบจริงแล้วทั้ง Claude และ ChatGPT ทุกขั้นทำในแชตได้ ส่วน Gemini ตอนนี้ยังไม่เปิดให้เพิ่ม MCP ในแอป จึงต้องพึ่งเส้นทางที่สอง</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h1>เส้น B: <em class="b">AEO</em> ให้ AI อ่านเว็บเราแล้วตอบได้ถูก</h1>
+  <p class="sub">AI ที่ไม่มี MCP จะค้นเว็บ อ่าน แล้วตอบพร้อมลิงก์ เราจึงทำให้ทุกหน้าอ่านง่ายสำหรับโปรแกรมค้นหาและ AI</p>
+  <div class="body">
+    <div class="card" style="padding:26px 34px">
+      <table>
+        <tr><th>สิ่งที่เว็บส่งให้</th><th>ใครอ่าน</th><th>สถานะ</th></tr>
+        <tr><td><b>HTML พร้อมอ่าน</b> ทุกหน้า ไม่ต้องรัน JavaScript</td><td>Google · Bing · AI ทุกตัว</td><td class="ok">ใช้งานอยู่</td></tr>
+        <tr><td><b>Schema (JSON-LD)</b> หลักสูตร ค่าเทอม FAQ รอบสมัคร</td><td>Google · Bing (rich result)</td><td class="ok">ใช้งานอยู่</td></tr>
+        <tr><td><b>robots.txt</b> เปิดให้ AI ค้นหา ปิดหน้าส่วนตัว</td><td>โปรแกรมค้นหาทุกตัว</td><td class="ok">ใช้งานอยู่</td></tr>
+        <tr><td><b>sitemap.xml</b> 73 หน้า · IndexNow</td><td>Google · Bing · ChatGPT search</td><td class="ok">ใช้งานอยู่</td></tr>
+        <tr><td><b>llms.txt</b> สรุปข้อมูลและวิธีตอบสำหรับ AI</td><td>ChatGPT · Claude · Perplexity</td><td class="ok">ใช้งานอยู่</td></tr>
+        <tr><td><b>ยืนยันเว็บใน Search Console</b></td><td>Google</td><td class="ok">ยืนยันแล้ว</td></tr>
+      </table></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · เส้น AEO</span><span>6</span></div>
+  <aside class="notes">ฝั่ง AEO ทำครบและใช้งานอยู่แล้วบนเว็บจริง ทุกหน้าส่ง HTML ที่มีเนื้อหาจริงพร้อม schema ไฟล์ robots, sitemap และ llms.txt สร้างจากฐานข้อมูลอัตโนมัติ เมื่อหลักสูตรเปลี่ยน ไฟล์เหล่านี้ก็อัปเดตตาม</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h1>คู่มือ Google: <em class="b">AEO / GEO ก็คือ SEO</em></h1>
+  <p class="sub">จากคู่มือ "Optimizing for generative AI" ของ Google Search Central: AI Overviews และ AI Mode ใช้ระบบจัดอันดับเดียวกับ Google Search</p>
+  <div class="body">
+    <div class="card"><h3><span class="pill p-green">ต้องมี</span></h3>
+      <ul><li>หน้าถูก index และแสดงข้อความตัวอย่างได้</li><li>เนื้อหาเฉพาะ ถูกต้อง อัปเดต</li><li>หัวข้อชัด อ่านง่าย</li><li>Technical SEO + Search Console</li></ul></div>
+    <div class="card"><h3><span class="pill p-amber">ไม่ต้องทำเพื่อ Google</span></h3>
+      <ul><li><b>llms.txt</b> Google ไม่อ่าน (มีไว้ก็ไม่เสียหาย)</li><li>schema พิเศษสำหรับ AI</li><li>หั่นเนื้อหาเป็นชิ้นเล็ก</li><li>เขียนใหม่ให้ AI โดยเฉพาะ</li></ul></div>
+    <div class="card dark"><h3><span class="pill p-blue">เราทำแล้ว</span></h3>
+      <ul><li>ทุกหน้า index ได้ พร้อม schema</li><li>เปิดข้อความตัวอย่างเต็ม (<span class="mono" style="background:#25324f;color:#dbe4f5">max-snippet:-1</span>)</li><li>ยืนยัน Search Console</li><li>llms.txt ไว้ให้ AI อื่นที่ใช้</li></ul></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · เส้น AEO</span><span>7</span></div>
+  <aside class="notes">ข้อสรุปจากคู่มือ Google ที่อาจารย์ส่งมา: สำหรับ Google ไม่มีไฟล์พิเศษสำหรับ AI สิ่งที่ได้ผลคือ SEO ที่ดี หน้าเว็บถูก index ได้และมีเนื้อหาที่เฉพาะและถูกต้อง llms.txt Google ไม่ใช้ แต่ AI ตัวอื่นยังใช้ได้ จึงเก็บไว้</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h1>ตรวจเส้น AEO ได้<em class="b">ในคำสั่งเดียว</em></h1>
+  <p class="sub">สคริปต์อ่านเว็บจริงแบบเดียวกับโปรแกรมค้นหา บอกผ่าน/ไม่ผ่านทีละข้อ ไม่แก้อะไรบนเว็บ</p>
+  <div class="body">
+    <div class="card" style="flex:1.25"><h3>ตรวจอะไรบ้าง</h3>
+      <ul><li>robots.txt ให้ Googlebot, Bing, ChatGPT, Claude, Perplexity อ่านหน้าสาธารณะ และกันหน้าส่วนตัว</li>
+        <li>sitemap.xml มีกี่หน้า และ robots.txt ชี้ไปถูกที่</li><li>llms.txt และ llms-full.txt</li>
+        <li>แท็กยืนยัน Search Console</li><li>แต่ละหน้า: title, description, canonical, index ได้, เนื้อหาอ่านได้โดยไม่ต้องรัน JavaScript, schema</li></ul></div>
+    <div class="card dark"><h3>รัน</h3>
+      <p><span class="mono" style="background:#25324f;color:#e2e8f0">python scripts/aeo_check.py</span></p>
+      <p>ที่เหลือดูใน Search Console:</p>
+      <ul><li>ส่ง sitemap แล้วหรือยัง</li><li>index แล้วกี่หน้า</li><li>รายงานการแสดงใน AI features</li></ul></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · เส้น AEO</span><span>8</span></div>
+  <aside class="notes">ใช้สคริปต์นี้ตรวจก่อนและหลังแก้อะไรก็ตามเกี่ยวกับ AEO ผลที่เกี่ยวกับบัญชี Google เช่นจำนวนหน้าที่ถูก index ต้องดูใน Search Console</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h1>นักเรียนใช้งานยังไง</h1>
+  <div class="figure" style="margin-top:36px"><img src="../diagrams/user-journey.png" alt="เส้นทางผู้ใช้"></div>
+  <div class="foot"><span>SPU AI Ready · ผู้ใช้</span><span>9</span></div>
+  <aside class="notes">ห้าขั้น: เลือกช่องทาง ทำแบบทดสอบ ดูผล ถามต่อ และสมัคร ทั้งบนเว็บและในแอป AI ใช้ข้อมูลและแบบทดสอบชุดเดียวกัน</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h1>แบบทดสอบ 11 ข้อ <em>คิดคะแนนยังไง</em></h1>
+  <p class="sub">สูตรคณิตศาสตร์ล้วน ไม่สุ่ม ไม่ใช้ AI ตัดสิน คำตอบเดิมได้ผลเดิมทุกช่องทาง</p>
+  <div class="body" style="flex-direction:column;gap:26px">
+    <div class="formula">% เข้ากัน = 0.6 × ใจชอบ + 0.4 × พร้อมเรียน</div>
+    <div style="display:flex;gap:36px;align-items:flex-start">
+      <div class="card"><h3><span class="pill p-pink">ใจชอบ</span> ข้อ 1-5</h3><p>คำตอบ → ความสนใจ 19 ด้าน เทียบกับโปรไฟล์สาขาด้วย <b>cosine similarity</b> แล้วยกกำลัง 0.6</p></div>
+      <div class="card"><h3><span class="pill p-blue">พร้อมเรียน</span> ข้อ 6-11</h3><p>โจทย์ 6 ทักษะ (ถูก 85 · ข้าม 50 · ผิด 35) เทียบกับทักษะที่สาขาต้องการ ส่วนที่เกินไม่นับ</p></div>
+      <div class="card dark"><h3>ตัวอย่าง</h3><p>สาขาไซเบอร์: ใจชอบ 93 พร้อมเรียน 79<br>0.6×93 + 0.4×79 = <b style="color:#fff;font-size:30px">87%</b></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · แบบทดสอบ</span><span>10</span></div>
+  <aside class="notes">ความชอบมีน้ำหนักมากกว่าเพราะทำให้เรียนได้ยาว ทักษะเป็นตัวปรับเพราะฝึกเพิ่มได้ ผลแสดง 3 สาขาจาก 3 คณะต่างกัน รายละเอียดสูตรอยู่ใน docs/quiz-algorithm-report.md</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h1>ระบบและการเชื่อมต่อ</h1>
+  <div class="figure" style="margin-top:30px"><img src="../diagrams/system-connections.png" alt="ระบบและการเชื่อมต่อ"></div>
+  <div class="foot"><span>SPU AI Ready · ระบบ</span><span>11</span></div>
+  <aside class="notes">หน้าเว็บอยู่บน Cloudflare หลังบ้านและ MCP อยู่บน Render ฐานข้อมูลคือ Neon PostgreSQL ข้อมูลหลักสูตรดึงจาก spu.ac.th อัตโนมัติ ทุกคำขอข้อมูลผ่าน API Gateway ที่ตรวจสิทธิ์ก่อน</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h1>สมัครได้จริง <em class="g">และปลอดภัย</em></h1>
+  <div class="body">
+    <div class="card"><h3>ฝั่งผู้สมัคร</h3>
+      <ul><li>ต้องแนบ <b>ปพ.1 และรูปถ่ายหน้าตรงเป็น PDF</b> ก่อนส่ง (ตรวจจากเนื้อไฟล์)</li><li>ยินยอม PDPA ก่อนเก็บข้อมูล</li><li>แบบทดสอบไม่เก็บคำตอบ</li><li>ยกเลิกใบสมัครได้เอง</li></ul></div>
+    <div class="card"><h3>ฝั่งระบบ</h3>
+      <ul><li>ล็อกอินในแชตด้วย OAuth ไม่ส่งรหัสผ่านให้ AI</li><li>API Gateway ตรวจสิทธิ์ทุกคำขอ</li><li>จำกัดจำนวนคำขอ · บันทึกการใช้งาน</li><li>ผู้ดูแลลบใบสมัครออกจากฐานข้อมูลได้</li></ul></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready · ความปลอดภัย</span><span>12</span></div>
+  <aside class="notes">ข้อมูลผู้สมัครเป็นข้อมูลส่วนบุคคล จึงตรวจสิทธิ์ทุกครั้ง ไฟล์เอกสารสำคัญต้องเป็น PDF เท่านั้น ระบบตรวจจากเนื้อในไฟล์ ไม่ใช่แค่นามสกุล</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide cover">
+  <div class="tag">ขั้นต่อไป</div>
+  <h1 style="font-size:70px">พร้อมนำเสนอมหาวิทยาลัย</h1>
+  <div class="body" style="margin:50px 0 0">
+    <div class="card dark" style="background:#1c2b4d"><h3>เส้น MCP</h3><p>ปรับ prompt ให้คำแนะนำในแชตตรงเป้า สมัคร/ขอทุน มากขึ้น</p></div>
+    <div class="card dark" style="background:#1c2b4d"><h3>เส้น AEO</h3><p>ส่ง sitemap ใน Search Console ติดตามจำนวนหน้าที่ index และใช้โดเมนของมหาวิทยาลัย</p></div>
+    <div class="card dark" style="background:#1c2b4d"><h3>เชื่อมระบบจริง</h3><p>ส่งใบสมัครเข้าระบบรับสมัครของมหาวิทยาลัย และใช้ข้อมูลทางการ</p></div>
+  </div>
+  <div class="foot"><span>SPU AI Ready</span><span>13</span></div>
+  <aside class="notes">เส้น MCP พิสูจน์แล้ว เส้น AEO ใช้งานอยู่ สิ่งที่ต้องตัดสินร่วมกับมหาวิทยาลัยคือโดเมนจริง ข้อมูลทางการ และการเชื่อมระบบรับสมัคร</aside>
+</section>
+
+</body>
+</html>
