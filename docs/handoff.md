@@ -110,7 +110,7 @@
 | ชั้น | เทคโนโลยี | โค้ด | รันที่ |
 |---|---|---|---|
 | หน้าเว็บ | React 19, TypeScript, Vite, React Router | [web/src](../web/src) | Cloudflare Workers (static assets) |
-| Edge | Cloudflare Worker: ใส่ SEO ต่อหน้า, ส่งต่อ `/api/*` และไฟล์ AEO ไปหลังบ้าน, ตัวปลุก (cron) | [web/edge](../web/edge) | Cloudflare |
+| Edge | Cloudflare Worker: ใส่ SEO ต่อหน้า, ส่งต่อ `/api/*` และไฟล์ AEO ไปหลังบ้าน, ตัวปลุกสำรอง (cron) · ตัวปลุกหลักคือ UptimeRobot เรียก `/healthz` ทั้ง 3 service | [web/edge](../web/edge) | Cloudflare |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic, Jinja2 | [app/spu/web](../app/spu/web) | Render (Docker, Singapore) |
 | MCP | MCP Python SDK 1.30 (FastMCP), Streamable HTTP, OAuth 2.1 + PKCE, MCP Apps (`ui://`) | [app/spu/mcp_server.py](../app/spu/mcp_server.py) | Render: 3 endpoint จากโค้ดชุดเดียว |
 | ฐานข้อมูล | PostgreSQL 16 + pgvector (ค้นตามความหมาย) + pg_trgm (ค้นคำไทย) | [app/spu/models.py](../app/spu/models.py), [app/migrations](../app/migrations) | Neon (Singapore) |
@@ -197,8 +197,8 @@
 
 | endpoint | tools | หมายเหตุ |
 |---|---|---|
-| สาธารณะ (9) | `spu_start`, `search_spu_info`, `list_programs`, `get_program_detail`, `get_admission_rounds`, `recommend_programs`, `get_faculty_quiz`, `check_faculty_match`, `apply_for_program` | ไม่ต้องล็อกอิน |
-| ผู้สมัคร (14) | 8 ตัวแรกของสาธารณะ + `open_application_form`, `submit_application_form`, `start_application`, `get_application_status`, `submit_application`, `upload_document` | OAuth scope `applications`; `submit_application_form` ซ่อนจากโมเดล ใช้ได้จากปุ่มในฟอร์มเท่านั้น |
+| สาธารณะ (10) | `spu_start`, `search_spu_info`, `list_programs`, `get_program_detail`, `get_admission_rounds`, `recommend_programs`, `get_faculty_quiz`, `check_faculty_match`, `guide_next_step`, `apply_for_program` | ไม่ต้องล็อกอิน |
+| ผู้สมัคร (15) | 9 ตัวแรกของสาธารณะ (ไม่มี `apply_for_program`) + `open_application_form`, `submit_application_form`, `start_application`, `get_application_status`, `submit_application`, `upload_document` | OAuth scope `applications`; `submit_application_form` ซ่อนจากโมเดล ใช้ได้จากปุ่มในฟอร์มเท่านั้น |
 | เจ้าหน้าที่ (14) | 7 ตัวอ่านข้อมูล + `admissions_dashboard`, `application_summary`, `list_applications`, `get_application`, `prepare_status_change`, `top_questions`, `usage_stats` | OAuth scope `staff`; เปลี่ยนสถานะจากแชตไม่ได้ ให้แค่ลิงก์ไปกดเองบนเว็บ |
 
 **Resources** (ข้อมูลที่แอปอ่านได้โดยตรง)
@@ -219,13 +219,14 @@
 
 ![MCP](slides/slide-04.png)
 
-1. ผู้ใช้พิมพ์ "ไม่รู้จะเรียนอะไร" หรือเลือก prompt `find_my_major`
+1. ผู้ใช้พิมพ์ "SPU", "เริ่มต้น", "ไม่รู้จะเรียนอะไร" หรือเลือก prompt `start` / `find_my_major`
 2. **Server instructions** ([_INSTRUCTIONS](../app/spu/mcp_server.py#L99)) บอกโมเดลว่าให้เรียก `get_faculty_quiz` และห้ามแต่งคำถามเอง
 3. **Tool** `get_faculty_quiz` ตอบข้อมูลคำถาม และมี `_meta.ui.resourceUri = ui://spu/faculty-quiz.html`
 4. แอปอ่าน **Resource** นั้น แล้วแสดงฟอร์ม HTML ใน iframe ที่ถูก sandbox
-5. ผู้ใช้กดตอบ ฟอร์มเรียก **Tool** `check_faculty_match` ผ่าน bridge ([ui/bridge.js](../app/spu/ui/bridge.js): `postMessage` JSON-RPC หรือ `window.openai` ใน ChatGPT)
-6. ผลมี `next_prompts` ([NEXT_PROMPTS](../app/spu/mcp_server.py#L248)) เรียงให้ข้อแรกใกล้การสมัครที่สุด โมเดลจึงเสนอขั้นต่อไป: ดูสาขา → รอบ → สมัคร / ขอทุน (ทุนเลือกในใบสมัครส่วนที่ 6 จึงสมัครและขอทุนได้ในครั้งเดียว)
-7. แอปที่แสดงฟอร์มไม่ได้: ใช้ `form_text` (ข้อความ 11 ข้อ) แล้วผู้ใช้ตอบบรรทัดเดียว `1B 2A 3C ...` ส่งเข้า `check_faculty_match(answer_code=...)`
+5. ผู้ใช้ตอบทีละข้อแล้วกดประเมินผล ฟอร์มเรียก **Tool** `check_faculty_match` ผ่าน bridge ([ui/bridge.js](../app/spu/ui/bridge.js): `postMessage` JSON-RPC หรือ `window.openai` ใน ChatGPT)
+6. ฟอร์มส่งผลเข้าแชต (`ui/message`) โมเดลเรียก **Tool** `guide_next_step` ได้ปุ่มขั้นต่อไป ([ui/next_step.html](../app/spu/ui/next_step.html)): สมัครเรียนสาขานี้เลย / รายละเอียดหลักสูตรและทุน / เทียบอันดับ 2 และหลังตอบรายละเอียด: เริ่มสมัครเรียนเลย / ลงทะเบียนข้อมูลไว้ก่อน / ขอรายละเอียดเพิ่มเติม
+7. ผลของ tool อื่นมี `next_prompts` ([NEXT_PROMPTS](../app/spu/mcp_server.py#L248)) เรียงให้ข้อแรกใกล้การสมัครที่สุด โมเดลจึงเสนอขั้นต่อไป: ดูสาขา → รอบ → สมัคร / ขอทุน (ทุนเลือกในใบสมัครส่วนที่ 6 จึงสมัครและขอทุนได้ในครั้งเดียว)
+8. แอปที่แสดงฟอร์มไม่ได้: ใช้ `form_text` (ข้อความ 11 ข้อ) แล้วผู้ใช้ตอบบรรทัดเดียว `1B 2A 3C ...` ส่งเข้า `check_faculty_match(answer_code=...)`
 
 ทุก tool ห่อด้วย [logged()](../app/spu/mcp_server.py#L172): จำกัดจำนวนครั้งต่อผู้ใช้ต่อ tool, บันทึก `tool_calls` (ไม่เก็บข้อมูลส่วนตัว), แปลง error เป็นข้อความที่ปลอดภัย
 

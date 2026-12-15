@@ -97,8 +97,8 @@
 | บริการ | พอร์ต | หน้าที่ |
 |---|---|---|
 | `web` | 8300 | JSON API, API Gateway, OAuth 2.1, หลังบ้าน, AEO |
-| `mcp` | 8301 `/mcp` | MCP สาธารณะ 9 tools |
-| `mcp-applicant` | 8302 `/mcp` | MCP ผู้สมัคร 14 tools (OAuth, รวมใบสมัครในแชต) |
+| `mcp` | 8301 `/mcp` | MCP สาธารณะ 10 tools |
+| `mcp-applicant` | 8302 `/mcp` | MCP ผู้สมัคร 15 tools (OAuth, รวมใบสมัครในแชต) |
 | `mcp-staff` | 8303 `/mcp` | MCP เจ้าหน้าที่ 14 tools (OAuth scope `staff`) รันบนเครื่องเท่านั้น |
 | `worker` | — | outbox ส่งใบสมัครต่อ และดึงข้อมูล spu.ac.th |
 | `mailpit` | 8025 | ดูอีเมลที่ระบบส่ง (เฉพาะบนเครื่อง) |
@@ -131,8 +131,8 @@
 
 | endpoint | tools |
 |---|---|
-| สาธารณะ (9) | `spu_start`, `search_spu_info`, `list_programs`, `get_program_detail`, `get_admission_rounds`, `recommend_programs`, `get_faculty_quiz`, `check_faculty_match`, `apply_for_program` |
-| ผู้สมัคร (12) | 8 tools แรกของสาธารณะ (ไม่มี `apply_for_program`) + `start_application`, `upload_document`, `get_application_status`, `submit_application` |
+| สาธารณะ (10) | `spu_start`, `search_spu_info`, `list_programs`, `get_program_detail`, `get_admission_rounds`, `recommend_programs`, `get_faculty_quiz`, `check_faculty_match`, `guide_next_step`, `apply_for_program` |
+| ผู้สมัคร (15) | 9 tools แรกของสาธารณะ (ไม่มี `apply_for_program`) + `open_application_form`, `submit_application_form`, `start_application`, `upload_document`, `get_application_status`, `submit_application` |
 | เจ้าหน้าที่ (14) | 7 tools อ่านข้อมูลสาธารณะ + `application_summary`, `list_applications`, `get_application`, `prepare_status_change`, `top_questions`, `usage_stats`, `admissions_dashboard` |
 
 ส่วนอื่นของ MCP
