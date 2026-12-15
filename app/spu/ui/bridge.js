@@ -78,11 +78,18 @@ function fullscreen() {
   if (legacy && legacy.requestDisplayMode) return legacy.requestDisplayMode({ mode: "fullscreen" });
   rpc("ui/request-display-mode", { mode: "fullscreen" }).catch(() => undefined);
 }
-function resize() {
-  notify("ui/notifications/size-changed",
-         { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight });
+// the content's own height: the document's scrollHeight never shrinks below the frame the host already gave us,
+// so after the long quiz turns into a short result the chat would keep a tall empty box
+function contentHeight() {
+  const main = document.querySelector("main");
+  return Math.ceil(main ? main.getBoundingClientRect().height : document.body.scrollHeight);
 }
-if (window.ResizeObserver) new ResizeObserver(() => { if (!legacy) resize(); }).observe(document.body);
+function resize() {
+  const height = contentHeight();
+  if (legacy && legacy.notifyIntrinsicHeight) return legacy.notifyIntrinsicHeight(height);
+  notify("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height });
+}
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(document.querySelector("main") || document.body);
 
 /* plain DOM with textContent only: labels come from our server, still never inserted as HTML */
 function el(tag, attrs = {}, ...kids) {
