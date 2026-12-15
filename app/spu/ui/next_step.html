@@ -8,6 +8,7 @@
 /*__CSS__*/
 main { padding: 12px 14px; }
 .ask { font-weight: 600; margin: 0 0 4px; }
+#choices .muted { margin: 10px 0 0; }
 .actions { margin: 8px 0 0; }
 </style>
 </head>
@@ -19,7 +20,35 @@ main { padding: 12px 14px; }
 <script>
 /*__BRIDGE__*/
 // the choices come with the tool result: one tap sends that exact message, so the chat stays on our path
+function renderGroups(data) {
+  // several questions: pick one answer in each, then one button sends them all
+  const box = document.getElementById("choices");
+  const picked = {};
+  const send = el("button", { type: "button", class: "small", text: data.submit_label || "ส่งคำตอบ", disabled: true });
+  const rows = data.groups.map((g) => {
+    const opts = el("div", { class: "actions" }, ...g.options.map((o) => {
+      const b = el("button", { type: "button", class: "ghost small", text: o, "aria-pressed": "false" });
+      b.addEventListener("click", () => {
+        picked[g.key] = o;
+        opts.querySelectorAll("button").forEach((x) => {
+          const on = x === b; x.className = on ? "small" : "ghost small"; x.setAttribute("aria-pressed", String(on));
+        });
+        send.disabled = data.groups.some((x) => !picked[x.key]);
+      });
+      return b;
+    }));
+    return el("div", {}, el("p", { class: "muted", text: g.question }), opts);
+  });
+  send.addEventListener("click", () => {
+    send.disabled = true;
+    const text = data.groups.reduce((s, g) => s.replace(`{${g.key}}`, picked[g.key]), data.say_template);
+    sendToChat(text).catch(() => { send.disabled = false; });
+  });
+  box.replaceChildren(...rows, el("div", { class: "actions" }, send));
+  box.classList.remove("actions");
+}
 function render(data) {
+  if (data && data.groups) { document.getElementById("ask").textContent = data.question || ""; renderGroups(data); resize(); return; }
   if (!data || !data.choices) return;
   document.getElementById("ask").textContent = data.question || "ขั้นต่อไป";
   const box = document.getElementById("choices");

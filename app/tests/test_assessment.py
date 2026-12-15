@@ -206,3 +206,15 @@ def test_guide_next_step_offers_fixed_choices_toward_applying():
     assert "get_faculty_quiz at once" in m._INSTRUCTIONS and "guide_next_step" in m._INSTRUCTIONS
     assert "get_faculty_quiz" in asyncio.run(m.mcp.get_prompt("start")).messages[0].content.text
     assert "ลงทะเบียนข้อมูลไว้ก่อน" in build_llms_txt("https://x.test", [], [], [])
+
+
+def test_scholarship_questions_and_other_choices_are_buttons():
+    from spu import mcp_server as m
+    s = m.next_step_choices("scholarship_profile", "วิทยาการคอมพิวเตอร์")
+    assert [g["key"] for g in s["groups"]] == ["level", "gpax"] and "ม.6" in s["groups"][0]["options"]
+    assert "{level}" in s["say_template"] and "{gpax}" in s["say_template"]
+    a = m.next_step_choices("ask", question="อยากเรียนภาคไหน", options=["ภาคปกติ", "ภาคพิเศษ", " "])
+    assert [c["label"] for c in a["choices"]] == ["ภาคปกติ", "ภาคพิเศษ"]
+    with pytest.raises(Exception):
+        m.next_step_choices("ask", question="x", options=["one"])
+    assert "scholarship_profile" in m._INSTRUCTIONS

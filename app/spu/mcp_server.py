@@ -117,6 +117,12 @@ _INSTRUCTIONS = (
     "AFTER DETAILS: after answering about a program's details, tuition or scholarships, call "
     "guide_next_step(stage='after_info', program=<that program name>). When the user picks 'ลงทะเบียนข้อมูลไว้ก่อน', "
     "open the application the same way as APPLY: what they send without the PDF files is kept as a draft.\n"
+    "BUTTONS, NOT TYPED CHOICES: whenever you must ask the user something with choices, call guide_next_step instead "
+    "of typing the choices. Before judging scholarships, call guide_next_step(stage='scholarship_profile', "
+    "program=...) to get grade level and GPAX; for any other multiple-choice question use stage='ask' with question "
+    "and options. After the user answers the scholarship questions, say which scholarships fit (ทุนเรียนดี needs "
+    "GPAX 3.25 or more), cite the scholarships page, never promise a grant, then call guide_next_step(stage="
+    "'after_info', program=...).\n"
     "GOAL: every conversation should end in an application or a scholarship request. Once the user shows interest in "
     "a program (a quiz result, program details, tuition, rounds), offer to apply for it and to check the scholarships "
     "they could get. Never leave an answer without a next step.\n"
@@ -473,9 +479,28 @@ _NEXT_META = {"ui": {"resourceUri": NEXT_UI}, "openai/outputTemplate": NEXT_UI, 
               "openai/toolInvocation/invoked": "เลือกขั้นต่อไปได้เลย"}
 
 
-def next_step_choices(stage: str, program: str = "", second: str = "") -> dict:
+GRADE_LEVELS = ["ม.4", "ม.5", "ม.6", "ปวช.", "ปวส.", "จบแล้ว"]
+GPAX_RANGES = ["ต่ำกว่า 2.50", "2.50–2.99", "3.00–3.24", "3.25–3.49", "3.50 ขึ้นไป"]
+
+
+def next_step_choices(stage: str, program: str = "", second: str = "", question: str = "",
+                      options: list[str] | None = None) -> dict:
     p = program.strip()[:120]
     of = f"สาขา{p}" if p else "สาขาที่สนใจ"
+    show = ("ถ้าแอปแสดงปุ่มของเครื่องมือนี้ได้ ไม่ต้องพิมพ์ตัวเลือกซ้ำ ถ้าแสดงไม่ได้ ให้พิมพ์คำถามแล้วตัวเลือกเป็นรายการ"
+            "มีหมายเลขตามตัวอักษร ห้ามเพิ่มตัวเลือกหรือคำถามเอง")
+    if stage == "scholarship_profile":  # two questions, one tap each, sent together
+        groups = [{"key": "level", "question": "ตอนนี้เรียนอยู่ระดับไหน", "options": GRADE_LEVELS},
+                  {"key": "gpax", "question": "เกรดเฉลี่ย (GPAX) ล่าสุดประมาณเท่าไร", "options": GPAX_RANGES}]
+        return {"stage": stage, "question": f"ขอข้อมูล 2 ข้อ เพื่อดูทุนที่ขอได้ของ{of}", "groups": groups,
+                "say_template": f"ข้อมูลของฉันสำหรับดูทุน{of}: ระดับชั้น {{level}} · GPAX {{gpax}}",
+                "submit_label": "ดูทุนที่ขอได้", "how_to_show": show}
+    if stage == "ask":  # any multiple-choice question the AI needs: still buttons, never typed choices
+        opts = [o.strip()[:80] for o in (options or []) if o and o.strip()][:6]
+        if not question.strip() or len(opts) < 2:
+            raise ToolError("stage='ask' ต้องมี question และ options อย่างน้อย 2 ข้อ")
+        return {"stage": stage, "question": question.strip()[:160],
+                "choices": [{"label": o, "say": o} for o in opts], "how_to_show": show}
     if stage == "after_quiz":
         question = f"สมัครเรียน{of} ที่ใช่สำหรับคุณเลยไหม"
         choices = [("สมัครเรียนสาขานี้เลย", f"สมัครเรียน{of}เลย"),
@@ -488,8 +513,7 @@ def next_step_choices(stage: str, program: str = "", second: str = "") -> dict:
                    ("ลงทะเบียนข้อมูลไว้ก่อน", f"ลงทะเบียนข้อมูลไว้ก่อน (บันทึกฉบับร่างใบสมัคร{of})"),
                    ("ขอรายละเอียดเพิ่มเติม", f"ขอรายละเอียดเพิ่มเติมของ{of}")]
     return {"stage": stage, "question": question, "choices": [{"label": a, "say": b} for a, b in choices],
-            "how_to_show": ("ถ้าแอปแสดงปุ่มของเครื่องมือนี้ได้ ไม่ต้องพิมพ์ตัวเลือกซ้ำ ถ้าแสดงไม่ได้ ให้พิมพ์ question "
-                            "แล้วตัวเลือกเป็นรายการมีหมายเลขตามตัวอักษร (ใช้ say) ห้ามเพิ่มตัวเลือกหรือคำถามเอง")}
+            "how_to_show": show}
 
 
 def _guide_tool(fn):
@@ -499,16 +523,21 @@ def _guide_tool(fn):
 @_guide_tool
 @logged("guide_next_step")
 def guide_next_step(
-    stage: Annotated[Literal["after_quiz", "after_info"],
-                     Field(description="after_quiz = ได้ผลแบบทดสอบแล้ว, after_info = ตอบรายละเอียดสาขา ค่าเทอม หรือทุนแล้ว")],
+    stage: Annotated[Literal["after_quiz", "after_info", "scholarship_profile", "ask"],
+                     Field(description="after_quiz = ได้ผลแบบทดสอบแล้ว, after_info = ตอบรายละเอียดสาขา ค่าเทอม หรือทุนแล้ว, "
+                                       "scholarship_profile = ถามระดับชั้นและ GPAX ก่อนประเมินทุน, "
+                                       "ask = คำถามแบบเลือกตอบอื่น ๆ ที่ต้องถามผู้ใช้ (ใส่ question และ options)")],
     program: Annotated[str, Field(max_length=120, description="ชื่อสาขาที่คุยอยู่ (อันดับ 1 ของผลแบบทดสอบ)")] = "",
     second: Annotated[str, Field(max_length=120, description="(ไม่บังคับ) ชื่อสาขาอันดับ 2 สำหรับปุ่มเปรียบเทียบ")] = "",
+    question: Annotated[str, Field(max_length=160, description="เฉพาะ stage=ask: คำถาม")] = "",
+    options: Annotated[Optional[list[str]], Field(max_length=6, description="เฉพาะ stage=ask: ตัวเลือก 2-6 ข้อ")] = None,
     ctx: Context = None,  # type: ignore[assignment]
 ):
     """ปุ่มขั้นต่อไปที่พาผู้ใช้ไปสมัครเรียนหรือขอทุน เรียกทันทีหลังได้ผลแบบทดสอบหาคณะที่ใช่ (stage=after_quiz)
     และหลังตอบรายละเอียดหลักสูตร ค่าเทอม หรือทุนของสาขา (stage=after_info) ผู้ใช้กดปุ่มแล้วข้อความนั้นจะส่งเข้าแชต
-    ใช้แทนการแต่งคำถามหรือตัวเลือกเอง"""
-    return next_step_choices(stage, program, second), 1, stage
+    ก่อนประเมินทุนให้ถามระดับชั้นและเกรดด้วย stage=scholarship_profile และคำถามแบบเลือกตอบอื่นใช้ stage=ask
+    ใช้แทนการพิมพ์คำถามหรือตัวเลือกเอง"""
+    return next_step_choices(stage, program, second, question, options), 1, stage
 
 
 def _public_only_tool(fn):
