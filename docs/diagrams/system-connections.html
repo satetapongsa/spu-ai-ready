@@ -220,6 +220,11 @@ body {
   .fs-node p, .fs-node li { font-size: 13.5px; }
   .fs-board { gap: 80px; }
   .fs-band { gap: 72px; }
+  .fs-quiz { margin-top: 28px; padding: 22px 24px; border: 1px solid var(--lane-line); border-radius: 22px; background: var(--lane); }
+  .fs-quiz .fs-lane-h { margin-bottom: 14px; }
+  .fs-quiz .fs-steps { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .fs-quiz .fs-step { font-size: 14px; line-height: 1.55; padding: 14px 16px; }
+  .fs-quiz .fs-step b { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -229,7 +234,7 @@ body {
     <div>
       <div class="fs-eyebrow">SPU AI Ready · ระบบจริงที่ใช้งานอยู่</div>
       <h1 class="fs-title">ระบบและการเชื่อมต่อ <em>หน้าเว็บ → Edge → หลังบ้าน → ฐานข้อมูล</em></h1>
-      <p class="fs-sub">ผู้ใช้เข้าเว็บผ่าน Cloudflare, แอป AI เข้าผ่าน MCP Server บน Render ทุกคำขอข้อมูลผ่าน API Gateway ที่ตรวจสิทธิ์ก่อนอ่าน/เขียน Neon PostgreSQL ข้อมูลหลักสูตรดึงจาก spu.ac.th อัตโนมัติ</p>
+      <p class="fs-sub">ผู้ใช้เข้าเว็บผ่าน Cloudflare, Claude และ ChatGPT เข้าผ่าน MCP Server บน Render, Gemini และ AI ที่ไม่มี MCP อ่านเว็บผ่านเส้น AEO ทุกคำขอข้อมูลผ่าน API Gateway ที่ตรวจสิทธิ์ก่อนอ่าน/เขียน Neon PostgreSQL ข้อมูลหลักสูตรดึงจาก spu.ac.th อัตโนมัติ</p>
     </div>
     <div class="fs-meta">
       <span class="fs-chip"><span class="si" data-icon="react" data-kind="brand" data-ink="mid" style="--brand:#61DAFB" role="img" aria-label="React" title="React"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"/></svg></span>React 19 + Vite</span>
@@ -250,27 +255,28 @@ body {
         <div class="fs-txt"><h4>นักเรียน / ผู้สมัคร</h4><p>มือถือ · iPad · คอม</p></div>
       </div>
       <div style="height:36px"></div>
-      <div class="fs-node is-actor" data-node="bot">
-        <span class="si" data-icon="g:search" data-kind="glyph" role="img" aria-label="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
-        <div class="fs-txt"><h4>Google · Gemini · AI ค้นเว็บ</h4><p>เส้น AEO: อ่าน HTML · sitemap · llms.txt</p></div>
-      </div>
-      <div style="height:36px"></div>
       <div class="fs-node is-actor" data-node="staff">
         <span class="si" data-icon="g:users" data-kind="glyph" role="img" aria-label="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.7 3.5 2.6 3.5 5.7"/></svg></span>
         <div class="fs-txt"><h4>เจ้าหน้าที่ · ผู้บริหาร</h4><p>ตรวจใบสมัคร · แดชบอร์ด /exec</p></div>
       </div>
-      <div style="height:150px"></div>
+      <div style="height:36px"></div>
+      <div class="fs-node is-actor" data-node="bot">
+        <span class="si" data-icon="g:search" data-kind="glyph" role="img" aria-label="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
+        <div class="fs-txt"><h4>Google / AI crawler</h4><p>Googlebot · Bing · GPT/Claude/Perplexity search</p></div>
+      </div>
+      <div style="height:400px"></div>
       <div class="fs-node is-actor" data-node="aiapp">
         <span class="si" data-icon="claude" data-kind="brand" data-ink="mid" style="--brand:#D97757" role="img" aria-label="Claude" title="Claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></span>
-        <div class="fs-txt"><h4>แอป AI</h4><p>Claude · ChatGPT ผ่าน MCP<br>เมนูเริ่มต้น + แบบทดสอบ + ฟอร์มสมัครในแชต</p></div>
+        <div class="fs-txt"><h4>แอป AI</h4><p>Claude · ChatGPT → MCP<br>Gemini · Google AI → อ่านเว็บ (AEO)</p></div>
       </div>
     </div>
 
     <div class="fs-lane">
       <div class="fs-lane-h"><b>02</b>Edge · Cloudflare<small>โดเมนเดียว ทุกหน้า</small></div>
-      <div class="fs-node" data-node="cron">
+      <div class="fs-node is-ext" data-node="cron">
+        <span class="fs-badge">ภายนอก</span>
         <span class="si" data-icon="g:clock" data-kind="glyph" role="img" aria-label="clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></span>
-        <div class="fs-txt"><h4>ตัวปลุกเว็บ (cron)</h4><p>ทุก 5 นาที · ตั้งเวลา/วันได้ + UptimeRobot</p></div>
+        <div class="fs-txt"><h4>ตัวปลุกเว็บ UptimeRobot</h4><p>เรียก <code>/healthz</code> ทุก 5 นาที · ครบ 3 บริการ</p></div>
       </div>
       <div class="fs-node is-primary" data-node="worker">
         <span class="fs-badge is-accent">ทางเข้า</span>
@@ -281,6 +287,18 @@ body {
           <li>ใส่ SEO ต่อหน้า: title, Open Graph, JSON-LD</li>
           <li>ส่งต่อ <code>/api/*</code> ไปหลังบ้าน (cookie first-party)</li>
           <li>เปลี่ยนลิงก์ตามโดเมนที่เข้ามา</li>
+        </ul>
+      </div>
+      <div style="height:40px"></div>
+      <div class="fs-node is-primary" data-node="aeo">
+        <span class="fs-badge is-accent">เส้น AEO</span>
+        <span class="si" data-icon="g:search" data-kind="glyph" role="img" aria-label="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
+        <div class="fs-txt"><h4>AEO: ให้ AI ที่ไม่มี MCP อ่านเว็บเรา</h4><p>Gemini · Google AI Overviews · Perplexity</p></div>
+        <ul>
+          <li>robots.txt เปิดให้ AI ค้นเว็บ · กันหน้าส่วนตัว</li>
+          <li>sitemap 73 หน้า · IndexNow · Search Console</li>
+          <li>llms.txt บอกลำดับ: แบบทดสอบ → สมัคร / ขอทุน</li>
+          <li>JSON-LD · ให้ยกข้อความได้เต็ม (max-snippet)</li>
         </ul>
       </div>
       
@@ -300,13 +318,14 @@ body {
         </ul>
         <div class="fs-tags"><span class="fs-tag is-accent">CSRF</span><span class="fs-tag is-accent">rate limit</span><span class="fs-tag">bcrypt</span></div>
       </div>
+      <div style="height:420px"></div>
       <div class="fs-node" data-node="mcp">
         <span class="si" data-icon="g:sparkle" data-kind="glyph" role="img" aria-label="sparkle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.3 1.8 1 2.5 2.5 2.8-1.5.3-2.2 1-2.5 2.7-.3-1.7-1-2.4-2.5-2.7 1.5-.3 2.2-1 2.5-2.8z"/></svg></span>
-        <div class="fs-txt"><h4>spu-mcp (สาธารณะ)</h4><p>9 tools · ฟอร์ม 11 ข้อ (MCP Apps)<br>ทุกคำตอบมีคำถามแนะนำต่อ</p></div>
+        <div class="fs-txt"><h4>spu-mcp (สาธารณะ)</h4><p>10 tools · แบบทดสอบทีละข้อ (MCP Apps)<br>ปุ่มขั้นต่อไป: สมัครเรียน / ทุน</p></div>
       </div>
       <div class="fs-node" data-node="mcpa">
         <span class="si" data-icon="g:lock" data-kind="glyph" role="img" aria-label="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>
-        <div class="fs-txt"><h4>spu-mcp-applicant</h4><p>14 tools · ต้องล็อกอิน OAuth</p></div>
+        <div class="fs-txt"><h4>spu-mcp-applicant</h4><p>15 tools · ล็อกอิน OAuth · ใบสมัครในแชต</p></div>
       </div>
     </div>
 
@@ -337,10 +356,19 @@ body {
     </div>
   </section>
 
+  <section class="fs-quiz">
+    <div class="fs-lane-h"><b>06</b>แบบทดสอบหาคณะที่ใช่ 11 ข้อ คิดคะแนนยังไง<small>สูตรตายตัว ไม่ใช้ AI ตัดสิน ตอบเหมือนเดิมได้ผลเหมือนเดิม</small></div>
+    <div class="fs-steps">
+      <div class="fs-step"><i>1</i><div><b>ข้อ 1–5: ชอบแบบไหน</b>เช่น วันหยุดชอบทำอะไร คำตอบบอกว่าสนใจด้านไหน (คอม เกม ศิลปะ ธุรกิจ ...) แล้วเทียบกับสิ่งที่แต่ละสาขาเรียน ได้คะแนน <b style="display:inline">ใจชอบ</b></div></div>
+      <div class="fs-step"><i>2</i><div><b>ข้อ 6–11: โจทย์สั้น ทักษะละข้อ</b>ตรรกะ คำนวณ อังกฤษ ดิจิทัล ออกแบบ สื่อสาร ตอบถูก 85 · ข้าม 50 · ผิด 35 แล้วเทียบกับทักษะที่สาขาต้องใช้ ได้คะแนน <b style="display:inline">พร้อมเรียน</b></div></div>
+      <div class="fs-step"><i>3</i><div><b>% เข้ากัน = ใจชอบ 60% + พร้อมเรียน 40%</b>ให้น้ำหนักความชอบมากกว่า เพราะทักษะฝึกเพิ่มได้ เช่น ใจชอบ 93 พร้อมเรียน 79 → 0.6×93 + 0.4×79 = 87%</div></div>
+      <div class="fs-step"><i>4</i><div><b>เลือก 3 อันดับ แล้วพาไปสมัคร</b>เรียงคะแนน เอาคณะละ 1 สาขา บอกเหตุผลและทักษะที่ควรฝึก แล้วขึ้นปุ่ม สมัครเรียนสาขานี้เลย / ดูหลักสูตรและทุน</div></div>
+    </div>
+  </section>
   <section class="fs-band">
     <div class="fs-lane-h"><b>05</b>พัฒนาและส่งขึ้นระบบ</div>
     <div class="fs-node" data-node="repo"><span class="si" data-icon="github" data-kind="brand" data-ink="dark" style="--brand:#181717" role="img" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span><div class="fs-txt"><h4>GitHub</h4><p>push ไป main</p></div></div>
-    <div class="fs-node" data-node="ci"><span class="si" data-icon="githubactions" data-kind="brand" data-ink="mid" style="--brand:#2088FF" role="img" aria-label="GitHub Actions" title="GitHub Actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/></svg></span><div class="fs-txt"><h4>GitHub Actions</h4><p>unit 154 · smoke · AEO check · audit</p></div></div>
+    <div class="fs-node" data-node="ci"><span class="si" data-icon="githubactions" data-kind="brand" data-ink="mid" style="--brand:#2088FF" role="img" aria-label="GitHub Actions" title="GitHub Actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/></svg></span><div class="fs-txt"><h4>GitHub Actions</h4><p>unit 157 · smoke · AEO check · audit</p></div></div>
     <div class="fs-node" data-node="deploy"><span class="si" data-icon="render" data-kind="brand" data-ink="dark" style="--brand:#000000" role="img" aria-label="Render" title="Render"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.263.007c-3.121-.147-5.744 2.109-6.192 5.082-.018.138-.045.272-.067.405-.696 3.703-3.936 6.507-7.827 6.507-1.388 0-2.691-.356-3.825-.979a.2024.2024 0 0 0-.302.178V24H12v-8.999c0-1.656 1.338-3 2.987-3h2.988c3.382 0 6.103-2.817 5.97-6.244-.12-3.084-2.61-5.603-5.682-5.75"/></svg></span><div class="fs-txt"><h4>Render + Cloudflare</h4><p>deploy อัตโนมัติเมื่อ push</p></div></div>
     <div class="fs-node" data-node="env"><span class="si" data-icon="g:key" data-kind="glyph" role="img" aria-label="key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></svg></span><div class="fs-txt"><h4>Environment</h4><p>key/รหัสผ่านอยู่ใน env เท่านั้น</p></div></div>
   </section>
@@ -359,14 +387,16 @@ body {
 
 <script type="application/json" id="edges">[
   { "from": "user", "to": "worker", "label": "HTTPS", "step": 1, "tone": "accent" },
-  { "from": "bot", "to": "worker", "label": "llms.txt", "tone": "accent" },
+  { "from": "bot", "to": "aeo:left", "label": "crawl", "tone": "accent" },
+  { "from": "aiapp", "to": "aeo:left", "label": "Gemini อ่านเว็บ", "tone": "accent" },
+  { "from": "aeo:top", "to": "worker:bottom", "label": "หน้าเว็บ + llms.txt", "tone": "accent", "dash": true, "at": 0.5 },
   { "from": "staff", "to": "worker", "label": "หลังบ้าน", "tone": "accent" },
   { "from": "worker", "to": "api", "label": "/api/*", "step": 2, "tone": "accent" },
-  { "from": "cron", "to": "api", "label": "ปลุก", "tone": "async", "dash": true },
+  { "from": "cron", "to": "api", "label": "ปลุก /healthz", "tone": "async", "dash": true },
   { "from": "aiapp", "to": "mcp:left", "label": "MCP", "step": 1, "tone": "accent" },
   { "from": "aiapp", "to": "mcpa:left", "label": "OAuth token", "tone": "accent" },
-  { "from": "mcpa:right", "to": "api:right", "label": "gateway key + สิทธิ์", "tone": "accent", "route": "elbow", "offset": 36 },
-  { "from": "mcp:top", "to": "api:bottom", "label": "gateway key", "step": 3, "tone": "accent", "at": 0.3 },
+  { "from": "mcp:right", "to": "api:right", "label": "gateway key", "step": 3, "tone": "accent", "route": "elbow", "offset": 24 },
+  { "from": "mcpa:right", "to": "api:right", "label": "gateway key + สิทธิ์", "tone": "accent", "route": "elbow", "offset": 48 },
   { "from": "api", "to": "db:left", "label": "SQL", "step": 4, "tone": "data" },
   { "from": "api", "to": "llm:left", "label": "แชต", "tone": "ext" },
   { "from": "api", "to": "smtp:left", "label": "ลิงก์ยืนยัน", "tone": "ext" },
