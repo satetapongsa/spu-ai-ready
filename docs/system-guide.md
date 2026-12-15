@@ -118,7 +118,7 @@
    4. ChatGPT ใช้ `window.openai` แทน ฟอร์มรองรับทั้งสองแบบ
    5. คำถามฝังมาในหน้า ไม่มีการเรียกเครือข่ายจากใน iframe
 4. **คำถามแนะนำต่อ**
-   - ทุก tool ที่สำเร็จจะได้ `next_prompts` (ตาราง `NEXT_PROMPTS` ใน `mcp_server.py`)
+   - ทุก tool ที่สำเร็จจะได้ `next_prompts` (ตาราง `NEXT_PROMPTS` ใน `mcp_server.py`) ข้อแรกคือขั้นที่ใกล้การสมัครหรือขอทุนที่สุด
    - server instructions สั่งให้ AI ปิดท้ายทุกคำตอบด้วย 2–4 ข้อ
    - tool `spu_start` และ prompt `start` คือเมนูเริ่มต้น
 5. **ส่งใบสมัครต่อ**: เขียน `outbox_events` ใน transaction เดียวกับใบสมัคร → worker ส่งต่อ (retry แบบ backoff) → ดึงสถานะกลับ

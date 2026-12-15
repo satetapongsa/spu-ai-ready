@@ -224,7 +224,7 @@
 3. **Tool** `get_faculty_quiz` ตอบข้อมูลคำถาม และมี `_meta.ui.resourceUri = ui://spu/faculty-quiz.html`
 4. แอปอ่าน **Resource** นั้น แล้วแสดงฟอร์ม HTML ใน iframe ที่ถูก sandbox
 5. ผู้ใช้กดตอบ ฟอร์มเรียก **Tool** `check_faculty_match` ผ่าน bridge ([ui/bridge.js](../app/spu/ui/bridge.js): `postMessage` JSON-RPC หรือ `window.openai` ใน ChatGPT)
-6. ผลมี `next_prompts` ([NEXT_PROMPTS](../app/spu/mcp_server.py#L215)) โมเดลจึงเสนอขั้นต่อไป: ดูสาขา → รอบ → สมัคร
+6. ผลมี `next_prompts` ([NEXT_PROMPTS](../app/spu/mcp_server.py#L248)) เรียงให้ข้อแรกใกล้การสมัครที่สุด โมเดลจึงเสนอขั้นต่อไป: ดูสาขา → รอบ → สมัคร / ขอทุน (ทุนเลือกในใบสมัครส่วนที่ 6 จึงสมัครและขอทุนได้ในครั้งเดียว)
 7. แอปที่แสดงฟอร์มไม่ได้: ใช้ `form_text` (ข้อความ 11 ข้อ) แล้วผู้ใช้ตอบบรรทัดเดียว `1B 2A 3C ...` ส่งเข้า `check_faculty_match(answer_code=...)`
 
 ทุก tool ห่อด้วย [logged()](../app/spu/mcp_server.py#L172): จำกัดจำนวนครั้งต่อผู้ใช้ต่อ tool, บันทึก `tool_calls` (ไม่เก็บข้อมูลส่วนตัว), แปลง error เป็นข้อความที่ปลอดภัย
