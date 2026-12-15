@@ -20,7 +20,10 @@ main { padding: 12px 14px; }
 .result-list li:last-child { border-bottom: 0; }
 .result-list .name { flex: 1; min-width: 0; }
 .result-list .pct { font-size: 1.15rem; }
-@media (max-width: 480px) { .choices { grid-template-columns: 1fr; } .stage { height: 380px; } }
+.skills { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+.skills .meter { grid-template-columns: 10.5em 1fr 3em; }
+.sub { font-size: .9rem; font-weight: 600; margin: 12px 0 2px; }
+@media (max-width: 480px) { .choices, .skills { grid-template-columns: 1fr; } .stage { height: 380px; } }
 </style>
 </head>
 <body>
@@ -36,7 +39,7 @@ main { padding: 12px 14px; }
     <span class="count" id="hint"></span>
     <button type="button" class="small" id="next">ถัดไป</button>
   </div>
-  <section id="result" class="stage" hidden aria-live="polite"></section>
+  <section id="result" hidden aria-live="polite"></section>
   <p class="err" id="err" role="alert"></p>
 </main>
 <script>
@@ -112,6 +115,11 @@ next.addEventListener("click", () => (at < questions.length - 1 ? show(at + 1) :
 show(0);
 
 /* ---- result: short list here, the next step continues in the chat ---- */
+function meter(label, value) {
+  const track = el("span", { class: "track" }, el("span"));
+  track.firstChild.style.width = `${Math.max(0, Math.min(100, value))}%`;
+  return el("div", { class: "meter" }, el("span", { text: label }), track, el("b", { text: `${value}%` }));
+}
 function chatMessage(r) {
   const top = r.top.map((f, i) => `${i + 1}) ${f.name_th} (${f.faculty}, slug: ${f.slug}) ${f.match}%`).join(", ");
   return `ผลแบบทดสอบหาคณะที่ใช่ของฉัน: ${r.type.name} | ${top} ขั้นต่อไปทำอะไรดี`;
@@ -136,7 +144,10 @@ function showResult(r) {
   resend.addEventListener("click", () => sendToChat(chatMessage(r)).then(() => { resend.hidden = true; sent.hidden = false; }));
   resultBox.replaceChildren(
     el("p", {}, "คุณคือ ", el("b", { text: r.type.name }), el("span", { class: "muted", text: ` ${r.type.about}` })),
-    list, sent, el("div", { class: "actions" }, resend, web, again), el("p", { class: "muted", text: r.note }));
+    list,
+    el("p", { class: "sub", text: `ทักษะตอนนี้ (ตอบถูก ${r.correct} จาก ${r.total} ข้อ)` }),
+    el("div", { class: "skills" }, ...(r.skills || []).map((s) => meter(s.label, s.score))),
+    sent, el("div", { class: "actions" }, resend, web, again), el("p", { class: "muted", text: r.note }));
   resultBox.hidden = false;
   sendToChat(chatMessage(r)).catch(() => { sent.hidden = true; resend.hidden = false; });
 }
