@@ -6,51 +6,67 @@
 <title>หาคณะที่ใช่ | SPU AI Ready</title>
 <style>
 /*__CSS__*/
+/* one question at a time in a frame of fixed height, so the chat never gets a tall block to scroll past */
+main { padding: 12px 14px; }
+.stage { height: 230px; overflow-y: auto; }
+.q { border: 0; padding: 0; margin: 0; }
+.q-title { font-size: 1rem; margin: 4px 0 2px; }
+.choices { grid-template-columns: 1fr 1fr; }
+.nav { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 10px;
+  padding-top: 10px; border-top: 1px solid var(--line); }
+.nav .count { color: var(--muted); font-size: .85rem; }
+.result-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.result-list li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.result-list li:last-child { border-bottom: 0; }
+.result-list .name { flex: 1; min-width: 0; }
+.result-list .pct { font-size: 1.15rem; }
+@media (max-width: 480px) { .choices { grid-template-columns: 1fr; } .stage { height: 380px; } }
 </style>
 </head>
 <body>
 <main>
-  <div class="bar-top">
-    <h1>หาคณะที่ใช่ 11 ข้อ</h1>
-    <p class="muted">ชุดเดียวกับหน้าเว็บ แตะเลือกคำตอบ แล้วกดดูผลทีเดียว ไม่เก็บคำตอบ</p>
-    <div class="progress" aria-hidden="true"><span id="prog"></span></div>
+  <div class="bar-row">
+    <b>หาคณะที่ใช่ 11 ข้อ</b>
+    <span class="muted" id="count"></span>
   </div>
-  <form id="quiz" novalidate></form>
-  <section id="result" hidden aria-live="polite"></section>
+  <div class="progress" aria-hidden="true"><span id="prog"></span></div>
+  <form id="quiz" class="stage" novalidate></form>
+  <div class="nav" id="nav">
+    <button type="button" class="ghost small" id="back">ย้อนกลับ</button>
+    <span class="count" id="hint"></span>
+    <button type="button" class="small" id="next">ถัดไป</button>
+  </div>
+  <section id="result" class="stage" hidden aria-live="polite"></section>
+  <p class="err" id="err" role="alert"></p>
 </main>
 <script>
 /*__BRIDGE__*/
-/*__APPLY__*/
 const QUIZ = __QUIZ__;
 const SITE = __SITE__;
 const LETTERS = "ABCDEF"; // only for the one-line answer code typed in a chat
 const form = document.getElementById("quiz");
 const resultBox = document.getElementById("result");
-
-/* ---- the questions: one card each, answers as plain rows (no letters) ---- */
+const nav = document.getElementById("nav");
+const back = document.getElementById("back");
+const next = document.getElementById("next");
+const hint = document.getElementById("hint");
+const errBox = document.getElementById("err");
 const questions = QUIZ.questions;
-let part = null;
-questions.forEach((q, i) => {
-  if (q.part !== part) {
-    part = q.part;
-    form.append(el("h2", { text: part === "vibe" ? "ส่วนที่ 1: ชอบแบบไหน (ไม่มีถูกผิด)"
-                                                  : "ส่วนที่ 2: ลองโจทย์สั้น ๆ ทักษะละ 1 ข้อ (ผิดได้ ข้ามได้)" }));
-  }
-  const title = el("div", { class: "q-title", id: `q-${q.id}` }, el("span", { class: "q-no", text: `${i + 1}.` }), q.question);
-  if (q.skill_label) title.append(el("span", { class: "tag", text: q.skill_label }));
+let at = 0;
+
+/* ---- every question is in the form, only the current one is shown ---- */
+const cards = questions.map((q, i) => {
+  const title = el("div", { class: "q-title", id: `q-${q.id}` }, q.question);
+  const part = q.part === "vibe" ? "ชอบแบบไหน (ไม่มีถูกผิด)" : `โจทย์สั้น ${q.skill_label || ""} (ผิดได้ ข้ามได้)`;
   const opts = el("div", { class: "choices", role: "radiogroup", "aria-labelledby": `q-${q.id}` });
   q.options.forEach((o) => {
     const input = el("input", { type: "radio", name: q.id, value: o.id });
     opts.append(el("label", { class: "choice" }, input, el("span", { class: "dot" }), el("span", { text: o.label })));
   });
-  form.append(el("div", { class: "q" }, title, opts));
+  const card = el("div", { class: "q", hidden: "" }, el("span", { class: "tag", text: part }), title, opts);
+  form.append(card);
+  return card;
 });
-const vibeIds = questions.filter((q) => q.part === "vibe").map((q) => q.id);
-const submit = el("button", { type: "button", text: "ดูคณะที่ใช่" });
-const hint = el("span", { class: "muted" });
-const codeLine = el("p", { class: "muted" });
-const errBox = el("p", { class: "err", role: "alert" });
-form.append(el("div", { class: "actions" }, submit, hint), codeLine, errBox);
 
 function picks() {
   const out = {};
@@ -63,110 +79,79 @@ function answerCode(p) {
     return `${i + 1}${j < 0 ? "-" : LETTERS[j]}`;
   }).join(" ");
 }
-function refresh() {
+const vibeIds = questions.filter((q) => q.part === "vibe").map((q) => q.id);
+function show(i) {
+  at = Math.max(0, Math.min(questions.length - 1, i));
+  cards.forEach((c, k) => { c.hidden = k !== at; });
   const p = picks();
-  const done = Object.keys(p).length;
+  const answered = !!p[questions[at].id];
+  const last = at === questions.length - 1;
+  document.getElementById("count").textContent = `ข้อ ${at + 1} / ${questions.length}`;
+  document.getElementById("prog").style.width = `${(100 * Object.keys(p).length) / questions.length}%`;
+  back.disabled = at === 0;
   const vibes = vibeIds.filter((id) => p[id]).length;
-  document.getElementById("prog").style.width = `${(100 * done) / questions.length}%`;
-  submit.disabled = vibes < 3;
-  hint.textContent = vibes < 3 ? `ตอบส่วนที่ 1 อีก ${3 - vibes} ข้อเพื่อดูผล` : `ตอบแล้ว ${done}/${questions.length} ข้อ`;
-  codeLine.textContent = "";
+  if (last) {
+    next.textContent = "ประเมินผล";
+    next.disabled = vibes < 3;
+    hint.textContent = vibes < 3 ? `ตอบส่วนชอบแบบไหนอีก ${3 - vibes} ข้อ` : "";
+  } else {
+    const skill = questions[at].part !== "vibe";
+    next.textContent = answered || !skill ? "ถัดไป" : "ข้าม";
+    next.disabled = !answered && !skill;
+    hint.textContent = "";
+  }
+  form.scrollTop = 0;
 }
-form.addEventListener("change", refresh);
-refresh();
+form.addEventListener("change", () => {
+  // picking an answer moves on by itself; the last question waits for the button
+  if (at < questions.length - 1) setTimeout(() => show(at + 1), 220); else show(at);
+});
+back.addEventListener("click", () => show(at - 1));
+form.addEventListener("submit", (e) => e.preventDefault()); // chat hosts sandbox this frame without allow-forms
+next.addEventListener("click", () => (at < questions.length - 1 ? show(at + 1) : evaluate()));
+show(0);
 
-/* ---- result: the same numbers as the website ---- */
-function meter(label, value) {
-  const track = el("span", { class: "track" }, el("span"));
-  track.firstChild.style.width = `${Math.max(0, Math.min(100, value))}%`;
-  return el("div", { class: "meter" }, el("span", { text: label }), track, el("b", { text: `${value}%` }));
-}
-function fitCard(f, rank) {
-  const head = el("div", { class: "fit-head" },
-    rank ? el("span", { class: "rank", text: String(rank) }) : null,
-    el("div", { class: "fit-name" }, el("b", { text: f.name_th }), el("div", { class: "muted", text: f.faculty })),
-    el("span", { class: "pct", text: String(f.match) }, el("small", { text: "%" })));
-  const card = el("div", { class: "fit" }, head, meter("ใจชอบ", f.like), meter("พร้อมเรียน", f.ready));
-  if (f.reasons && f.reasons.length) card.append(el("p", { class: "muted", text: `เพราะคุณชอบ${f.reasons.join(" และ")}` }));
-  if (f.gaps && f.gaps[0]) card.append(el("p", { class: "muted", text: `ฝึกเพิ่ม: ${f.gaps[0].label} ${f.gaps[0].tip}` }));
-  const apply = el("button", { type: "button", class: rank === 1 ? "" : "ghost", text: "สมัครคณะนี้" });
-  apply.addEventListener("click", () => openApply(f, apply));
-  const more = el("button", { type: "button", class: "ghost", text: "ดูหลักสูตร" });
-  more.addEventListener("click", () => openLink(f.url || `${SITE}/programs/${f.slug}`));
-  card.append(el("div", { class: "actions" }, apply, more));
-  return card;
-}
-let lastResult = null;
-async function openApply(f, btn) {
-  btn.disabled = true; btn.textContent = "กำลังเปิดใบสมัคร...";
-  try {
-    const data = await callTool("open_application_form", { program: f.slug || String(f.program_id) });
-    if (!data || !data.sections) throw new Error("no form");
-    document.querySelector("main > .bar-top").hidden = true; // the form has its own header
-    mountApplyForm(resultBox, data, { onBack: () => showResult(lastResult) });
-    window.scrollTo(0, 0);
-  } catch {
-    // no applicant connector in this chat (or not signed in): the same form on the website, program preselected
-    const box = el("div", { class: "bad-box" },
-      el("p", { text: "กรอกใบสมัครในแชตได้เมื่อเชื่อมต่อระบบสมัคร SPU (เข้าสู่ระบบครั้งเดียว) ตอนนี้เปิดฟอร์มเดียวกันบนเว็บให้แทน" }));
-    const web = el("button", { type: "button", text: "เปิดใบสมัครบนเว็บ" });
-    web.addEventListener("click", () => openLink(`${SITE}/apply?program=${f.program_id}`));
-    const ask = el("button", { type: "button", class: "ghost", text: "ให้ AI พาสมัคร" });
-    ask.addEventListener("click", () => sendToChat(`สมัคร ${f.name_th}`));
-    box.append(el("div", { class: "actions" }, web, ask));
-    btn.closest(".fit").append(box);
-  } finally { btn.disabled = false; btn.textContent = "สมัครคณะนี้"; }
-}
-function summary(r, step) {
-  const top = r.top.map((f, i) => `${i + 1}) ${f.name_th} ${f.match}%`).join(", ");
-  return `${step} (ผลแบบทดสอบของฉัน: ${r.type.name} | ${top})`;
+/* ---- result: short list here, the next step continues in the chat ---- */
+function chatMessage(r) {
+  const top = r.top.map((f, i) => `${i + 1}) ${f.name_th} (${f.faculty}, slug: ${f.slug}) ${f.match}%`).join(", ");
+  return `ผลแบบทดสอบหาคณะที่ใช่ของฉัน: ${r.type.name} | ${top} ขั้นต่อไปทำอะไรดี`;
 }
 function showResult(r) {
-  lastResult = r;
-  document.querySelector("main > .bar-top").hidden = false;
-  resultBox.replaceChildren();
-  resultBox.append(el("div", { class: "hero" },
-    el("p", { class: "muted", text: "ผลของคุณ" }),
-    el("p", {}, "คุณคือ ", el("b", { text: r.type.name })),
-    el("p", { class: "muted", text: r.type.about })));
-  resultBox.append(el("h2", { text: "คณะที่ใช่ 3 อันดับ (% เข้ากัน = 60% ใจชอบ + 40% พร้อมเรียน)" }));
-  r.top.forEach((f, i) => resultBox.append(fitCard(f, i + 1)));
-  resultBox.append(el("h2", { text: `ทักษะตอนนี้ (ตอบถูก ${r.correct} จาก ${r.total} ข้อ)` }));
-  r.skills.forEach((s) => resultBox.append(meter(s.label, s.score)));
+  form.hidden = true; nav.hidden = true;
+  document.getElementById("count").textContent = "ผลของคุณ";
+  const list = el("ul", { class: "result-list" });
+  r.top.forEach((f, i) => list.append(el("li", {},
+    el("span", { class: "rank", text: String(i + 1) }),
+    el("div", { class: "name" }, el("b", { text: f.name_th }), el("div", { class: "muted", text: f.faculty })),
+    el("span", { class: "pct", text: `${f.match}%` }))));
+  const web = el("button", { type: "button", class: "ghost small", text: "ดูผลเต็มบนเว็บ" });
+  web.addEventListener("click", () => openLink(r.result_url || `${SITE}/quiz`));
   const again = el("button", { type: "button", class: "ghost small", text: "ทำใหม่" });
-  again.addEventListener("click", () => { form.reset(); refresh(); form.hidden = false; resultBox.hidden = true; window.scrollTo(0, 0); });
-  // next steps come from the tool (next_prompts), so the chat continues on our path toward applying
-  resultBox.append(el("h2", { text: "ขั้นต่อไป" }));
-  const steps = el("div", { class: "actions" });
-  const list = r.next_steps || (r.next_prompts || []).map((say) => ({ label: say, say }));
-  list.slice(0, 4).forEach((step, i) => {
-    const b = el("button", { type: "button", class: i ? "ghost small" : "small", text: step.label });
-    b.addEventListener("click", () => { b.disabled = true; sendToChat(summary(r, step.say)).catch(() => { b.disabled = false; }); });
-    steps.append(b);
+  again.addEventListener("click", () => {
+    form.reset(); resultBox.hidden = true; form.hidden = false; nav.hidden = false; errBox.textContent = ""; show(0);
   });
-  steps.append(again);
-  resultBox.append(steps, el("p", { class: "muted", text: r.note }));
-  form.hidden = true;
+  const sent = el("p", { class: "muted", text: "ส่งผลเข้าแชตแล้ว เลือกขั้นต่อไปในแชตได้เลย" });
+  const resend = el("button", { type: "button", class: "small", text: "ส่งผลเข้าแชต" });
+  resend.hidden = true;
+  resend.addEventListener("click", () => sendToChat(chatMessage(r)).then(() => { resend.hidden = true; sent.hidden = false; }));
+  resultBox.replaceChildren(
+    el("p", {}, "คุณคือ ", el("b", { text: r.type.name }), el("span", { class: "muted", text: ` ${r.type.about}` })),
+    list, sent, el("div", { class: "actions" }, resend, web, again), el("p", { class: "muted", text: r.note }));
   resultBox.hidden = false;
-  window.scrollTo(0, 0);
+  sendToChat(chatMessage(r)).catch(() => { sent.hidden = true; resend.hidden = false; });
 }
-// a click handler, not form submit: chat hosts sandbox this frame without allow-forms, so submit never fires
-form.addEventListener("submit", (e) => e.preventDefault());
-submit.addEventListener("click", async () => {
+async function evaluate() {
   errBox.textContent = "";
-  submit.disabled = true;
-  submit.textContent = "กำลังประมวลผล...";
+  next.disabled = true; next.textContent = "กำลังประเมิน...";
   try {
     const r = await callTool("check_faculty_match", { picks: picks() });
     if (!r || r.error || !r.top) throw new Error((r && r.error) || "no result");
     showResult(r);
   } catch (err) {
-    errBox.textContent = `ส่งผลไม่สำเร็จ (${err.message}) พิมพ์คำตอบนี้ในแชตแทนได้: ${answerCode(picks())}`;
-  } finally {
-    submit.textContent = "ดูคณะที่ใช่";
-    refresh();
+    errBox.textContent = `ประเมินไม่สำเร็จ (${err.message}) พิมพ์คำตอบนี้ในแชตแทนได้: ${answerCode(picks())}`;
+    show(at);
   }
-});
+}
 </script>
 </body>
 </html>
