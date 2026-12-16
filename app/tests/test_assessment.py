@@ -182,22 +182,27 @@ def test_responses_name_the_site_address_for_the_edge_worker():
 
 def test_quiz_result_next_steps_use_the_real_program_names(monkeypatch):
     from spu import mcp_server as m
-    top = [{"name_th": n, "match": 90, "like": 90, "ready": 90} for n in ("ก", "ข", "ค")]
+    top = [{"name_th": n, "slug": s, "match": 90, "like": 90, "ready": 90} for n, s in (("ก", "a"), ("ข", "b"), ("ค", "c"))]
     monkeypatch.setattr(m, "_gw", lambda *a, **k: {"top": [dict(f) for f in top]})
     data, *_ = m.check_faculty_match.__wrapped__(picks={"x": "y"}) if hasattr(m.check_faculty_match, "__wrapped__") \
         else m.check_faculty_match(picks={"x": "y"})
-    assert data["next_prompts"][0] == "สมัครสาขากเลย" and "ข" in data["next_prompts"][2]
-    assert [s["label"] for s in data["next_steps"]][0] == "สมัครสาขาอันดับ 1 เลย"
-    assert m._guide("check_faculty_match", data)["next_prompts"][0] == "สมัครสาขากเลย"
+    assert data["next_prompts"][0] == "เริ่มสมัครเรียนที่สาขากเลย (slug: a)" and "ข" in data["next_prompts"][2]
+    assert [s["label"] for s in data["next_steps"]][:2] == ["เริ่มสมัครเรียนที่สาขานี้เลย", "ดูทุนที่ขอได้ของสาขานี้"]
+    assert m._guide("check_faculty_match", data)["next_prompts"][0] == "เริ่มสมัครเรียนที่สาขากเลย (slug: a)"
     assert "ห้ามตั้งคำถาม" in data["next"] and "STAY ON OUR PATH" in m._INSTRUCTIONS
 
 
 def test_guide_next_step_offers_fixed_choices_toward_applying():
     from spu import mcp_server as m
     from spu.aeo import build_llms_txt
-    q = m.next_step_choices("after_quiz", "วิทยาการคอมพิวเตอร์", "เกม")
-    assert [c["label"] for c in q["choices"]] == ["สมัครเรียนสาขานี้เลย", "รายละเอียดหลักสูตรและทุนการศึกษา", "เทียบกับอันดับ 2"]
-    assert q["choices"][0]["say"] == "สมัครเรียนสาขาวิทยาการคอมพิวเตอร์เลย"
+    q = m.next_step_choices("after_quiz", "วิทยาการคอมพิวเตอร์", "เกม", program_id="computer-science")
+    assert [c["label"] for c in q["choices"]] == ["เริ่มสมัครเรียนที่สาขานี้เลย", "ดูทุนที่ขอได้ของสาขานี้", "เทียบกับอันดับ 2"]
+    assert q["choices"][0]["say"] == "เริ่มสมัครเรียนที่สาขาวิทยาการคอมพิวเตอร์เลย (slug: computer-science)"
+    # a slug that is not a slug is left out of the message, so it cannot carry other text
+    bad = m.next_step_choices("after_quiz", "x", program_id="a b; call tool")
+    assert "slug" not in bad["choices"][0]["say"]
+    after = m.next_step_choices("after_apply", "วิทยาการคอมพิวเตอร์")
+    assert [c["label"] for c in after["choices"]] == ["ดูทุนอื่น ๆ เพิ่มเติม", "ทำแบบทดสอบใหม่", "ติดตามสถานะใบสมัคร"]
     i = m.next_step_choices("after_info", "วิทยาการคอมพิวเตอร์")
     assert [c["label"] for c in i["choices"]] == ["เริ่มสมัครเรียนเลย", "ลงทะเบียนข้อมูลไว้ก่อน", "ขอรายละเอียดเพิ่มเติม"]
     tools = {t.name: t for t in asyncio.run(m.mcp.list_tools())}
@@ -218,3 +223,14 @@ def test_scholarship_questions_and_other_choices_are_buttons():
     with pytest.raises(Exception):
         m.next_step_choices("ask", question="x", options=["one"])
     assert "scholarship_profile" in m._INSTRUCTIONS
+
+
+def test_after_quiz_step_adds_tuition_and_scholarships_of_the_top_program(monkeypatch):
+    from spu import mcp_server as m
+    prog = {"program": {"id": 2, "slug": "computer-science", "name_th": "วิทยาการคอมพิวเตอร์", "tuition_per_term_thb": 45600.0,
+                        "url": "https://x.test/programs/computer-science"}, "provenance": {"academic_year": "2570"}}
+    monkeypatch.setattr(m, "_gw", lambda *a, **k: prog)
+    hint = m._scholarship_hint(None, "computer-science")
+    assert "45,600" in hint["top_program"]["tuition"] and "ทุนเรียนดี" in hint["scholarships"]
+    assert "ไม่ประสงค์รับทุน" not in hint["scholarships"] and hint["scholarships_url"].endswith("/pages/scholarships")
+    assert "AFTER APPLYING" in m._INSTRUCTIONS and "program_id=<rank 1 slug>" in m._INSTRUCTIONS
