@@ -64,6 +64,12 @@ def main():
 
     # 2. roles: only admins reach the console; a role given by email takes effect on the next call
     ok(c.get("/api/v1/admin/users").status_code == 403, "applicant is refused the admin API")
+    ok(c.get("/api/v1/admin/geo").status_code == 403, "applicant is refused the GEO report")
+    g = admin.get("/api/v1/admin/geo")
+    ok(g.status_code == 200 and "by_kind" in g.json()["traffic"] and "data_status" in g.json()["data"],
+       "admin reads measured AI traffic and data freshness")
+    ok(c.post("/api/v1/geo/hit", json={"path": "/", "user_agent": "GPTBot"}).status_code == 404,
+       "GEO counter refuses requests without the edge key")
     ok(api(c, "/api/v1/admin/roles", {"email": email, "role": "admin"}).status_code == 403,
        "applicant cannot make itself admin")
     r = api(admin, "/api/v1/admin/roles", {"email": email, "role": "staff"})
