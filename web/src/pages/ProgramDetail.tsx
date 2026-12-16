@@ -1,15 +1,19 @@
 import { Link, useParams } from "react-router-dom";
 import type { Program, Round } from "../api";
 import { ErrorBox, Loading } from "../components/Status";
-import { baht, ROUND_STATE, thDate } from "../format";
+import { baht, ROUND_STATE, safeHref, thDate } from "../format";
 import { useApi } from "../useApi";
 
 interface Related { slug: string; name_th: string; name_en: string; summary: string }
 interface Faq { q: string; a: string }
+interface Provenance {
+  academic_year: string; data_status: string; synced_at: string | null; updated_at: string | null; fresh: boolean;
+  source_urls: string[];
+}
 
 export default function ProgramDetail() {
   const { slug = "" } = useParams();
-  const { data, error, loading } = useApi<{ program: Program & { faculty_slug: string }; rounds: Round[]; related: Related[]; faq?: Faq[] }>(
+  const { data, error, loading } = useApi<{ program: Program & { faculty_slug: string }; rounds: Round[]; related: Related[]; faq?: Faq[]; provenance?: Provenance }>(
     `/api/v1/programs/${encodeURIComponent(slug)}`);
   if (loading) return <Loading />;
   if (error || !data) return <ErrorBox error={error ?? "ไม่พบหลักสูตร"} />;
@@ -61,6 +65,25 @@ export default function ProgramDetail() {
           </ul>
         </section>
       )}
+      {data.provenance && <Sources pv={data.provenance} />}
     </article>
+  );
+}
+
+// the same source block the pre-rendered page carries: academic year, last update and the official pages
+function Sources({ pv }: { pv: Provenance }) {
+  const links = pv.source_urls.map((u) => safeHref(u)).filter((u): u is string => u !== null && !u.includes("/programs/"));
+  return (
+    <section aria-labelledby="src-h" className="sources">
+      <h2 id="src-h">ข้อมูลและแหล่งที่มา</h2>
+      <p className="muted small">
+        ปีการศึกษา {pv.academic_year}
+        {pv.synced_at && <> · ตรวจกับเว็บไซต์ทางการล่าสุด {thDate(pv.synced_at)}</>}
+        {pv.updated_at && <> · ข้อมูลหลักสูตรเปลี่ยนล่าสุด {thDate(pv.updated_at)}</>}
+        {pv.data_status === "sample" && <> · ข้อมูลตัวอย่าง ยังไม่ใช่ข้อมูลทางการ</>}
+        {pv.data_status !== "sample" && !pv.fresh && <> · ข้อมูลอาจไม่เป็นปัจจุบัน</>}
+      </p>
+      <ul className="muted small">{links.map((u) => <li key={u}><a href={u} rel="noopener">{u}</a></li>)}</ul>
+    </section>
   );
 }
