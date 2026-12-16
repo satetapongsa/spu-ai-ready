@@ -2,6 +2,7 @@
  * Cloudflare Worker entry (wrangler.jsonc at the repo root). API calls and AEO files are forwarded to the
  * backend on Render; app pages get their SEO tags written in at the edge (seo.ts); files come from static assets.
  */
+import { geoBeacon } from "./geo";
 import { isProxied, proxy, SEO_FILES, seoFile } from "./proxy";
 import { isPage, renderPage } from "./seo";
 import { wake, type WakeEnv } from "./wake";
@@ -17,13 +18,17 @@ interface Env extends WakeEnv {
 export default {
   async fetch(request: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const path = new URL(request.url).pathname;
-    if (SEO_FILES.includes(path)) return seoFile(request, env.BACKEND_URL, ctx);
+    if (SEO_FILES.includes(path)) {
+      geoBeacon(request, path, env.BACKEND_URL, env.EDGE_KEY, ctx);
+      return seoFile(request, env.BACKEND_URL, ctx);
+    }
     if (isProxied(path)) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
     // IndexNow proves the site owns the key by serving it at /<key>.txt
     if (env.INDEXNOW_KEY && /^[a-f0-9]{32}$/.test(env.INDEXNOW_KEY) && path === `/${env.INDEXNOW_KEY}.txt`) {
       return new Response(env.INDEXNOW_KEY, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
     if (isPage(request, path)) {
+      geoBeacon(request, path, env.BACKEND_URL, env.EDGE_KEY, ctx);
       return renderPage(request, env.ASSETS, env.BACKEND_URL, ctx, { googleVerification: env.GOOGLE_SITE_VERIFICATION });
     }
     return env.ASSETS.fetch(request);
