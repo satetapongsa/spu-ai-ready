@@ -33,7 +33,9 @@
 
 | ส่วน | รายละเอียด |
 |---|---|
-| **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง |
+| **AEO** (Answer Engine Optimization) | สร้าง `llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml` และ JSON-LD (Schema.org) จากฐานความรู้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน ให้ AI อ่านและอ้างอิงข้อมูลมหาวิทยาลัยได้ถูกต้อง ทุกหน้าอ่านได้โดยไม่ต้องรัน JavaScript มีคำตอบสรุป ตาราง และส่วน "ข้อมูลและแหล่งที่มา" (ปีการศึกษา วันที่ตรวจล่าสุด ลิงก์หน้าทางการ) มี `/pages/faq` ที่สร้างจากข้อมูลจริง และ `/ai-index.json` (รายละเอียด [docs/ai-readiness.md](docs/ai-readiness.md)) |
+| **ข้อมูลชุดเดียวทุกช่องทาง** | หน้าเว็บ, JSON API, MCP, llms.txt และ ai-index.json ส่ง `provenance` เดียวกัน: ปีการศึกษา, แหล่งที่มา, เวลา sync, สถานะข้อมูล (`sample` / `pending_verification` / `expired`) และความสดใหม่ ถ้า MCP ใช้ไม่ได้ ตัวดึงข้อมูลของระบบจะอ่านหน้าเว็บแทน |
+| **GEO** | นับ AI crawler และคนที่กดลิงก์มาจากแอป AI ต่อวันและต่อหน้า (ไม่เก็บ IP) ชุดคำถามมาตรฐานไทย/อังกฤษ และรายงาน visibility + content gap ที่ไม่สร้างตัวเลขเอง (รายละเอียด [docs/geo/README.md](docs/geo/README.md)) |
 | **ข้อมูลจริงจาก spu.ac.th** | ดึงหลักสูตร 47 สาขา ค่าเทอมปี 2570 รอบ TCAS และข้อมูลทุน จากเว็บไซต์มหาวิทยาลัยทุก 6 ชั่วโมง (รายละเอียด [docs/data-sync.md](docs/data-sync.md)) |
 | **SEO** | Cloudflare Worker เขียน title, description, canonical, Open Graph, JSON-LD (หลักสูตร, รอบรับสมัคร, breadcrumb) และเนื้อหา HTML ของหน้านั้นลงใน `index.html` ก่อนส่ง ให้ Google และพรีวิวลิงก์เห็นเนื้อหาจริงโดยไม่ต้องรัน JavaScript; หน้าส่วนตัวเป็น `noindex` หน้าที่ไม่มีได้ 404 มีหน้าคณะ ลิงก์หลักสูตรที่เกี่ยวข้อง รูปพรีวิวลิงก์ และรองรับ Search Console (รายละเอียด [docs/seo.md](docs/seo.md)) |
 | **ยืนยันอีเมลและลืมรหัสผ่าน** | สมัครแล้วได้อีเมลยืนยัน (`/verify-email`) หน้า `/forgot-password` ส่งลิงก์ตั้งรหัสใหม่ (`/reset-password`, ใช้ได้ 30 นาที ครั้งเดียว) เก็บเฉพาะค่า hash ของลิงก์ ตั้งรหัสใหม่แล้วทุกเครื่องถูกออกจากระบบ ส่งผ่าน SMTP ทั่วไป (Gmail app password หรือ SMTP ของมหาวิทยาลัย) ในเครื่องใช้ Mailpit ดูอีเมลที่ http://localhost:8025 |
@@ -274,7 +276,8 @@ erDiagram
 | | `admission_rounds` | รอบรับสมัครและช่วงเวลา | หน้ารับสมัคร, MCP `get_admission_rounds`, ตรวจตอนสร้างใบสมัคร |
 | ฐานความรู้ | `kb_documents` | เอกสารต้นฉบับ: หลักสูตร หน้าข้อมูล หน้าเว็บที่นำเข้า (`is_public` แยกเอกสารภายใน) | ผู้ดูแลจัดการที่ `/admin/documents`, หน้า `/pages/*` |
 | | `kb_chunks` | ข้อความที่แบ่งเป็นช่วงละ ~600 ตัวอักษร พร้อม embedding (`vector(384)`) | hybrid search: index HNSW (vector) + GIN trigram |
-| | `aeo_files` | ไฟล์ AEO ที่สร้างแล้ว พร้อมเวลา build | `/llms.txt`, `/robots.txt`, `/sitemap.xml` |
+| | `aeo_files` | ไฟล์ AEO ที่สร้างแล้ว พร้อมเวลา build และแถว `sync-state` (เวลา sync ล่าสุด) | `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/ai-index.json` |
+| | `ai_visits` | จำนวนคำขอจาก AI crawler และ AI referral ต่อวัน agent และหน้า (ไม่มี IP) | รายงาน GEO, `/api/v1/admin/geo` |
 | ผู้ใช้และสิทธิ์ | `users` | บัญชี, bcrypt hash, บทบาท applicant / staff / admin, `deleted_at` สำหรับลบตาม PDPA | login เว็บ, OAuth, หลังบ้าน |
 | | `consents` | ประวัติความยินยอม PDPA (เพิ่มอย่างเดียว) | ต้องมีก่อนสมัครหรือเชื่อม AI |
 | | `access_tokens` | token ของ connector (OAuth หรือสร้างเอง) เก็บเป็น SHA-256 | MCP ผู้สมัคร ตรวจทุกคำขอ |
@@ -450,9 +453,16 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 ## ทดสอบ
 
 ```powershell
-docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (141)
+docker compose run --rm --no-deps mcp python -m pytest -q tests   # unit tests (187)
 docker compose run --rm --no-deps mcp python scripts/smoke.py      # end-to-end (114 checks, ต้องเปิด stack ก่อน)
 cd web; npm run build; npx tsc -p functions                         # type check + build หน้าเว็บ
+```
+
+ตรวจเว็บจริง (รันอัตโนมัติทุกเช้าใน workflow `production-check`):
+
+```powershell
+cd app; python scripts/aeo_check.py                  # หน้า, robots, sitemap, llms.txt, JSON-LD
+cd app; python scripts/dual_path_check.py            # อ่านหน้าโดยไม่มี JS กับ MCP ได้ข้อมูลตรงกัน และ MCP ล่มแล้วยังตอบได้
 ```
 
 ทดสอบ MCP ด้วยตัวเอง: `npx @modelcontextprotocol/inspector` เลือก Streamable HTTP แล้วใส่ `http://localhost:8301/mcp`
