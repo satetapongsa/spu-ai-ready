@@ -43,7 +43,9 @@ def main() -> None:
                                   retries=1)
     for slug in slugs:
         w = web.program(slug)
-        ok(w.via == "web" and bool(w.facts.get("tuition_per_term_thb") is not None), f"{slug}: readable without JS")
+        # tuition may be unpublished (the page then says so); name and length of study must always be there
+        ok(w.via == "web" and bool(w.facts.get("name_th")) and bool(w.facts.get("years")), f"{slug}: readable without JS")
+        ok(w.facts.get("academic_year") == "2570" or bool(w.facts.get("academic_year")), f"{slug}: page states the academic year")
         ok(any("spu.ac.th" in u for u in w.sources), f"{slug}: page links the official source")
         m = via_mcp.program(slug)
         ok(m.via == "mcp", f"{slug}: answered by MCP" + (f" ({'; '.join(m.warnings)})" if m.warnings else ""))
