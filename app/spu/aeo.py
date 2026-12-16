@@ -157,8 +157,8 @@ def build_ai_index(base_url: str, faculties: list[Faculty], rounds: list[Admissi
                    st: dict) -> str:
     """Machine-readable map of the public data: what exists, where it lives, which year, how fresh.
     For AI retrieval systems that do not use MCP; MCP clients get the same data from the tools and resources."""
-    def iso(dt):
-        return _iso(dt) if dt else None
+    def iso(dt):  # full timestamp here, not the date-only form of the sitemap
+        return provenance.iso(dt)
 
     entities = []
     for f in faculties:

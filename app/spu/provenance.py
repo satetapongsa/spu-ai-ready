@@ -38,6 +38,9 @@ def _iso(dt: datetime | None) -> str | None:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+iso = _iso
+
+
 def record_sync(s: Session, when: datetime | None = None) -> None:
     """Called by the sync after every successful run, also when nothing changed."""
     content = json.dumps({"synced_at": _iso(when or utcnow()), "source": OFFICIAL_SITE, "academic_year": ACADEMIC_YEAR})
