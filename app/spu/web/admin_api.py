@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import config, geo, provenance, services
 from ..db import session_scope
-from ..models import Application, AuditLog, ToolCall, User
+from ..models import AeoFile, Application, AuditLog, KbDocument, Program, ToolCall, User
 from .api_v1 import _csrf, _iso, _user
 from .common import rate_limit
 
@@ -176,4 +176,15 @@ def geo_overview(request: Request, days: int = Query(30, ge=1, le=365)):
     rate_limit(request, "admin", 120)
     with session_scope() as s:
         _admin(request, s)
-        return {"traffic": geo.traffic_summary(s, days), "data": provenance.current(s)}
+        files = [{"name": f.name, "built_at": _iso(f.built_at), "bytes": len(f.content.encode())}
+                 for f in s.scalars(select(AeoFile).where(AeoFile.name != provenance.SYNC_STATE).order_by(AeoFile.name))]
+        sitemap = s.get(AeoFile, "sitemap.xml")
+        coverage = {
+            "open_programs": s.scalar(select(func.count()).select_from(Program).where(Program.is_open.is_(True))) or 0,
+            "public_pages": s.scalar(select(func.count()).select_from(KbDocument).where(
+                KbDocument.is_public.is_(True), KbDocument.source_type == "page")) or 0,
+            "sitemap_urls": sitemap.content.count("<loc>") if sitemap else 0,
+            "faq": bool(s.scalar(select(KbDocument.id).where(KbDocument.url == "/pages/faq"))),
+        }
+        return {"traffic": geo.traffic_summary(s, days), "data": provenance.current(s), "files": files,
+                "coverage": coverage, "site": config.SITE_URL}

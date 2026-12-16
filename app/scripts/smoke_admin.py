@@ -66,7 +66,8 @@ def main():
     ok(c.get("/api/v1/admin/users").status_code == 403, "applicant is refused the admin API")
     ok(c.get("/api/v1/admin/geo").status_code == 403, "applicant is refused the GEO report")
     g = admin.get("/api/v1/admin/geo")
-    ok(g.status_code == 200 and "by_kind" in g.json()["traffic"] and "data_status" in g.json()["data"],
+    ok(g.status_code == 200 and "by_kind" in g.json()["traffic"] and "data_status" in g.json()["data"]
+       and g.json()["coverage"]["sitemap_urls"] > 0 and any(f["name"] == "llms.txt" for f in g.json()["files"]),
        "admin reads measured AI traffic and data freshness")
     ok(c.post("/api/v1/geo/hit", json={"path": "/", "user_agent": "GPTBot"}).status_code == 404,
        "GEO counter refuses requests without the edge key")
