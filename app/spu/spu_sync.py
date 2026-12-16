@@ -26,7 +26,7 @@ import httpx
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
-from . import aeo, config
+from . import aeo, answers, config, provenance
 from .ingest import html_to_text
 from .knowledge import sync_program, upsert_document
 from .models import AdmissionRound, AeoFile, Application, Faculty, KbDocument, Program, ProgramSkill, utcnow
@@ -241,7 +241,7 @@ def _fee_text(name: str, fee: SrcFee | None) -> str:
     if not fee:
         return ""
     t1 = f"{fee.term1:,} บาท" + (f" (ปกติ {fee.term1_before:,} บาท)" if fee.term1_before else "")
-    return (f"ค่าเทอมปีการศึกษา 2570 ชำระเต็มจำนวน: ปี 1 เทอม 1 {t1}, เทอม 2 {fee.term2:,} บาท"
+    return (f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR} ชำระเต็มจำนวน: ปี 1 เทอม 1 {t1}, เทอม 2 {fee.term2:,} บาท"
             + (f", ตลอดหลักสูตรประมาณ {fee.total:,} บาท" if fee.total else ""))
 
 
@@ -370,7 +370,7 @@ def apply_pages(s: Session, pages: dict[str, SourcePage], programs: list[SrcProg
             rows.append(f"{p.name}: เทอม 1 {fee.term1:,} บาท, เทอม 2 {fee.term2:,} บาท"
                         + (f", ตลอดหลักสูตรประมาณ {fee.total:,} บาท" if fee.total else ""))
     if rows:
-        _page_doc(s, "/pages/fees", "ค่าเทอมปีการศึกษา 2570",
+        _page_doc(s, "/pages/fees", f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR}",
                   "ค่าเทอมแบบชำระเต็มจำนวน ปี 1 หักทุน 5,000 บาทในเทอม 1 แล้ว "
                   "(เลือกกู้ กยศ. ชำระขั้นต่ำ 4,000 บาท หรือชำระบางส่วน 15,000 บาทได้)\n"
                   + "\n".join(rows) + f"\nที่มา: {SOURCE}/term/", report)
@@ -398,6 +398,9 @@ def sync(s: Session, fetcher=fetch) -> Report:
     apply_catalog(s, programs, fees, fac_info, report)
     apply_rounds(s, rounds, report)
     apply_pages(s, pages, programs, fees, report)
+    answers.write_faq(s)
+    report.pages += 1
+    provenance.record_sync(s)
     aeo.rebuild_all(s)
     report.changed = _public_fingerprint(s) != before
     return report

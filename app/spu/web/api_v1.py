@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import assessment as quiz
 from .. import match as matcher
 from .. import skills as skillcheck
-from .. import accounts, apply_form, config, mailer, services
+from .. import accounts, apply_form, config, mailer, provenance, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
 from ..models import AdmissionRound, Faculty, KbDocument, Program, ToolCall, User
@@ -252,10 +252,10 @@ def logout(request: Request):
 def home(request: Request):
     rate_limit(request, "api", config.RATE_PUBLIC_PER_MIN)
     with session_scope() as s:
-        synced = spu_sync.last_synced(s)
+        st = provenance.current(s)
         return {"faculties": _faculties(s), "rounds": _rounds(s), "university": config.UNIVERSITY_NAME,
-                "source": {"url": spu_sync.SOURCE, "synced_at": synced.isoformat().replace("+00:00", "Z")}
-                if synced else None}
+                "source": {"url": spu_sync.SOURCE, "synced_at": st["synced_at"]} if st["synced_at"] else None,
+                "provenance": st}
 
 
 @router.get("/programs/{slug}")
@@ -270,8 +270,9 @@ def program(request: Request, slug: str):
                    for o in p.faculty.programs if o.id != p.id and o.is_open]
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
         faq = [{"q": q, "a": a} for q, a in program_faq(p, aeo.current_round(rounds))]
+        st = provenance.current(s)
         return {"program": {**services.program_dict(p), "faculty_slug": p.faculty.slug}, "rounds": _rounds(s),
-                "related": related, "faq": faq}
+                "related": related, "faq": faq, "provenance": provenance.for_program(p, st)}
 
 
 @router.get("/faculties/{slug}")

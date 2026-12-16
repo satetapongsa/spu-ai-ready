@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import assessment as quiz
 from .. import match as matcher
 from .. import skills as skillcheck
-from .. import apply_form, config, services
+from .. import apply_form, config, provenance, services
 from ..db import session_scope
 from ..knowledge import search
 from ..models import AccessToken, AdmissionRound, Application, Faculty, Program, User
@@ -78,7 +78,8 @@ def faculties(subject: str = Depends(gateway_caller), faculty: Optional[str] = N
         if faculty:
             f = faculty.strip().lower()[:60]
             facs = [x for x in facs if f in (x.slug, x.name_th.lower(), x.name_en.lower()) or f in x.name_th.lower()]
-        return {"faculties": [
+        st = provenance.current(s)
+        return {"provenance": provenance.for_list(st, "programs", "tuition"), "note": provenance.note(st), "faculties": [
             {"slug": x.slug, "name_th": x.name_th, "name_en": x.name_en, "url": f"{config.SITE_URL}/faculties/{x.slug}",
              "programs": [{"id": p.id, "slug": p.slug, "name_th": p.name_th, "name_en": p.name_en, "degree": p.degree,
                            "tuition_per_term_thb": float(p.tuition_per_term),
@@ -95,15 +96,20 @@ def program(key: str, subject: str = Depends(gateway_caller)):
         p = s.scalar(q.where(Program.id == int(key)) if key.isdigit() else q.where(Program.slug == key))
         if not p:
             raise HTTPException(404, "ไม่พบหลักสูตรนี้ ใช้ list_programs เพื่อดู id หรือ slug")
-        return {"program": services.program_dict(p)}
+        st = provenance.current(s)
+        return {"program": services.program_dict(p), "provenance": provenance.for_program(p, st),
+                "note": provenance.note(st)}
 
 
 @router.get("/rounds")
 def rounds(subject: str = Depends(gateway_caller)):
     _limit(subject, "read", config.RATE_PUBLIC_PER_MIN)
     with session_scope() as s:
-        return {"rounds": [services.round_dict(r) for r in s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at))],
-                "apply_url": f"{config.SITE_URL}/admissions"}
+        st = provenance.current(s)
+        return {"rounds": [{**services.round_dict(r), "provenance": provenance.for_round(r, st)}
+                           for r in s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at))],
+                "apply_url": f"{config.SITE_URL}/admissions", "provenance": provenance.for_list(st, "admissions"),
+                "note": provenance.note(st)}
 
 
 @router.get("/search")
@@ -115,7 +121,8 @@ def search_api(q: str, top_k: int = 5, category: Optional[Literal["program", "pa
         raise HTTPException(400, "คำค้นสั้นเกินไป")
     with session_scope() as s:
         hits = search(s, q, max(1, min(top_k, 8)), category)
-    return {"results": [{"title": h.title, "url": _site(h.url), "category": h.kind, "excerpt": h.text, "score": h.score}
+        st = provenance.current(s)
+    return {"provenance": st, "note": provenance.note(st), "results": [{"title": h.title, "url": _site(h.url), "category": h.kind, "excerpt": h.text, "score": h.score}
                         for h in hits]}
 
 
@@ -370,4 +377,4 @@ def facts(subject: str = Depends(gateway_caller)):
         return {"university": config.UNIVERSITY_NAME, "site": config.SITE_URL,
                 "faculties": s.scalar(select(func.count()).select_from(Faculty)) or 0,
                 "open_programs": s.scalar(select(func.count()).select_from(Program).where(Program.is_open.is_(True))) or 0,
-                "note": config.SAMPLE_DATA_NOTE}
+                "provenance": (st := provenance.current(s)), "note": provenance.note(st)}
