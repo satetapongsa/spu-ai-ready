@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from .. import config, services
+from .. import config, geo, provenance, services
 from ..db import session_scope
 from ..models import Application, AuditLog, ToolCall, User
 from .api_v1 import _csrf, _iso, _user
@@ -167,3 +167,13 @@ def logs(request: Request, kind: str = Query("audit", pattern="^(audit|tools)$")
                       "action": r.action, "target": r.target, "detail": r.detail or {}} for r in rows]
             names = sorted({a.split(".")[0] for a in s.scalars(select(AuditLog.action).distinct())})
         return {"kind": kind, "items": items, "total": total, "page": page, "pages": _pages(total), "actions": names}
+
+
+# --- AEO / GEO health ---------------------------------------------------------------------
+@router.get("/geo")
+def geo_overview(request: Request, days: int = Query(30, ge=1, le=365)):
+    """Measured AI crawler and AI referral counts, plus how fresh the public data is. Nothing estimated."""
+    rate_limit(request, "admin", 120)
+    with session_scope() as s:
+        _admin(request, s)
+        return {"traffic": geo.traffic_summary(s, days), "data": provenance.current(s)}

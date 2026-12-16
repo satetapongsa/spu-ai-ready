@@ -8,6 +8,8 @@ cookie is first-party and no CORS is needed. Same rules as the server-rendered p
 """
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 import hmac
 from typing import Optional, Union
 
@@ -20,7 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import assessment as quiz
 from .. import match as matcher
 from .. import skills as skillcheck
-from .. import accounts, apply_form, config, mailer, provenance, services
+from .. import accounts, apply_form, config, geo, mailer, provenance, services
 from ..db import session_scope
 from ..knowledge import KINDS, search
 from ..models import AdmissionRound, Faculty, KbDocument, Program, ToolCall, User
@@ -768,3 +770,29 @@ def manage_document(request: Request, app_id: int, kind: str):
             raise HTTPException(404, "ไม่พบเอกสาร")
         services.audit(s, f"user:{staff.id}", "document.download", str(app_id), kind=doc.kind)
         return document_response(doc)
+
+
+# --- GEO counters (sent by the Cloudflare Worker) ------------------------------------------------
+class GeoHitIn(BaseModel):
+    user_agent: str = Field("", max_length=500)
+    referer: str = Field("", max_length=500)
+    path: str = Field(..., max_length=200)
+
+
+@router.post("/geo/hit", include_in_schema=False)
+def geo_hit(request: Request, body: GeoHitIn):
+    """One request from an AI crawler or a visit referred by an AI app. Only the Worker may send it (EDGE_KEY);
+    without the key nothing is counted, so counts cannot be pumped from outside. No IP is stored."""
+    import hmac
+
+    sent = request.headers.get("x-spu-edge-key", "")
+    if not config.EDGE_KEY or not sent or not hmac.compare_digest(sent, config.EDGE_KEY):
+        raise HTTPException(404)
+    rate_limit(request, "geo", 600)
+    hit = geo.classify(body.user_agent, body.referer, urlsplit(config.SITE_URL).netloc)
+    path = geo.clean_path(body.path)
+    if not hit or not path:
+        return {"counted": False}
+    with session_scope() as s:
+        geo.record(s, hit[0], hit[1][:40], path)
+    return {"counted": True, "kind": hit[0]}
