@@ -3,7 +3,7 @@
  * Used by the Cloudflare Worker (worker.ts) and the Pages Function (functions/[[path]].ts).
  * Same-origin forwarding keeps the session cookie first-party, so the backend needs no CORS.
  */
-export const PROXIED = ["/api/", "/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml"];
+export const PROXIED = ["/api/", "/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml", "/ai-index.json"];
 
 export const isProxied = (path: string) => PROXIED.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 
@@ -70,7 +70,7 @@ export async function proxy(request: Request, backendUrl: string | undefined, ed
 }
 
 /** Files search engines fetch on their own schedule; they must answer even while Render is asleep. */
-export const SEO_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"];
+export const SEO_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/ai-index.json"];
 
 const FILE_FRESH_MS = 10 * 60 * 1000;
 const FILE_TIMEOUT_MS = 25_000; // long enough for Render to wake up

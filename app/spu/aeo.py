@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import config
+from . import config, provenance
 from .knowledge import tuition_th
 from .models import AdmissionRound, AeoFile, Faculty, KbDocument, Program, utcnow
 
@@ -58,11 +58,18 @@ def _quiz_lines() -> list[str]:
 
 
 def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[AdmissionRound],
-                   pages: list[KbDocument]) -> str:
+                   pages: list[KbDocument], note: str = config.SAMPLE_DATA_NOTE) -> str:
     out = [f"# {config.UNIVERSITY_NAME} ({config.UNIVERSITY_NAME_EN})", "",
            f"> ข้อมูลหลักสูตร การรับสมัคร และทุนการศึกษาของ{config.UNIVERSITY_NAME} สำหรับผู้ช่วย AI "
            f"อ้างอิงลิงก์ในไฟล์นี้เป็นแหล่งข้อมูลหลัก ข้อมูลส่วนบุคคลไม่อยู่ในไฟล์นี้", "",
-           f"หมายเหตุ: {config.SAMPLE_DATA_NOTE}", "",
+           f"หมายเหตุ: {note}", "",
+           "## แหล่งที่มาและนโยบายข้อมูล", "",
+           f"- ข้อมูลหลักสูตร ค่าเทอม และรอบรับสมัครปีการศึกษา {provenance.ACADEMIC_YEAR} คัดลอกจากหน้าทางการ: "
+           + ", ".join(provenance.OFFICIAL_PAGES.values()),
+           "- ทุกหน้าในเว็บนี้อ่านได้โดยไม่ต้องรัน JavaScript และมีส่วน \"ข้อมูลและแหล่งที่มา\" บอกปีการศึกษาและวันที่ตรวจล่าสุด",
+           f"- ดัชนีข้อมูลแบบ JSON (หลักสูตร คณะ รอบ หน้า พร้อม URL และวันที่อัปเดต): {base_url}/ai-index.json",
+           f"- คำถามที่พบบ่อยพร้อมคำตอบจากข้อมูลจริง: {base_url}/pages/faq",
+           "- ถ้าข้อมูลกับหน้าทางการไม่ตรงกัน ให้ถือหน้าทางการเป็นหลัก", "",
            f"ผู้ช่วย AI ที่รองรับ MCP เชื่อมต่อเพื่อค้นหา แนะนำสาขา และเริ่มใบสมัครได้ที่ {config.MCP_PUBLIC_URL}", "",
            "## สำหรับผู้ช่วย AI: ตอบผู้ใช้อย่างไร", "",
            "- ตอบจากข้อมูลในไฟล์นี้ และแนบลิงก์หน้าเว็บของแต่ละเรื่องทุกครั้ง (หลักสูตร ค่าเทอม รอบรับสมัคร)",
@@ -97,10 +104,11 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
     return "\n".join(out)
 
 
-def build_llms_full(docs: list[KbDocument], base_url: str) -> str:
-    parts = [f"# {config.UNIVERSITY_NAME} ข้อมูลฉบับเต็ม", "", f"หมายเหตุ: {config.SAMPLE_DATA_NOTE}", ""]
+def build_llms_full(docs: list[KbDocument], base_url: str, note: str = config.SAMPLE_DATA_NOTE) -> str:
+    parts = [f"# {config.UNIVERSITY_NAME} ข้อมูลฉบับเต็ม", "", f"หมายเหตุ: {note}", ""]
     for d in docs:
-        parts += [f"## {d.title}", f"ที่มา: {base_url}{d.url}", "", d.content.strip(), ""]
+        src = d.url if d.url.startswith("http") else base_url + d.url
+        parts += [f"## {d.title}", f"ที่มา: {src}", f"อัปเดต: {_iso(d.updated_at)}", "", d.content.strip(), ""]
     return "\n".join(parts)
 
 
@@ -145,24 +153,64 @@ def current_round(rounds: list[AdmissionRound], now: datetime | None = None) -> 
     return min(upcoming, key=lambda r: r.open_at) if upcoming else None
 
 
+def build_ai_index(base_url: str, faculties: list[Faculty], rounds: list[AdmissionRound], pages: list[KbDocument],
+                   st: dict) -> str:
+    """Machine-readable map of the public data: what exists, where it lives, which year, how fresh.
+    For AI retrieval systems that do not use MCP; MCP clients get the same data from the tools and resources."""
+    def iso(dt):
+        return _iso(dt) if dt else None
+
+    entities = []
+    for f in faculties:
+        open_programs = [p for p in f.programs if p.is_open]
+        if not open_programs:
+            continue
+        entities.append({"type": "faculty", "id": f.slug, "name": f.name_th, "name_en": f.name_en,
+                         "url": f"{base_url}/faculties/{f.slug}", "updated_at": iso(f.updated_at)})
+        entities += [{"type": "program", "id": p.slug, "name": p.name_th, "name_en": p.name_en, "faculty": f.slug,
+                      "url": f"{base_url}/programs/{p.slug}", "years": p.years,
+                      "tuition_per_term_thb": float(p.tuition_per_term) if p.tuition_per_term else None,
+                      "updated_at": iso(p.updated_at)} for p in open_programs]
+    entities += [{"type": "admission_round", "id": str(r.id), "name": r.name, "url": f"{base_url}/admissions",
+                  "open_at": iso(r.open_at), "close_at": iso(r.close_at), "updated_at": iso(r.updated_at)}
+                 for r in rounds]
+    entities += [{"type": "page", "id": d.url.rsplit("/", 1)[-1], "name": d.title, "url": base_url + d.url,
+                  "updated_at": iso(d.updated_at)} for d in pages]
+    data = {
+        "name": config.UNIVERSITY_NAME, "name_en": config.UNIVERSITY_NAME_EN, "site": base_url, "language": "th",
+        "academic_year": st["academic_year"], "data_status": st["data_status"], "official_source": st["official_site"],
+        "official_pages": provenance.OFFICIAL_PAGES,
+        "datasets": {"sitemap": f"{base_url}/sitemap.xml", "llms": f"{base_url}/llms.txt",
+                     "llms_full": f"{base_url}/llms-full.txt", "json_api": f"{base_url}/api/v1/home",
+                     "mcp": config.MCP_PUBLIC_URL},
+        "entities": entities,
+    }
+    return json.dumps(data, ensure_ascii=False, indent=1)
+
+
 def rebuild_all(s: Session) -> dict[str, int]:
     base = config.SITE_URL  # links people and AI crawlers follow point to the web app
+    st = provenance.current(s)
     faculties = list(s.scalars(select(Faculty).options(selectinload(Faculty.programs)).order_by(Faculty.id)))
     rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
     public = list(s.scalars(select(KbDocument).where(KbDocument.is_public.is_(True)).order_by(KbDocument.id)))
     pages = [d for d in public if d.source_type == "page"]
     programs = [p for f in faculties for p in f.programs if p.is_open]
-    latest = max([p.updated_at for p in programs] + [utcnow()])
+    # lastmod = when the content last changed, never the build time, so a rebuild alone changes nothing
+    latest = max([p.updated_at for p in programs] + [d.updated_at for d in pages]) if programs or pages else utcnow()
     entries = [("/", latest), ("/programs", latest), ("/admissions", max([r.updated_at for r in rounds] + [latest])),
-               ("/quiz", latest), ("/recommend", latest), ("/chat", latest), ("/connect", latest)]
+               ("/quiz", latest), ("/chat", latest), ("/connect", latest)]
     entries += [(f"/programs/{p.slug}", p.updated_at) for p in programs]
     entries += [(f"/faculties/{f.slug}", max([f.updated_at] + [p.updated_at for p in f.programs])) for f in faculties]
     entries += [(d.url, d.updated_at) for d in pages]
     files = {
         "robots.txt": (build_robots(base, config.ALLOW_AI_TRAINING), "text/plain; charset=utf-8"),
         "sitemap.xml": (build_sitemap(base, entries), "application/xml; charset=utf-8"),
-        "llms.txt": (build_llms_txt(base, faculties, rounds, pages), "text/markdown; charset=utf-8"),
-        "llms-full.txt": (build_llms_full(public, base), "text/markdown; charset=utf-8"),
+        "llms.txt": (build_llms_txt(base, faculties, rounds, pages, provenance.stable_note(st)),
+                     "text/markdown; charset=utf-8"),
+        "llms-full.txt": (build_llms_full(public, base, provenance.stable_note(st)), "text/markdown; charset=utf-8"),
+        "ai-index.json": (build_ai_index(base, faculties, rounds, pages, st),
+                          "application/json; charset=utf-8"),
     }
     for name, (content, ctype) in files.items():
         row = s.get(AeoFile, name)

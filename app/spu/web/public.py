@@ -137,6 +137,11 @@ def llms_full():
     return _aeo("llms-full.txt")
 
 
+@router.get("/ai-index.json", include_in_schema=False)
+def ai_index():
+    return _aeo("ai-index.json")
+
+
 # --- JSON API ----------------------------------------------------------------------
 @router.get("/api/programs")
 def api_programs(request: Request):
