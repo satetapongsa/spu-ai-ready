@@ -1,0 +1,27 @@
+name: production-check
+
+# What search engines, AI crawlers and MCP clients get from the live site, every morning (Bangkok time).
+# Reads public pages only. A pass here does not mean Google has indexed the pages or that AI apps cite them.
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q -r app/requirements.txt
+      - name: AEO check (pages, robots, sitemap, llms.txt, JSON-LD)
+        working-directory: app
+        run: python scripts/aeo_check.py https://spu-ai-ready.spu-th.workers.dev
+      - name: Both paths (website without JavaScript, MCP) agree, and the fallback works
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: python scripts/dual_path_check.py https://spu-ai-ready.spu-th.workers.dev https://spu-mcp.onrender.com/mcp 5
