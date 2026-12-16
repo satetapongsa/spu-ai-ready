@@ -27,6 +27,7 @@ import json
 import anyio
 import logging
 import os
+import re
 import time
 from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
@@ -45,7 +46,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError as SdkToolError
 from pydantic import ValidationError
 
-from . import config, oauth, services
+from . import apply_form, config, oauth, services
 from . import match as matcher
 from .assessment import AnswerError
 from . import gateway_client as gw
@@ -112,8 +113,16 @@ _INSTRUCTIONS = (
     "check_faculty_match(answer_code=...). Use recommend_programs only when the user already described their "
     "interests in their own words.\n"
     "AFTER THE QUIZ: when a quiz result arrives (a message starting 'ผลแบบทดสอบหาคณะที่ใช่ของฉัน' or a "
-    "check_faculty_match result), congratulate in one or two lines and call guide_next_step(stage='after_quiz', "
-    "program=<rank 1 program name>, second=<rank 2 program name>).\n"
+    "check_faculty_match result), call guide_next_step(stage='after_quiz', program=<rank 1 name>, "
+    "program_id=<rank 1 slug>, second=<rank 2 name>). Then write: congratulations in one line, the rank 1 program "
+    "and its tuition, and the scholarships the user can request for it from that result (scholarships, "
+    "scholarships_url; ทุนเรียนดี needs GPAX 3.25 or more), never promising a grant. The buttons lead on: the first "
+    "one starts the application for the rank 1 program.\n"
+    "APPLY FOR THE QUIZ PROGRAM: a message like 'เริ่มสมัครเรียนที่สาขา... (slug: x)' means open the application with "
+    "program=x (the form starts on that program and the user can still change it there).\n"
+    "AFTER APPLYING: when an application was sent or saved (a message starting 'ส่งใบสมัคร' or 'บันทึกใบสมัคร', or a "
+    "submit result), thank the user in one line and call guide_next_step(stage='after_apply', program=<program>): "
+    "retake the quiz, see other scholarships, or follow the application.\n"
     "AFTER DETAILS: after answering about a program's details, tuition or scholarships, call "
     "guide_next_step(stage='after_info', program=<that program name>). When the user picks 'ลงทะเบียนข้อมูลไว้ก่อน', "
     "open the application the same way as APPLY: what they send without the PDF files is kept as a draft.\n"
@@ -280,14 +289,14 @@ NEXT_PROMPTS: dict[str, list[str]] = {
     "get_admission_rounds": ["สมัครรอบนี้เลย", SCHOLARSHIP_PROMPT, "ต้องใช้เอกสารอะไรบ้าง",
                              "ยังไม่รู้จะเลือกสาขาไหน ขอทำแบบทดสอบ"],
     "recommend_programs": ["สมัครสาขาอันดับ 1 เลย", "ขอรายละเอียดสาขาอันดับ 1", "ทำแบบทดสอบ 11 ข้อเพื่อผลที่แม่นขึ้น"],
-    "check_faculty_match": ["สมัครสาขาอันดับ 1 เลย", "ค่าเทอมและทุนของสาขาอันดับ 1", "ขอรายละเอียดสาขาอันดับ 1",
-                            "เปรียบเทียบอันดับ 1 กับอันดับ 2"],
+    "check_faculty_match": ["เริ่มสมัครเรียนที่สาขาอันดับ 1 เลย", "ดูทุนที่ขอได้ของสาขาอันดับ 1",
+                            "ขอรายละเอียดสาขาอันดับ 1", "เปรียบเทียบอันดับ 1 กับอันดับ 2"],
     "apply_for_program": ["สมัครในแชตเลย", "ขอทุนไปพร้อมกับใบสมัครได้ไหม", "ต้องเตรียมเอกสารอะไรบ้าง"],
     "start_application": ["เปิดใบสมัครกรอกต่อให้ครบ", "แนบ ปพ.1 และรูปถ่าย (PDF)", "เลือกทุนในใบสมัคร"],
     "open_application_form": ["ทุนแต่ละแบบต่างกันยังไง เลือกแบบไหนดี", "ต้องเตรียมเอกสารอะไรบ้าง", "ดูสถานะใบสมัคร"],
-    "submit_application_form": ["แนบ ปพ.1 และรูปถ่าย (PDF)", "ดูสถานะใบสมัคร"],
+    "submit_application_form": ["แนบ ปพ.1 และรูปถ่าย (PDF)", "ดูทุนอื่น ๆ เพิ่มเติม", "ทำแบบทดสอบใหม่", "ดูสถานะใบสมัคร"],
     "upload_document": ["ส่งใบสมัครเลย", "ยังขาดเอกสารอะไรอีก"],
-    "submit_application": ["ดูสถานะใบสมัคร", "ต้องทำอะไรต่อหลังส่งใบสมัคร"],
+    "submit_application": ["ดูทุนอื่น ๆ เพิ่มเติม", "ทำแบบทดสอบใหม่", "ดูสถานะใบสมัคร"],
     "get_application_status": ["ต้องทำอะไรต่อ", "แนบเอกสารเพิ่ม"],
 }
 
@@ -471,11 +480,13 @@ def check_faculty_match(
                     "(สาขา คณะ % เข้ากัน ใจชอบ พร้อมเรียน แท่ง bar จาก chart) เหตุผล และทักษะที่ควรฝึก (tip) พร้อมลิงก์ url "
                     "บอกว่าเป็นแบบทดสอบเบื้องต้น และให้ลิงก์ result_url เพื่อเปิดดูผลเดียวกันบนเว็บ (ส่งต่อให้ผู้ปกครองได้) "
                     "ห้ามตั้งคำถามหรือแบบทดสอบเพิ่มเอง แล้วเรียก guide_next_step(stage='after_quiz', program=ชื่อสาขาอันดับ 1, "
-                    "second=ชื่อสาขาอันดับ 2) ให้ผู้ใช้กดเลือกขั้นต่อไป (ถ้าเรียกไม่ได้ ใช้ next_prompts ตามตัวอักษร)")
+                    "program_id=slug อันดับ 1, second=ชื่อสาขาอันดับ 2) แนะนำค่าเทอมและทุนที่ขอได้ของสาขาอันดับ 1 จากผลนั้น "
+                    "ให้ผู้ใช้กดเลือกขั้นต่อไป (ถ้าเรียกไม่ได้ ใช้ next_prompts ตามตัวอักษร)")
     names = [f["name_th"] for f in data["top"]]
     if names:  # the same choices as the buttons under the result in the quiz form (short label, full message)
-        steps = [("สมัครสาขาอันดับ 1 เลย", f"สมัครสาขา{names[0]}เลย"),
-                 ("ค่าเทอมและทุน", f"ค่าเทอมและทุนที่ขอได้ของสาขา{names[0]}"),
+        slug = data["top"][0].get("slug")
+        steps = [("เริ่มสมัครเรียนที่สาขานี้เลย", f"เริ่มสมัครเรียนที่สาขา{names[0]}เลย" + (f" (slug: {slug})" if slug else "")),
+                 ("ดูทุนที่ขอได้ของสาขานี้", f"ขอดูทุนที่ขอได้ของสาขา{names[0]}"),
                  *([("เทียบอันดับ 1 กับ 2", f"เปรียบเทียบสาขา{names[0]}กับสาขา{names[1]}")] if len(names) > 1 else []),
                  ("รอบรับสมัคร", "รอบรับสมัครที่เปิดอยู่ตอนนี้")]
         data["next_steps"] = [{"label": label, "say": say} for label, say in steps]
@@ -495,7 +506,7 @@ GPAX_RANGES = ["ต่ำกว่า 2.50", "2.50–2.99", "3.00–3.24", "3.25
 
 
 def next_step_choices(stage: str, program: str = "", second: str = "", question: str = "",
-                      options: list[str] | None = None) -> dict:
+                      options: list[str] | None = None, program_id: str = "") -> dict:
     p = program.strip()[:120]
     of = f"สาขา{p}" if p else "สาขาที่สนใจ"
     show = ("ถ้าแอปแสดงปุ่มของเครื่องมือนี้ได้ ไม่ต้องพิมพ์ตัวเลือกซ้ำ ถ้าแสดงไม่ได้ ให้พิมพ์คำถามแล้วตัวเลือกเป็นรายการ"
@@ -512,12 +523,18 @@ def next_step_choices(stage: str, program: str = "", second: str = "", question:
             raise ToolError("stage='ask' ต้องมี question และ options อย่างน้อย 2 ข้อ")
         return {"stage": stage, "question": question.strip()[:160],
                 "choices": [{"label": o, "say": o} for o in opts], "how_to_show": show}
+    slug = program_id.strip()[:80] if re.fullmatch(r"[a-z0-9-]{1,80}|\d{1,9}", program_id.strip()) else ""
     if stage == "after_quiz":
-        question = f"สมัครเรียน{of} ที่ใช่สำหรับคุณเลยไหม"
-        choices = [("สมัครเรียนสาขานี้เลย", f"สมัครเรียน{of}เลย"),
-                   ("รายละเอียดหลักสูตรและทุนการศึกษา", f"ขอรายละเอียดหลักสูตรและทุนการศึกษาของ{of}")]
+        question = f"{of} คืออันดับ 1 ของคุณ เริ่มสมัครเลยไหม"
+        choices = [("เริ่มสมัครเรียนที่สาขานี้เลย", f"เริ่มสมัครเรียนที่{of}เลย" + (f" (slug: {slug})" if slug else "")),
+                   ("ดูทุนที่ขอได้ของสาขานี้", f"ขอดูทุนที่ขอได้ของ{of}")]
         if second.strip():
             choices.append(("เทียบกับอันดับ 2", f"เปรียบเทียบ{of}กับสาขา{second.strip()[:120]}"))
+    elif stage == "after_apply":
+        question = "ทำอะไรต่อดี"
+        choices = [("ดูทุนอื่น ๆ เพิ่มเติม", "ขอดูทุนการศึกษาอื่น ๆ ของมหาวิทยาลัยศรีปทุมเพิ่มเติม"),
+                   ("ทำแบบทดสอบใหม่", "ขอทำแบบทดสอบหาคณะที่ใช่ใหม่"),
+                   ("ติดตามสถานะใบสมัคร", "ดูสถานะใบสมัครของฉัน")]
     else:  # after_info
         question = f"พร้อมสมัคร{of}หรือยัง"
         choices = [("เริ่มสมัครเรียนเลย", f"เริ่มสมัครเรียน{of}เลย"),
@@ -534,12 +551,15 @@ def _guide_tool(fn):
 @_guide_tool
 @logged("guide_next_step")
 def guide_next_step(
-    stage: Annotated[Literal["after_quiz", "after_info", "scholarship_profile", "ask"],
+    stage: Annotated[Literal["after_quiz", "after_info", "after_apply", "scholarship_profile", "ask"],
                      Field(description="after_quiz = ได้ผลแบบทดสอบแล้ว, after_info = ตอบรายละเอียดสาขา ค่าเทอม หรือทุนแล้ว, "
+                                       "after_apply = ส่งหรือบันทึกใบสมัครแล้ว, "
                                        "scholarship_profile = ถามระดับชั้นและ GPAX ก่อนประเมินทุน, "
                                        "ask = คำถามแบบเลือกตอบอื่น ๆ ที่ต้องถามผู้ใช้ (ใส่ question และ options)")],
     program: Annotated[str, Field(max_length=120, description="ชื่อสาขาที่คุยอยู่ (อันดับ 1 ของผลแบบทดสอบ)")] = "",
     second: Annotated[str, Field(max_length=120, description="(ไม่บังคับ) ชื่อสาขาอันดับ 2 สำหรับปุ่มเปรียบเทียบ")] = "",
+    program_id: Annotated[str, Field(max_length=80, description="slug หรือ id ของสาขาอันดับ 1 (จากผลแบบทดสอบ) "
+                                                                 "ใช้เติมสาขาในใบสมัครและดึงค่าเทอมกับทุน")] = "",
     question: Annotated[str, Field(max_length=160, description="เฉพาะ stage=ask: คำถาม")] = "",
     options: Annotated[Optional[list[str]], Field(max_length=6, description="เฉพาะ stage=ask: ตัวเลือก 2-6 ข้อ")] = None,
     ctx: Context = None,  # type: ignore[assignment]
@@ -547,8 +567,28 @@ def guide_next_step(
     """ปุ่มขั้นต่อไปที่พาผู้ใช้ไปสมัครเรียนหรือขอทุน เรียกทันทีหลังได้ผลแบบทดสอบหาคณะที่ใช่ (stage=after_quiz)
     และหลังตอบรายละเอียดหลักสูตร ค่าเทอม หรือทุนของสาขา (stage=after_info) ผู้ใช้กดปุ่มแล้วข้อความนั้นจะส่งเข้าแชต
     ก่อนประเมินทุนให้ถามระดับชั้นและเกรดด้วย stage=scholarship_profile และคำถามแบบเลือกตอบอื่นใช้ stage=ask
-    ใช้แทนการพิมพ์คำถามหรือตัวเลือกเอง"""
-    return next_step_choices(stage, program, second, question, options), 1, stage
+    ใช้แทนการพิมพ์คำถามหรือตัวเลือกเอง หลังส่งใบสมัครแล้วใช้ stage=after_apply"""
+    out = next_step_choices(stage, program, second, question, options, program_id)
+    if stage in ("after_quiz", "after_info") and program_id.strip():
+        out.update(_scholarship_hint(ctx, program_id.strip()[:80]))
+    return out, 1, stage
+
+
+def _scholarship_hint(ctx: Context | None, key: str) -> dict:
+    """Tuition of the program and the scholarships its application can ask for (part 6 of the form)."""
+    try:
+        data = _gw(ctx, "GET", f"/programs/{quote(key, safe='')}")
+    except ToolError:
+        return {}
+    p = data["program"]
+    fee = (f"ค่าเล่าเรียนเฉลี่ยประมาณ {p['tuition_per_term_thb']:,.0f} บาทต่อภาค" if p.get("tuition_per_term_thb")
+           else "มหาวิทยาลัยยังไม่ได้ประกาศค่าเล่าเรียนของหลักสูตรนี้")
+    return {"top_program": {"name_th": p["name_th"], "slug": p["slug"], "id": p["id"], "tuition": fee, "url": p["url"]},
+            "scholarships": [x for x in apply_form.SCHOLARSHIPS if x != "ไม่ประสงค์รับทุน"],
+            "scholarship_rule": "ทุนเรียนดีต้องมี GPAX 3.25 ขึ้นไป ทุนอื่นดูเงื่อนไขที่หน้าทุนการศึกษา "
+                                "เลือกทุนได้ในใบสมัครส่วนที่ 6 (กยศ. ส่วนที่ 5) ไม่รับประกันว่าจะได้ทุน",
+            "scholarships_url": f"{config.SITE_URL}/pages/scholarships",
+            "provenance": data.get("provenance")}
 
 
 def _public_only_tool(fn):
@@ -804,8 +844,9 @@ def _menu(title: str, items: list[str]) -> str:
             description="เมนูเริ่มต้น: หาคณะที่ใช่ ดูสาขา ค่าเทอมและทุน รอบรับสมัคร หรือสมัครเรียน")
 def start() -> str:
     return (f"ช่วยฉันหาคณะที่ใช่และสมัครเรียนที่{config.UNIVERSITY_NAME} (SPU) เรียก get_faculty_quiz ทันที "
-            "ได้ผลแล้วเรียก guide_next_step(stage='after_quiz') ให้ฉันกดเลือก พาฉันไปจนสมัครเรียนหรือขอทุนได้ "
-            "ห้ามแต่งคำถามเพิ่มเอง")
+            "ได้ผลแล้วเรียก guide_next_step(stage='after_quiz', program_id=slug อันดับ 1) บอกค่าเทอมและทุนที่ขอได้ของสาขาอันดับ 1 "
+            "ให้ฉันกดปุ่มเริ่มสมัครเรียนที่สาขานั้น (ฟอร์มเลือกสาขาไว้ให้ เปลี่ยนได้) ส่งใบสมัครแล้วเรียก "
+            "guide_next_step(stage='after_apply') ให้ฉันเลือกดูทุนอื่นหรือทำแบบทดสอบใหม่ ห้ามแต่งคำถามเพิ่มเอง")
 
 
 @mcp.prompt(name="find_my_major", title="ช่วยหาคณะที่ใช่",
@@ -818,8 +859,8 @@ def find_my_major() -> str:
         "แล้วรอฉันพิมพ์คำตอบบรรทัดเดียว เช่น 1B 2A 3C ...\n"
         "3. ส่งคำตอบไป check_faculty_match(answer_code=...)\n"
         "4. แสดงผล: 'คุณคือสาย...' ตารางคณะที่ใช่ 3 อันดับ พร้อม % เข้ากัน ใจชอบ พร้อมเรียน แท่งกราฟ เหตุผล ทักษะที่ควรฝึก และลิงก์\n"
-        "5. ปิดท้ายด้วยตัวเลือกต่อไปจาก next_prompts ให้ฉันกดหรือพิมพ์เลข ข้อแรกคือสมัครสาขาอันดับ 1 "
-        "และมีข้อดูค่าเทอมกับทุนที่ขอได้\n"
+        "5. บอกค่าเทอมและทุนที่ขอได้ของสาขาอันดับ 1 แล้วปิดท้ายด้วยตัวเลือกจาก next_prompts ให้ฉันกดหรือพิมพ์เลข "
+        "ข้อแรกคือเริ่มสมัครเรียนที่สาขาอันดับ 1\n"
         "ห้ามถามชื่อ เลขบัตรประชาชน เบอร์โทร หรือที่อยู่"
     )
 
