@@ -1,12 +1,12 @@
 """Tables. Group 1 = public university data, group 2 = knowledge base, group 3 = personal data and logs."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, Numeric, SmallInteger, String,
+from sqlalchemy import (JSON, Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric, SmallInteger, String,
                         Text, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -101,6 +101,18 @@ class AeoFile(Base):
     content: Mapped[str] = mapped_column(Text)
     content_type: Mapped[str] = mapped_column(String(60))
     built_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
+class AiVisit(Base):
+    """GEO counters: requests from AI crawlers and visits referred by AI apps, per day, agent and page. No IP."""
+    __tablename__ = "ai_visits"
+    __table_args__ = (UniqueConstraint("day", "kind", "agent", "path"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    agent: Mapped[str] = mapped_column(String(40))
+    path: Mapped[str] = mapped_column(String(200))
+    count: Mapped[int] = mapped_column(Integer, default=0)
 
 
 # --- 3. people, applications, logs ---------------------------------------------
