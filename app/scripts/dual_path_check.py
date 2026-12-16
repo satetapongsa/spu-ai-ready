@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -20,6 +21,7 @@ SITE = (sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CHECK_SITE", "http
 os.environ["SITE_URL"] = SITE.rstrip("/")  # before spu.config is imported: only this site may be fetched
 MCP = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHECK_MCP", "https://spu-mcp.onrender.com/mcp")
 COUNT = int(sys.argv[3]) if len(sys.argv) > 3 else 5
+PAUSE_S = 1.5
 
 import httpx  # noqa: E402
 
@@ -41,7 +43,9 @@ def main() -> None:
     web = retrieval.Retriever(mcp=None)
     via_mcp = retrieval.Retriever(mcp=lambda tool, args: retrieval.call_mcp_tool(tool, args, MCP, timeout=60),
                                   retries=1)
-    for slug in slugs:
+    for n, slug in enumerate(slugs):
+        if n:
+            time.sleep(PAUSE_S)  # stay under the public MCP limit (RATE_PUBLIC_PER_MIN, 60 a minute)
         w = web.program(slug)
         # tuition may be unpublished (the page then says so); name and length of study must always be there
         ok(w.via == "web" and bool(w.facts.get("name_th")) and bool(w.facts.get("years")), f"{slug}: readable without JS")

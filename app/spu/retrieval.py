@@ -177,7 +177,8 @@ def mcp_program_problems(data: dict) -> list[str]:
     """Why an MCP answer cannot be used as is; empty when it can."""
     p = data.get("program") if isinstance(data, dict) else None
     if not p:
-        return ["mcp: empty result"]
+        err = data.get("error") if isinstance(data, dict) else None
+        return [f"mcp: {str(err)[:120]}" if err else "mcp: empty result"]
     missing = [k for k in ("name_th", "years", "url") if not p.get(k)]
     out = [f"mcp: missing {', '.join(missing)}"] if missing else []
     pv = data.get("provenance") or {}
