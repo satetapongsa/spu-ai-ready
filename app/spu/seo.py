@@ -7,12 +7,13 @@ Everything here is built from public data only, and every text value is HTML-esc
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from html import escape
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import aeo, config
+from . import aeo, answers, config, provenance
 from . import match as matcher
 from .assessment import AnswerError
 from .knowledge import tuition_th
@@ -29,8 +30,6 @@ STATIC = {
     "/quiz": ("แบบทดสอบหาคณะที่ใช่ เรียนต่ออะไรดี",
               "ตอบ 11 ข้อใน 2 นาที 5 ข้อแรกถามว่าชอบแบบไหน อีก 6 ข้อเป็นโจทย์สั้น ๆ วัดทักษะ "
               "ได้คณะและสาขาของมหาวิทยาลัยศรีปทุมที่ทั้งชอบและพร้อมเรียน ไม่ต้องสมัครสมาชิก"),
-    "/recommend": ("แนะนำสาขาที่เหมาะกับคุณ",
-                   "บอกสิ่งที่ชอบและสิ่งที่ถนัด ระบบแนะนำสาขาของมหาวิทยาลัยศรีปทุมที่เข้ากันพร้อมเหตุผล"),
     "/chat": ("ถามแชทบอทเรื่องเรียนต่อ",
               "ถามเรื่องหลักสูตร ค่าเล่าเรียน ทุน และการสมัครเรียน ตอบจากข้อมูลของมหาวิทยาลัยพร้อมลิงก์แหล่งที่มา"),
     "/connect": ("ถามเรื่องเรียนต่อผ่าน ChatGPT หรือ Claude",
@@ -69,7 +68,34 @@ def _result(path: str, title: str, description: str, body: str, jsonld: list[dic
             "og_type": og_type, "site_name": SITE_NAME, "locale": "th_TH",
             "image": f"{config.SITE_URL}/og-share.png", "image_alt": f"{SITE_NAME}: เรียนต่อ{config.UNIVERSITY_NAME}",
             "verification": verification() if path == "/" else {},
-            "jsonld": [aeo.jsonld_script(j) for j in (jsonld or [])], "body_html": body}
+            "jsonld": [aeo.jsonld_script(j) for j in (jsonld or [])],
+            "body_html": f"<main>{_NAV}{body}</main>" if body and status == 200 else body}
+
+
+# links on every pre-rendered page, so a crawler that lands anywhere reaches the main facts
+_NAV = ('<nav aria-label="เมนูหลัก"><a href="/">หน้าแรก</a> · <a href="/programs">หลักสูตร</a> · '
+        '<a href="/admissions">รอบรับสมัคร</a> · <a href="/pages/fees">ค่าเทอม</a> · '
+        '<a href="/pages/scholarships">ทุนการศึกษา</a> · <a href="/pages/faq">คำถามที่พบบ่อย</a> · '
+        '<a href="/quiz">แบบทดสอบหาคณะ</a></nav>')
+_STATE_TH = {"open": "เปิดรับอยู่", "upcoming": "ยังไม่เปิด", "closed": "ปิดรับแล้ว"}
+
+
+def _time(dt) -> str:
+    return f'<time datetime="{dt.isoformat()}">{_date(dt)}</time>'
+
+
+def _sources_html(st: dict, urls: list[str], updated=None) -> str:
+    """Academic year, when the facts were last checked against www.spu.ac.th, and the official pages."""
+    when = ""
+    if st.get("synced_at"):
+        synced = datetime.fromisoformat(st["synced_at"].replace("Z", "+00:00"))
+        when = f" · ตรวจกับเว็บไซต์ทางการล่าสุด {_time(synced)}"
+    changed = f" · ข้อมูลเปลี่ยนล่าสุด {_time(updated)}" if updated else ""
+    flag = (" · ข้อมูลตัวอย่าง ยังไม่ใช่ข้อมูลทางการ" if st["data_status"] == "sample"
+            else "" if st["fresh"] else " · ข้อมูลอาจไม่เป็นปัจจุบัน")
+    links = "".join(f'<li><a href="{escape(u)}">{escape(u)}</a></li>' for u in urls)
+    return (f'<section><h2>ข้อมูลและแหล่งที่มา</h2><p>ปีการศึกษา {escape(st["academic_year"])}{when}{changed}{flag}</p>'
+            f"<ul>{links}</ul></section>")
 
 
 def verification() -> dict[str, str]:
@@ -84,8 +110,20 @@ def _program_links(programs: list[Program]) -> str:
 
 
 def _rounds_html(rounds: list[AdmissionRound]) -> str:
-    return "<ul>" + "".join(f"<li><b>{escape(r.name)}</b> {_date(r.open_at)} ถึง {_date(r.close_at)}: "
-                            f"{escape(r.requirements)}</li>" for r in rounds) + "</ul>"
+    rows = "".join(f'<tr><th scope="row">{escape(r.name)}</th><td>{_time(r.open_at)}</td><td>{_time(r.close_at)}</td>'
+                   f'<td>{_STATE_TH[round_dict(r)["state"]]}</td><td>{escape(r.requirements)}</td></tr>' for r in rounds)
+    return ('<table><thead><tr><th scope="col">รอบ</th><th scope="col">เปิดรับ</th><th scope="col">ปิดรับ</th>'
+            f'<th scope="col">สถานะ</th><th scope="col">คุณสมบัติ</th></tr></thead><tbody>{rows}</tbody></table>')
+
+
+def _programs_table(programs: list[Program]) -> str:
+    """Side by side, so a question like "compare A and B" has its answer in one table."""
+    rows = "".join(f'<tr><th scope="row"><a href="/programs/{escape(p.slug)}">{escape(p.name_th)}</a></th>'
+                   f"<td>{escape(p.degree)}</td><td>{p.years} ปี</td>"
+                   f"<td>{f'{p.tuition_per_term:,.0f}' if p.tuition_per_term else 'ยังไม่ประกาศ'}</td></tr>"
+                   for p in programs)
+    return ('<table><thead><tr><th scope="col">หลักสูตร</th><th scope="col">ปริญญา</th><th scope="col">ระยะเวลา</th>'
+            f'<th scope="col">ค่าเล่าเรียนเฉลี่ยต่อภาค (บาท)</th></tr></thead><tbody>{rows}</tbody></table>')
 
 
 def _faculties(s: Session) -> list[Faculty]:
@@ -119,6 +157,37 @@ def _faq_html(faq: list[tuple[str, str]]) -> str:
     return "<h2>คำถามที่พบบ่อย</h2>" + "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in faq)
 
 
+_FEE_LINE = re.compile(r"^(.+?): เทอม 1 ([\d,]+) บาท, เทอม 2 ([\d,]+) บาท(?:, ตลอดหลักสูตรประมาณ ([\d,]+) บาท)?$")
+_URL = re.compile(r"(https?://[^\s<]+)")
+
+
+def _linked(text: str) -> str:
+    """Escape, then turn bare http(s) addresses into links (only addresses written by the sync are in these pages)."""
+    return _URL.sub(lambda m: f'<a href="{m.group(1)}">{m.group(1)}</a>', escape(text))
+
+
+def _page_body(content: str, faq: list[tuple[str, str]]) -> str:
+    """Info page text as HTML: a question and answer per section for the FAQ, a table for the tuition lines."""
+    if faq:
+        return "".join(f"<section><h2>{escape(q)}</h2><p>{_linked(a)}</p></section>" for q, a in faq)
+    out, fees = [], []
+    for line in content.splitlines():
+        if not line.strip():
+            continue
+        m = _FEE_LINE.match(line.strip())
+        if m:
+            fees.append(m.groups())
+            continue
+        out.append(f"<p>{_linked(line)}</p>")
+    if fees:
+        rows = "".join(f'<tr><th scope="row">{escape(n)}</th><td>{a}</td><td>{b}</td><td>{c or "–"}</td></tr>'
+                       for n, a, b, c in fees)
+        out.append('<table><thead><tr><th scope="col">หลักสูตร</th><th scope="col">ปี 1 เทอม 1 (บาท)</th>'
+                   '<th scope="col">ปี 1 เทอม 2 (บาท)</th><th scope="col">ตลอดหลักสูตรประมาณ (บาท)</th></tr></thead>'
+                   f"<tbody>{rows}</tbody></table>")
+    return "".join(out)
+
+
 def not_found(path: str) -> dict:
     return _result(path, "ไม่พบหน้านี้", "ไม่พบหน้าที่ต้องการ", "<h1>ไม่พบหน้านี้</h1><p><a href=\"/\">กลับหน้าแรก</a></p>",
                    status=404, index=False)
@@ -138,6 +207,7 @@ MOVED = {
     "/faculties/dm": "/faculties/digitalmedia",
     "/faculties/avi": "/faculties/cath",
     "/skills": "/quiz",  # the skill check joined the quiz
+    "/recommend": "/quiz",  # the interest form joined the quiz too
 }
 
 
@@ -218,7 +288,10 @@ def _page_seo(s: Session, path: str) -> dict:
                 "ถามแชทบอท หรือให้ระบบแนะนำสาขาที่เหมาะกับคุณ")
         body = (f"<h1>เรียนต่อ{escape(uni)} ถามได้ทุกเรื่อง</h1>"
                 f"<p>{SITE_NAME} ({SITE_NAME} Platform, {escape(config.UNIVERSITY_NAME_EN)}) {escape(desc)}</p>"
-                f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs)}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}")
+                f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs)}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}"
+                '<h2>คำถามที่พบบ่อย</h2><p>คณะ หลักสูตร ค่าเทอม ทุน และวิธีสมัคร ตอบไว้ที่ '
+                '<a href="/pages/faq">คำถามที่พบบ่อย</a></p>'
+                + _sources_html(provenance.current(s), list(provenance.OFFICIAL_PAGES.values())))
         site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": base, "inLanguage": "th",
                 "alternateName": [f"{SITE_NAME} Platform", f"SPU AI Ready {uni}"],
                 "potentialAction": {"@type": "SearchAction", "target": f"{base}/search?q={{search_term_string}}",
@@ -229,9 +302,11 @@ def _page_seo(s: Session, path: str) -> dict:
         faculties = _faculties(s)
         body = "<h1>หลักสูตรทั้งหมด</h1>" + "".join(
             f'<h2><a href="/faculties/{escape(f.slug)}">{escape(f.name_th)}</a></h2><p>{escape(f.summary)}</p>'
-            f"{_program_links([p for p in f.programs if p.is_open])}"
-            for f in faculties)
+            f"{_programs_table([p for p in f.programs if p.is_open])}"
+            for f in faculties if any(p.is_open for p in f.programs))
         programs = [p for f in faculties for p in f.programs if p.is_open]
+        body += _sources_html(provenance.current(s), [provenance.OFFICIAL_PAGES["programs"],
+                                                      provenance.OFFICIAL_PAGES["tuition"]])
         items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
             {"@type": "ListItem", "position": i, "url": f"{base}/programs/{p.slug}", "name": p.name_th}
             for i, p in enumerate(programs, 1)]}
@@ -251,17 +326,33 @@ def _page_seo(s: Session, path: str) -> dict:
                  else f"{p.name_th} {SHORT_UNI} ({p.name_en})")
         desc = (f"{p.name_th} ({p.name_en}) {p.faculty.name_th} {uni} เรียน {p.years} ปี {tuition_th(p)} "
                 + (f"สมัคร{rnd.name} ถึง {_date(rnd.close_at)} " if rnd else "") + p.summary)
-        body = (f"<h1>{escape(p.name_th)}</h1><p>{escape(p.name_en)} · {escape(p.faculty.name_th)}</p>"
-                f"<p>{escape(p.summary)}</p><ul><li>ปริญญา: {escape(p.degree)}</li><li>ระยะเวลา: {p.years} ปี</li>"
-                f"<li>{tuition_th(p)}</li>"
-                f"<li>ทักษะที่ได้: {escape(', '.join(k.skill for k in p.skills))}</li>"
-                f"<li>อาชีพหลังจบ: {escape(p.careers)}</li></ul>"
-                f'<p><a href="/faculties/{escape(p.faculty.slug)}">{escape(p.faculty.name_th)}</a> · '
-                f'<a href="/admissions">ดูรอบรับสมัคร</a></p>')
+        st = provenance.current(s)
+        answer = (f"{p.name_th} ({p.name_en}) เป็นหลักสูตร{p.degree} ของ{p.faculty.name_th} {uni} เรียน {p.years} ปี "
+                  f"{tuition_th(p)} ปีการศึกษา {st['academic_year']}"
+                  + (f" สมัครได้ใน{rnd.name} {_date(rnd.open_at)} ถึง {_date(rnd.close_at)}" if rnd else ""))
+        fee = f"{p.tuition_per_term:,.0f} บาท" if p.tuition_per_term else "ยังไม่ประกาศ สอบถามมหาวิทยาลัย"
+        facts = [("คณะ", f'<a href="/faculties/{escape(p.faculty.slug)}">{escape(p.faculty.name_th)}</a>'),
+                 ("ปริญญา", escape(p.degree)), ("ระยะเวลาเรียน", f"{p.years} ปี"),
+                 ("ค่าเล่าเรียนเฉลี่ยต่อภาคการศึกษา", fee), ("ปีการศึกษา", escape(st["academic_year"])),
+                 ("สถานะ", "เปิดรับสมัคร" if p.is_open else "ปิดรับ")]
+        body = (f"<article><h1>{escape(p.name_th)}</h1><p>{escape(p.name_en)} · {escape(p.faculty.name_th)}</p>"
+                f"<p><strong>สรุป:</strong> {escape(answer)}</p>"
+                "<table><tbody>" + "".join(f'<tr><th scope="row">{k}</th><td>{v}</td></tr>' for k, v in facts)
+                + "</tbody></table>"
+                f"<h2>เรียนอะไร</h2><p>{escape(p.summary)}</p>"
+                f"<h2>ทักษะที่ได้</h2><p>{escape(', '.join(k.skill for k in p.skills))}</p>"
+                f"<h2>อาชีพหลังจบ</h2><p>{escape(p.careers) or 'มหาวิทยาลัยยังไม่ได้ระบุ'}</p>")
+        if rnd:
+            body += (f"<h2>คุณสมบัติผู้สมัคร ({escape(rnd.name)})</h2><p>{escape(rnd.requirements)}</p>"
+                     '<p><a href="/admissions">ดูทุกรอบรับสมัคร</a> · '
+                     f'<a href="/apply?program={p.id}">สมัครเรียนหลักสูตรนี้</a> · '
+                     '<a href="/pages/scholarships">ทุนการศึกษา</a></p>')
         related = [o for o in p.faculty.programs if o.id != p.id and o.is_open]
         body += _faq_html(faq)
         if related:
             body += f"<h2>หลักสูตรอื่นใน{escape(p.faculty.name_th)}</h2>{_program_links(related)}"
+        pv = provenance.for_program(p, st)
+        body += _sources_html(st, pv["source_urls"][1:], p.updated_at) + "</article>"
         return _result(path, title, desc, body,
                        [aeo.program_jsonld(p, base, rnd), _faq_jsonld(faq),
                         _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"),
@@ -282,8 +373,14 @@ def _page_seo(s: Session, path: str) -> dict:
         items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
             {"@type": "ListItem", "position": i, "url": f"{base}/programs/{p.slug}", "name": p.name_th}
             for i, p in enumerate(programs, 1)]}
-        body = (f"<h1>{escape(f.name_th)}</h1><p>{escape(f.name_en)}</p><p>{escape(f.summary)}</p>"
-                f"<h2>หลักสูตรที่เปิดสอน</h2>{_program_links(programs)}")
+        body = (f"<article><h1>{escape(f.name_th)}</h1><p>{escape(f.name_en)}</p>"
+                f"<p><strong>สรุป:</strong> {escape(desc)}</p><p>{escape(f.summary)}</p>"
+                f"<h2>หลักสูตรที่เปิดสอน</h2>{_program_links(programs)}"
+                f"<h2>เปรียบเทียบหลักสูตรใน{escape(f.name_th)}</h2>{_programs_table(programs)}"
+                '<p><a href="/admissions">รอบรับสมัคร</a> · <a href="/pages/fees">ค่าเทอมทุกหลักสูตร</a></p>'
+                + _sources_html(provenance.current(s), [provenance.OFFICIAL_PAGES["programs"],
+                                                        provenance.OFFICIAL_PAGES["tuition"]],
+                                max([f.updated_at] + [p.updated_at for p in programs])) + "</article>")
         return _result(path, f"{f.name_th} {SHORT_UNI} ({f.name_en})", desc, body,
                        [org, items, _breadcrumb(base, [home_crumb, ("หลักสูตร", "/programs"), (f.name_th, path)])])
 
@@ -297,20 +394,30 @@ def _page_seo(s: Session, path: str) -> dict:
                    "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
                    "location": {"@type": "VirtualLocation", "url": f"{base}/admissions"},
                    "organizer": {"@type": "CollegeOrUniversity", "name": uni, "url": base}} for r in rounds]
-        return _result(path, f"รอบรับสมัคร TCAS {SHORT_UNI}", desc, f"<h1>รอบรับสมัคร</h1><p>{escape(desc)}</p>{_rounds_html(rounds)}",
+        body = (f"<article><h1>รอบรับสมัคร</h1><p><strong>สรุป:</strong> {escape(desc)}</p>{_rounds_html(rounds)}"
+                '<p><a href="/pages/how-to-apply">ขั้นตอนการสมัคร</a> · <a href="/apply">สมัครออนไลน์</a> · '
+                '<a href="/pages/scholarships">ทุนการศึกษา</a></p>'
+                + _sources_html(provenance.current(s), [provenance.OFFICIAL_PAGES["admissions"]],
+                                max((r.updated_at for r in rounds), default=None)) + "</article>")
+        return _result(path, f"รอบรับสมัคร TCAS {SHORT_UNI}", desc, body,
                        [*events, _breadcrumb(base, [home_crumb, ("รับสมัคร", path)])])
 
     if re.fullmatch(r"/pages/[a-z0-9-]{1,120}", path):
         d = s.scalar(select(KbDocument).where(KbDocument.url == path, KbDocument.is_public.is_(True)))
         if not d:
             return not_found(path)
-        paras = "".join(f"<p>{escape(line)}</p>" for line in d.content.splitlines() if line.strip())
+        faq = answers.parse_faq(d.content) if path == answers.FAQ_URL else []
+        paras = _page_body(d.content, faq)
         article = {"@context": "https://schema.org", "@type": "WebPage", "name": d.title, "url": base + path,
                    "inLanguage": "th", "dateModified": d.fetched_at.isoformat(),
                    "publisher": {"@type": "CollegeOrUniversity", "name": uni, "url": base}}
         title = d.title if "ศรีปทุม" in d.title else f"{d.title} {SHORT_UNI}"
-        return _result(path, title, d.content, f"<h1>{escape(d.title)}</h1>{paras}",
-                       [article, _breadcrumb(base, [home_crumb, (d.title, path)])], og_type="article")
+        desc = faq[0][1] if faq else d.content
+        st = provenance.current(s)
+        body = (f"<article><h1>{escape(d.title)}</h1>{paras}"
+                + _sources_html(st, [], d.updated_at) + "</article>")
+        jsonld = [article, _breadcrumb(base, [home_crumb, (d.title, path)])] + ([_faq_jsonld(faq)] if faq else [])
+        return _result(path, title, desc, body, jsonld, og_type="article")
 
     if path in STATIC:
         title, desc = STATIC[path]
