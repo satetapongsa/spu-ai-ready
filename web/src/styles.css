@@ -684,3 +684,14 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
 .adm-grant p { flex-basis: 100%; margin: 0; }
 .adm-logs code { font-size: .8rem; }
 .adm-logs td.muted { max-width: 360px; overflow-wrap: anywhere; }
+
+/* admin: AEO / GEO tab */
+.geo .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.geo .stats .card { padding: 14px 16px; }
+.geo .stats .big { display: block; font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.geo .stats p { margin: 4px 0 0; }
+.geo h3 { margin: 22px 0 8px; }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks li { margin: 8px 0; }
+.tag.closed { background: var(--warn-soft); color: var(--warn); }
+@media (max-width: 720px) { .geo .stats { grid-template-columns: 1fr 1fr; } }

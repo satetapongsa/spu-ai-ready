@@ -219,12 +219,127 @@ function Logs() {
   );
 }
 
-type Tab = "overview" | "applications" | "users" | "logs";
+interface GeoData {
+  traffic: {
+    days: number; since: string; measured: boolean; note: string;
+    by_kind: Record<string, number>;
+    by_agent: { kind: string; agent: string; count: number }[];
+    top_pages_ai: { path: string; count: number }[];
+    by_day: { day: string; kind: string; count: number }[];
+  };
+  data: { academic_year: string; data_status: string; synced_at: string | null; fresh: boolean };
+  files: { name: string; built_at: string; bytes: number }[];
+  coverage: { open_programs: number; public_pages: number; sitemap_urls: number; faq: boolean };
+  site: string;
+}
+
+const KIND_TH: Record<string, string> = {
+  ai_search: "AI ค้นหาเพื่อตอบ", ai_user: "AI เปิดหน้าตามที่ผู้ใช้ถาม", ai_training: "AI เก็บข้อมูลฝึกโมเดล",
+  search: "Search engine", ai_referral: "คนกดลิงก์มาจากแอป AI", search_referral: "คนกดลิงก์มาจาก Google/Bing",
+};
+const STATUS_TH: Record<string, string> = {
+  sample: "ข้อมูลตัวอย่าง", pending_verification: "คัดลอกจากเว็บทางการ (ยังไม่มีคนตรวจ)", expired: "หมดอายุ",
+};
+
+function Bars({ items }: { items: { label: string; sub?: string; n: number }[] }) {
+  const max = Math.max(1, ...items.map((i) => i.n));
+  return (
+    <ul className="bars">
+      {items.map((i) => (
+        <li key={i.label + (i.sub ?? "")}>
+          <span className="bars-label">{i.label}{i.sub && <code>{i.sub}</code>}</span>
+          <span className="bars-track"><span className="bars-fill" style={{ width: `${(100 * i.n) / max}%` }} /></span>
+          <span className="bars-n">{i.n.toLocaleString("th-TH")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** AEO / GEO: measured AI crawler and AI referral counts, data freshness and the AI files. Nothing estimated. */
+function Geo() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState<GeoData | null>(null);
+  const [err, setErr] = useState<ApiError | null>(null);
+  useEffect(() => {
+    setData(null);
+    api<GeoData>(`/api/v1/admin/geo?days=${days}`).then((r) => { setData(r); setErr(null); }).catch(setErr);
+  }, [days]);
+  if (err) return <ErrorBox error={err} />;
+  if (!data) return <Loading />;
+  const t = data.traffic;
+  const ai = (t.by_kind.ai_search ?? 0) + (t.by_kind.ai_user ?? 0);
+  const checks: [string, boolean, string][] = [
+    ["ข้อมูลสดใหม่ (sync ภายใน 72 ชม.)", data.data.fresh,
+      data.data.synced_at ? `sync ล่าสุด ${new Date(data.data.synced_at).toLocaleString("th-TH")}` : "ยังไม่เคย sync"],
+    ["ข้อมูลมาจากเว็บทางการ", data.data.data_status !== "sample", STATUS_TH[data.data.data_status] ?? data.data.data_status],
+    ["หน้าคำถามที่พบบ่อย /pages/faq", data.coverage.faq, data.coverage.faq ? "มีแล้ว" : "รอ sync ครั้งถัดไป"],
+    ["sitemap.xml มี URL", data.coverage.sitemap_urls > 0, `${data.coverage.sitemap_urls} URL`],
+    ["ไฟล์สำหรับ AI ครบ", ["llms.txt", "llms-full.txt", "ai-index.json", "robots.txt", "sitemap.xml"]
+      .every((n) => data.files.some((f) => f.name === n)), data.files.map((f) => f.name).join(", ")],
+  ];
+  return (
+    <section className="geo">
+      <h2>AEO / GEO</h2>
+      <p className="muted small">{t.note}</p>
+      <div className="chips">
+        {[7, 30, 90].map((d) => (
+          <button key={d} type="button" className={`chip${days === d ? " on" : ""}`} onClick={() => setDays(d)}>{d} วัน</button>
+        ))}
+      </div>
+      <div className="stats">
+        <div className="card"><b className="big">{ai.toLocaleString("th-TH")}</b><p className="muted small">ครั้งที่ AI อ่านหน้าเว็บเพื่อตอบผู้ใช้</p></div>
+        <div className="card"><b className="big">{(t.by_kind.ai_referral ?? 0).toLocaleString("th-TH")}</b><p className="muted small">คนที่กดลิงก์มาจากแอป AI</p></div>
+        <div className="card"><b className="big">{data.coverage.open_programs}</b><p className="muted small">หลักสูตรที่ AI อ่านได้</p></div>
+        <div className="card"><b className="big">{data.coverage.public_pages}</b><p className="muted small">หน้าข้อมูล (ค่าเทอม ทุน FAQ ...)</p></div>
+      </div>
+
+      <h3>ความพร้อม</h3>
+      <ul className="checks">
+        {checks.map(([label, ok, note]) => (
+          <li key={label}><span className={`tag ${ok ? "open" : "closed"}`}>{ok ? "พร้อม" : "ยังไม่พร้อม"}</span> {label}
+            <span className="muted small"> · {note}</span></li>
+        ))}
+      </ul>
+
+      <h3>ใครอ่านเว็บ ({days} วันล่าสุด)</h3>
+      {!t.measured ? <p className="muted">ยังไม่มีข้อมูล ตัวเลขจะขึ้นเมื่อมี AI crawler หรือมีคนกดลิงก์มาจากแอป AI</p> : (
+        <>
+          <Bars items={Object.entries(t.by_kind).filter(([, n]) => n > 0).map(([k, n]) => ({ label: KIND_TH[k] ?? k, n }))} />
+          <h3>แยกตาม AI / เครื่องมือค้นหา</h3>
+          <Bars items={t.by_agent.map((a) => ({ label: a.agent, sub: KIND_TH[a.kind] ?? a.kind, n: a.count }))} />
+          <h3>หน้าที่ AI อ่านหรือส่งคนมามากที่สุด</h3>
+          {t.top_pages_ai.length ? (
+            <Bars items={t.top_pages_ai.map((p) => ({ label: p.path, n: p.count }))} />
+          ) : <p className="muted">ยังไม่มี</p>}
+        </>
+      )}
+
+      <h3>ไฟล์สำหรับ search engine และ AI</h3>
+      <div className="table-wrap card mg-table">
+        <table>
+          <thead><tr><th>ไฟล์</th><th>สร้างล่าสุด</th><th>ขนาด</th></tr></thead>
+          <tbody>{data.files.map((f) => (
+            <tr key={f.name}>
+              <td><a href={`${data.site}/${f.name}`} target="_blank" rel="noopener">{f.name}</a></td>
+              <td className="small">{new Date(f.built_at).toLocaleString("th-TH")}</td>
+              <td className="small">{(f.bytes / 1024).toFixed(1)} KB</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="muted small">คำตอบจากแอป AI (พูดถึง SPU, อ้างลิงก์, ตัวเลขถูก) วัดด้วยชุดคำถามมาตรฐานและรายงาน GEO ใน docs/geo</p>
+    </section>
+  );
+}
+
+type Tab = "overview" | "applications" | "users" | "logs" | "geo";
 const TABS: { id: Tab; label: string; roles: string[] }[] = [
   { id: "overview", label: "ภาพรวมผู้บริหาร", roles: ["executive", "admin"] },
   { id: "applications", label: "ใบสมัคร", roles: ["staff", "executive", "admin"] },
   { id: "users", label: "ผู้ใช้และสิทธิ์", roles: ["admin"] },
   { id: "logs", label: "Log", roles: ["admin"] },
+  { id: "geo", label: "AEO / GEO", roles: ["admin"] },
 ];
 
 /** One place for everything behind the scenes; each role sees only its own tabs (the server checks again). */
@@ -263,6 +378,7 @@ export default function Admin() {
       {tab === "applications" && <ManageApplications embedded />}
       {tab === "users" && <Users />}
       {tab === "logs" && <Logs />}
+      {tab === "geo" && <Geo />}
     </div>
   );
 }
