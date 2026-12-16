@@ -188,6 +188,10 @@ function mountApplyForm(root, data, opts = {}) {
     go.addEventListener("click", () => openLink(r.upload_url || data.manage_url));
     box.append(el("div", { class: "actions" }, go));
     root.replaceChildren(box);
+    // tell the chat, so the assistant offers the next step (other scholarships, a new quiz); no personal data here
+    if (typeof sendToChat === "function") {
+      sendToChat(`${sent ? "ส่งใบสมัคร" : "บันทึกใบสมัครฉบับร่าง"}สาขา${r.program} (${r.round}) แล้ว ขั้นต่อไปทำอะไรดี`).catch(() => {});
+    }
     window.scrollTo(0, 0);
   }
   send.addEventListener("click", async () => {
