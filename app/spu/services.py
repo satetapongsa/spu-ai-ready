@@ -221,7 +221,7 @@ def form_prefill(s: Session, user: User, program_id: int | None = None, round_id
     same = next((a for a in apps if a.program_id == program_id and a.round_id == round_id and a.form), None)
     latest = next((a for a in apps if a.form), None)
     src = same or latest
-    return dict(src.form) if src else {}
+    return apply_form.usable_prefill(dict(src.form)) if src else {}
 
 
 def stage_of(status: str) -> int | None:

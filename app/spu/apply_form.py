@@ -23,8 +23,9 @@ PROVINCES = [
     "สุรินทร์", "หนองคาย", "หนองบัวลำภู", "อ่างทอง", "อำนาจเจริญ", "อุดรธานี", "อุตรดิตถ์", "อุทัยธานี", "อุบลราชธานี",
 ]
 YEARS = [str(y) for y in range(2571, 2559, -1)]  # Buddhist years, newest first
-SCHOLARSHIPS = ["ไม่ประสงค์รับทุน", "ทุนเรียนดี", "ทุนความสามารถพิเศษ (กีฬา ดนตรี ศิลปะ)", "ทุนกิจกรรมและจิตอาสา",
-                "ทุนศิษย์เก่าและพี่น้อง", "ทุนช่วยเหลือค่าครองชีพ"]
+# The scholarship types on the official scholarships page for academic year 2570 (spu.ac.th/scholarships/).
+SCHOLARSHIPS = ["ไม่ประสงค์รับทุน", "ทุน SPU ตัวจริง", "ทุน Influencer", "ทุนคณะ", "ทุน SPU Portfolio", "ทุน SPU โควตา",
+                "ทุนความสามารถพิเศษ (กีฬา ดนตรี การแสดง)", "ทุนเรียนดี"]
 TRANSFER_KINDS = ["เทียบโอนรายบุคคล (จบ ปวส./อนุปริญญา)", "เทียบโอนปริญญาตรีใบที่ 2", "เทียบโอนจากสถาบันอื่น",
                   "ลาออกแล้วเข้าใหม่"]
 
@@ -106,6 +107,12 @@ def schema(chat: bool = False) -> dict:
             return {"key": f["key"], "label": f["label"], "type": "note", "w": f.get("w", 1), "text": CHAT_NOTE[f["key"]]}
         return f
     return {"sections": [{**sec, "fields": [shown(f) for f in sec["fields"]]} for sec in SECTIONS], "defaults": DEFAULTS}
+
+
+def usable_prefill(form: dict) -> dict:
+    """An earlier answer, minus choices that are no longer on the form (e.g. a renamed scholarship): those are asked again."""
+    opts = {f["key"]: f["opts"] for sec in SECTIONS for f in sec["fields"] if f["type"] in ("select", "radio")}
+    return {k: v for k, v in form.items() if k not in opts or v in opts[k]}
 
 
 def _thai_id_ok(v: str) -> bool:

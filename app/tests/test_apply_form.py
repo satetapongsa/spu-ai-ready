@@ -69,3 +69,11 @@ def test_send_tool_refuses_without_the_click():
     from spu import mcp_server as m
     out = asyncio.run(m.submit_application_form(program_id=1, round_id=1, form={}, consent=True, confirm=False))
     assert "error" in out and "ยืนยัน" in out["error"]
+
+
+def test_scholarships_follow_the_official_page_and_old_choices_are_asked_again():
+    from spu import apply_form
+    assert apply_form.SCHOLARSHIPS[0] == "ไม่ประสงค์รับทุน" and "ทุน SPU โควตา" in apply_form.SCHOLARSHIPS
+    assert "ทุนช่วยเหลือค่าครองชีพ" not in apply_form.SCHOLARSHIPS
+    old = {"scholarship": "ทุนช่วยเหลือค่าครองชีพ", "scholarship_2": "ทุนเรียนดี", "first_name_th": "สมชาย"}
+    assert apply_form.usable_prefill(old) == {"scholarship_2": "ทุนเรียนดี", "first_name_th": "สมชาย"}
