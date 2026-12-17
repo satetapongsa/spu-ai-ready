@@ -142,7 +142,13 @@ def program_faq(p: Program, rnd: AdmissionRound | None) -> list[tuple[str, str]]
             "ดูทุกรอบได้ที่หน้ารอบรับสมัคร" if rnd else "ดูกำหนดการได้ที่หน้ารอบรับสมัคร")
     faq = [(f"ค่าเทอม{p.name_th} {SHORT_UNI} เท่าไร", fee),
            (f"{p.name_th} เรียนกี่ปี ได้วุฒิอะไร", f"เรียน {p.years} ปี ได้{p.degree} สังกัด{p.faculty.name_th}"),
-           (f"สมัครเรียน{p.name_th} ได้เมื่อไร", when)]
+           (f"สมัครเรียน{p.name_th} ได้เมื่อไร", when),
+           (f"เรียน{p.name_th} ขอทุนอะไรได้บ้าง",
+            f"ทุนของ{SHORT_UNI} ปีการศึกษา {provenance.ACADEMIC_YEAR} มีทุนประจำคณะ ทุน SPU Portfolio ทุน SPU โควตา "
+            f"ทุนความสามารถพิเศษ และทุนเรียนดี {provenance.SCHOLARSHIP_GPAX_RULE} "
+            "เลือกทุนที่สนใจได้ในใบสมัคร เงื่อนไขเต็มดูที่หน้าทุนการศึกษา ไม่มีการรับประกันว่าจะได้ทุน"),
+           (f"ไม่แน่ใจว่าเหมาะกับ{p.name_th} ไหม",
+            "ทำแบบทดสอบหาคณะที่ใช่ 11 ข้อ (ไม่ต้องสมัครสมาชิก) จะได้ 3 สาขาที่เข้ากับคุณพร้อม % เข้ากัน")]
     if p.careers.strip():
         faq.insert(2, (f"จบ{p.name_th} ทำงานอะไรได้บ้าง", p.careers.strip()))
     return faq
@@ -211,6 +217,44 @@ MOVED = {
 }
 
 
+# Example answer sets for the quiz page; their results are computed from the live data, never written by hand.
+QUIZ_EXAMPLES = [("ชอบคอม เกม และแก้โจทย์", "1A2A3A4A5A6C7B8C9C10C11B"),
+                 ("ชอบวาดรูป งานอาร์ต และไอเดียแปลกใหม่", "1B2C3D4B5B6C7B8C9C10C11B"),
+                 ("ชอบเที่ยว เจอคน และอยากทำงานต่างประเทศ", "1D2F3B4C5C6C7B8C9C10C11B"),
+                 ("ชอบขายของ อยากมีธุรกิจของตัวเอง", "1E2D3C4D5C6C7B8C9C10C11B"),
+                 ("ชอบซ่อม ประกอบ และสร้างของที่จับต้องได้", "1F2A3E4E5F6C7B8C9C10C11B"),
+                 ("ชอบติดตามข่าว คดี และอยากช่วยคนด้านกฎหมาย", "1D2D3F4F5D6C7B8C9C10C11B")]
+
+
+def _quiz_examples(s: Session) -> str:
+    infos, rows = program_infos(s), []
+    for label, code in QUIZ_EXAMPLES:
+        try:
+            r = matcher.evaluate({"code": code}, infos)
+        except AnswerError:
+            continue
+        top = ", ".join(f'<a href="/programs/{escape(f["slug"])}">{escape(f["name_th"])}</a> {f["match"]}%' for f in r["top"])
+        rows.append(f'<li>{escape(label)} ({escape(r["type"]["name"])}): {top} · '
+                    f'<a href="/quiz?code={code}">ดูผลเต็ม</a></li>')
+    if not rows:
+        return ""
+    return ("<h2>ตัวอย่างผล</h2><p>ผลจริงจากระบบเมื่อตอบแบบนี้ (ส่วนที่ 2 ตอบถูกทุกข้อ) "
+            "ผลของแต่ละคนขึ้นกับคำตอบทั้ง 11 ข้อ</p><ul>" + "".join(rows) + "</ul>")
+
+
+def _quiz_next_html() -> str:
+    return ("<h2>ได้ผลแล้วทำอะไรต่อ</h2><ol>"
+            "<li>เปิดหน้าสาขาอันดับ 1 ดูค่าเล่าเรียน อาชีพหลังจบ และรอบรับสมัคร</li>"
+            f"<li>ดูทุนที่ขอได้: {escape(provenance.SCHOLARSHIP_GPAX_RULE)} "
+            '(<a href="/pages/scholarships">หน้าทุนการศึกษา</a>)</li>'
+            '<li>กด "เริ่มสมัครเรียนที่สาขานี้เลย" ใบสมัครเลือกสาขาอันดับ 1 ไว้ให้ เปลี่ยนสาขาได้ '
+            '(<a href="/apply">หน้าสมัครเรียน</a> ใช้ลิงก์ /apply?program=รหัสสาขา)</li>'
+            "<li>ส่งใบสมัครแล้ว ดูทุนอื่น ๆ เพิ่มเติม หรือทำแบบทดสอบใหม่ได้ตลอด</li></ol>"
+            "<h2>คิดผลอย่างไร</h2><p>% เข้ากัน = 60% ใจชอบ (จากส่วนที่ 1 เทียบกับลักษณะของแต่ละสาขา) "
+            "+ 40% พร้อมเรียน (จากโจทย์ทักษะส่วนที่ 2) แสดงคณะละ 1 สาขา 3 อันดับ "
+            "เป็นแบบทดสอบเบื้องต้นไว้ดูแนวทาง ไม่ใช่ผลสอบคัดเลือก ระบบไม่เก็บคำตอบ</p>")
+
+
 def _quiz_html(base: str) -> str:
     """All 11 questions in plain HTML, so an AI that reads the page can run the quiz in its own chat."""
     parts, part = [], None
@@ -225,6 +269,25 @@ def _quiz_html(base: str) -> str:
             f'<a href="/quiz?code=1B2A3C4D5A6C7B8A9D10B11C">{escape(base)}/quiz?code=1B2A3C4D5A6C7B8A9D10B11C</a> '
             "(ข้อ 6-11 ข้ามได้ ใส่ - เช่น 9-) หน้านั้นแสดงคณะที่ใช่ 3 อันดับพร้อม % เข้ากัน ส่งลิงก์ให้ผู้ใช้เปิดดูได้</p>"
             + "".join(parts))
+
+
+def _connect_html() -> str:
+    return ("<h2>ChatGPT และ Claude (ต่อ MCP)</h2><ol>"
+            "<li>ในแอป AI เลือกเพิ่ม connector หรือ MCP server แบบ URL</li>"
+            f"<li>ใส่ <code>{escape(config.MCP_PUBLIC_URL)}</code> สำหรับถามข้อมูลและทำแบบทดสอบ (ไม่ต้องเข้าสู่ระบบ)</li>"
+            f"<li>ถ้าอยากกรอกใบสมัครในแชต เพิ่ม <code>{escape(config.MCP_APPLICANT_URL)}</code> แล้วเข้าสู่ระบบเมื่อแอปขอ</li>"
+            '<li>พิมพ์ "SPU" หรือ "เริ่ม" แบบทดสอบ 11 ข้อจะขึ้นมา ได้ผลแล้วมีปุ่มดูทุนและเริ่มสมัครที่สาขาอันดับ 1</li></ol>'
+            "<h2>Gemini และ AI อื่นที่ไม่มี MCP</h2><p>AI จะอ่านหน้าเว็บนี้แทน ข้อมูลหลักสูตร ค่าเล่าเรียน ทุน "
+            'และรอบรับสมัครอยู่ในหน้า HTML ทุกหน้า แบบทดสอบทั้ง 11 ข้ออยู่ที่<a href="/quiz">หน้าแบบทดสอบ</a> '
+            'สรุปทั้งเว็บสำหรับ AI อยู่ที่ <a href="/llms.txt">llms.txt</a> และ <a href="/ai-index.json">ai-index.json</a></p>'
+            "<h2>ข้อมูลที่ไม่ขอในแชต</h2><p>ไม่ขอเลขบัตรประชาชนหรือรหัสผ่านในแชต ผู้สมัครกดยืนยันส่งใบสมัครเอง</p>")
+
+
+def _chat_html() -> str:
+    asks = ["อยากเรียนคอม SPU มีสาขาอะไรบ้าง ค่าเทอมเท่าไร", "ไม่รู้จะเรียนอะไรดี ขอทำแบบทดสอบ",
+            "ทุนเรียนดีต้องใช้เกรดเท่าไร", "รอบรับสมัครที่เปิดอยู่ตอนนี้", "สมัครเรียนต้องใช้เอกสารอะไรบ้าง"]
+    return ("<h2>ตัวอย่างคำถาม</h2><ul>" + "".join(f"<li>{escape(a)}</li>" for a in asks) + "</ul>"
+            '<p>คำตอบอ้างจาก<a href="/pages/faq">คำถามที่พบบ่อย</a> หน้าหลักสูตร และหน้าทุนการศึกษา พร้อมลิงก์แหล่งที่มา</p>')
 
 
 def _quiz_result(s: Session, code: str) -> dict | None:
@@ -353,6 +416,11 @@ def _page_seo(s: Session, path: str) -> dict:
                      '<p><a href="/admissions">ดูทุกรอบรับสมัคร</a> · '
                      f'<a href="/apply?program={p.id}">สมัครเรียนหลักสูตรนี้</a> · '
                      '<a href="/pages/scholarships">ทุนการศึกษา</a></p>')
+        body += (f"<h2>สมัครเรียน{escape(p.name_th)} ใน 3 ขั้น</h2><ol>"
+                 f'<li>ไม่แน่ใจว่าเหมาะไหม ลอง<a href="/quiz">แบบทดสอบหาคณะที่ใช่ 11 ข้อ</a></li>'
+                 f'<li>กด <a href="/apply?program={p.id}">สมัครเรียนหลักสูตรนี้</a> ใบสมัครเลือกสาขานี้ไว้ให้ '
+                 "เปลี่ยนสาขาได้ แนบ ปพ.1 และรูปถ่ายเป็นไฟล์ PDF แล้วกดยืนยันส่ง</li>"
+                 '<li>เลือกทุนที่สนใจในใบสมัครส่วนที่ 6 และดูเงื่อนไขที่<a href="/pages/scholarships">หน้าทุนการศึกษา</a></li></ol>')
         related = [o for o in p.faculty.programs if o.id != p.id and o.is_open]
         body += _faq_html(faq)
         if related:
@@ -427,7 +495,8 @@ def _page_seo(s: Session, path: str) -> dict:
 
     if path in STATIC:
         title, desc = STATIC[path]
-        extra = _quiz_html(base) if path == "/quiz" else ""
+        extra = {"/quiz": lambda: _quiz_html(base) + _quiz_examples(s) + _quiz_next_html(),
+                 "/connect": _connect_html, "/chat": _chat_html}.get(path, lambda: "")()
         return _result(path, title, desc, f"<h1>{escape(title)}</h1><p>{escape(desc)}</p>{extra}",
                        [_breadcrumb(base, [home_crumb, (title, path)])])
 

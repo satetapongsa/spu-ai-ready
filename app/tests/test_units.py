@@ -172,9 +172,9 @@ def test_program_faq_answers_from_program_data():
     assert "15 ม.ค. 2570" in faq["สมัครเรียนวิทยาการคอมพิวเตอร์ ได้เมื่อไร"]
     p.tuition_per_term, p.careers = 0, ""
     faq = seo.program_faq(p, None)
-    assert len(faq) == 3 and "สอบถามมหาวิทยาลัย" in faq[0][1]
+    assert len(faq) == 5 and "สอบถามมหาวิทยาลัย" in faq[0][1] and "2.75" in faq[3][1]
     ld = seo._faq_jsonld(faq)
-    assert ld["@type"] == "FAQPage" and len(ld["mainEntity"]) == 3
+    assert ld["@type"] == "FAQPage" and len(ld["mainEntity"]) == 5
 
 
 def test_seo_verification_codes_are_validated(monkeypatch):
