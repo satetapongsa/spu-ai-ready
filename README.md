@@ -61,7 +61,7 @@
 | แผนภาพ | ใช้กับ |
 |---|---|
 | [user-journey.png](docs/diagrams/user-journey.png) | ผู้ใช้ทั่วไป: ใช้งานยังไง จากไม่รู้จะเรียนอะไร ถึงสมัครเสร็จ |
-| [system-connections.png](docs/diagrams/system-connections.png) | นักพัฒนา: ทุกบริการ stack และการเชื่อมต่อ รวมเส้น AEO, MCP ทั้งสองตัวเข้าหลังบ้าน, ตัวปลุก UptimeRobot และวิธีคิดคะแนนแบบทดสอบ 11 ข้อ (Cloudflare, Render, Neon, SMTP, LLM) |
+| [system-connections.png](docs/diagrams/system-connections.png) | นักพัฒนา (16:9): ทุกบริการและการเชื่อมต่อ เส้น AEO และ MCP ทั้งสองตัวผ่าน API Gateway, แอดมินและงานเบื้องหลัง, flow ในแชต 6 ขั้น, วิธีคิดคะแนนแบบทดสอบ และขั้นพัฒนา/deploy |
 | [quiz-logic.png](docs/diagrams/quiz-logic.png) | แบบทดสอบหาคณะที่ใช่คิดยังไง |
 | [two-channels.png](docs/diagrams/two-channels.png) | สองเส้นทางที่ AI พานักเรียนมาสมัคร: MCP (Claude, ChatGPT) และ AEO (Gemini, Google AI) |
 
@@ -427,6 +427,7 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `spu://admission-rounds` | รอบรับสมัคร |
 | `spu://quiz/questions` | คำถามแบบทดสอบ 11 ข้อ |
 | `ui://spu/faculty-quiz.html` | ฟอร์มแบบทดสอบในแชต (`text/html;profile=mcp-app`) |
+| `ui://spu/next-step.html` | ปุ่มขั้นต่อไปในแชต (สมัครเรียนที่สาขานี้เลย / ดูทุน / ทำแบบทดสอบใหม่) |
 | `ui://spu/apply-form.html` | ใบสมัครในแชต (เฉพาะ connector ผู้สมัคร) |
 
 **Prompts** (แอป AI แสดงเป็นเมนูให้กดเลือก)
@@ -454,6 +455,16 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | `admissions_dashboard` | ตัวเลขรวมแบบแดชบอร์ดผู้บริหาร (บทบาท executive/admin) |
 
 เชื่อมต่อ: Claude > Settings > Connectors > Add custom connector แล้ววางที่อยู่ `/mcp` ของ service (รายละเอียดที่หน้า `/connect`)
+
+**ใช้กับ ChatGPT ให้ฟอร์มขึ้น**
+
+1. ใช้ ChatGPT บนเว็บ ด้วยบัญชีที่เปิด Developer mode ได้ (แผนเสียเงิน) แล้วเปิดที่ Settings > Apps > Advanced settings > Developer mode
+2. Create app แล้ววางที่อยู่ `https://spu-mcp.onrender.com/mcp` (ผู้สมัคร: `https://spu-mcp-applicant.onrender.com/mcp`)
+3. ในแชตใหม่ กด `+` แล้วเลือก app ของ SPU ก่อนพิมพ์ "SPU" หรือ "เริ่ม"
+4. หลัง deploy tool ใหม่ ให้กด Refresh ที่ app
+
+ถ้าไม่ได้เลือก app ในแชต (หรือบัญชีใช้ app ไม่ได้) ChatGPT จะค้นเว็บแล้วแต่งคำถามขึ้นเอง ไม่ใช่แบบทดสอบ 11 ข้อของเรา
+สังเกตได้จากข้อ 1: ของเราคือ "วันหยุดว่าง ๆ ชอบทำอะไรที่สุด" และฟอร์มจะขึ้นเป็นกรอบในแชต ไม่ใช่ข้อความ A/B/C/D
 
 ## ความปลอดภัยและ PDPA
 
