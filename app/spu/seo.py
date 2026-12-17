@@ -284,10 +284,16 @@ def _page_seo(s: Session, path: str) -> dict:
         faculties = _faculties(s)
         programs = [p for f in faculties for p in f.programs if p.is_open]
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
-        desc = (f"ค้นหาหลักสูตร {len(programs)} สาขา ค่าเล่าเรียน ทุน และรอบรับสมัครของ{uni} "
-                "ถามแชทบอท หรือให้ระบบแนะนำสาขาที่เหมาะกับคุณ")
+        desc = (f"ทำแบบทดสอบหาคณะที่ใช่ 11 ข้อ รู้ผล 3 สาขาที่เหมาะ พร้อมค่าเล่าเรียนและทุน แล้วสมัครต่อได้ทันที "
+                f"ข้อมูลหลักสูตร {len(programs)} สาขาและรอบรับสมัครของ{uni}")
         body = (f"<h1>เรียนต่อ{escape(uni)} ถามได้ทุกเรื่อง</h1>"
                 f"<p>{SITE_NAME} ({SITE_NAME} Platform, {escape(config.UNIVERSITY_NAME_EN)}) {escape(desc)}</p>"
+                "<h2>หาคณะที่ใช่ใน 4 ขั้น</h2><ol>"
+                '<li>ทำ<a href="/quiz">แบบทดสอบหาคณะที่ใช่ 11 ข้อ</a> (ไม่ต้องสมัครสมาชิก ไม่เก็บคำตอบ)</li>'
+                "<li>ได้ 3 สาขาที่เข้ากับคุณ พร้อม % เข้ากัน ค่าเล่าเรียน และทุนที่ขอได้</li>"
+                '<li>กด "เริ่มสมัครเรียนที่สาขานี้เลย" ใบสมัครเลือกสาขาอันดับ 1 ไว้ให้ เปลี่ยนได้ '
+                '(<a href="/apply">หน้าสมัครเรียน</a>)</li>'
+                '<li>ดู<a href="/pages/scholarships">ทุนการศึกษาอื่น ๆ</a> หรือทำแบบทดสอบใหม่ได้ตลอด</li></ol>'
                 f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs)}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}"
                 '<h2>คำถามที่พบบ่อย</h2><p>คณะ หลักสูตร ค่าเทอม ทุน และวิธีสมัคร ตอบไว้ที่ '
                 '<a href="/pages/faq">คำถามที่พบบ่อย</a></p>'
