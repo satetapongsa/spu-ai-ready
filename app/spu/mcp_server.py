@@ -107,8 +107,10 @@ _INSTRUCTIONS = (
     "START: when the user greets, types SPU / ศรีปทุม / เริ่ม / เริ่มต้น / start, asks for advice about SPU, or asks "
     "which faculty or program fits them, call get_faculty_quiz at once (no menu first, no questions first). "
     "Call spu_start only when the user asks for the menu (เมนู).\n"
-    "QUIZ: get_faculty_quiz has the website's 11 questions. Never invent questions. If your app shows the tool's "
-    "form, say in one line to answer there one question at a time and press 'ประเมินผล'. Otherwise paste form_text "
+    "QUIZ: get_faculty_quiz has the website's 11 questions. Never invent questions. ChatGPT and Claude show the "
+    "tool's form in the chat, so reply with one line only: answer in the form above one question at a time, then "
+    "press 'ประเมินผล'. Do not type the questions, the choices or the 1B 2A answer format yourself. Only when the "
+    "user says they cannot see a form, or your app has no tool forms, paste form_text "
     "whole in ONE message and send the user's one-line reply (like 1B 2A 3C ...) to "
     "check_faculty_match(answer_code=...). Use recommend_programs only when the user already described their "
     "interests in their own words.\n"
@@ -443,12 +445,15 @@ def get_faculty_quiz(ctx: Context = None):  # type: ignore[assignment]
     """แบบทดสอบ "หาคณะที่ใช่" ของมหาวิทยาลัยศรีปทุม (SPU) 11 ข้อ ชุดเดียวกับหน้าเว็บ: ชอบแบบไหน 5 ข้อ + โจทย์ทักษะ 6 ข้อ
     เรียกทันทีเมื่อผู้ใช้ไม่รู้จะเรียนอะไร อยากรู้ว่าเหมาะกับคณะไหน หรือขอทำแบบทดสอบ
     เรียกเป็นอย่างแรกเมื่อผู้ใช้พิมพ์ SPU / ศรีปทุม / เริ่ม / เริ่มต้น หรือขอให้แนะนำคณะหรือสาขา
-    แอปที่แสดงหน้าต่างได้จะเห็นฟอร์มตอบทีละข้อ แล้วกดประเมินผล ถ้าแสดงไม่ได้ ให้แสดง form_text ทั้งหมดในข้อความเดียว
-    แล้วให้ผู้ใช้พิมพ์คำตอบบรรทัดเดียว เช่น 1B 2A 3C ... ส่งต่อให้ check_faculty_match(answer_code=...)"""
+    ChatGPT และ Claude แสดงฟอร์มตอบทีละข้อในแชตให้เอง ตอบผู้ใช้บรรทัดเดียวให้ตอบในฟอร์มแล้วกด 'ประเมินผล'
+    ห้ามพิมพ์คำถามหรือวิธีพิมพ์คำตอบซ้ำ ใช้ form_text เฉพาะเมื่อผู้ใช้บอกว่าไม่เห็นฟอร์ม
+    (แล้วให้ผู้ใช้พิมพ์คำตอบบรรทัดเดียว เช่น 1B 2A 3C ... ส่งต่อให้ check_faculty_match(answer_code=...))"""
     data = _gw(ctx, "GET", "/match/questions")
     data["form_text"] = matcher.form_text()
-    data["how_to_ask"] = ("ถ้าแอปของคุณแสดงฟอร์มของเครื่องมือนี้ได้ ให้บอกบรรทัดเดียวว่ากดตอบทีละข้อในฟอร์มแล้วกด 'ประเมินผล' "
-                          "ถ้าแสดงไม่ได้ ให้แสดง form_text ทั้งหมดตามตัวอักษรในข้อความเดียว (ห้ามถามทีละข้อ ห้ามแต่งหรือตัดคำถาม "
+    data["how_to_ask"] = ("ฟอร์มแบบทดสอบแสดงในแชตแล้ว (ChatGPT, Claude) ตอบผู้ใช้บรรทัดเดียวเท่านั้น: "
+                          "'กดตอบทีละข้อในฟอร์มด้านบน แล้วกด ประเมินผล' ห้ามพิมพ์คำถาม ตัวเลือก ตัวอย่าง 1B 2A "
+                          "หรือบอกให้ส่งคำตอบในข้อความ ผลจะส่งเข้าแชตเองเมื่อกดประเมินผล "
+                          "เฉพาะเมื่อผู้ใช้บอกว่าไม่เห็นฟอร์ม หรือแอปไม่มีฟอร์มของเครื่องมือ ให้แสดง form_text ทั้งหมดตามตัวอักษรในข้อความเดียว (ห้ามถามทีละข้อ ห้ามแต่งหรือตัดคำถาม "
                           "ห้ามบอกเฉลย) แล้วรอผู้ใช้พิมพ์คำตอบบรรทัดเดียว ส่งไป check_faculty_match(answer_code=ข้อความนั้น) "
                           "ห้ามถามชื่อหรือข้อมูลติดต่อ")
     return data, len(data["questions"]), ""
@@ -870,7 +875,8 @@ def find_my_major() -> str:
     return (
         f"ฉันยังไม่รู้จะเรียนคณะไหนที่{config.UNIVERSITY_NAME} ช่วยหาคณะที่ใช่ให้หน่อย ตอบภาษาไทย สั้น เป็นกันเอง\n"
         "1. เรียก get_faculty_quiz ใช้คำถามชุดนี้เท่านั้น ห้ามแต่งเอง ห้ามถามทีละข้อ\n"
-        "2. ถ้าแอปแสดงฟอร์มของเครื่องมือได้ ให้ฉันกดตอบในฟอร์มแล้วกดส่ง ถ้าไม่ได้ ให้แสดง form_text ทั้งหมดในข้อความเดียว "
+        "2. ฟอร์มจะขึ้นในแชต ให้บอกฉันบรรทัดเดียวว่ากดตอบในฟอร์มแล้วกดประเมินผล (ห้ามพิมพ์คำถามซ้ำ) "
+        "ถ้าฉันบอกว่าไม่เห็นฟอร์ม ให้แสดง form_text ทั้งหมดในข้อความเดียว "
         "แล้วรอฉันพิมพ์คำตอบบรรทัดเดียว เช่น 1B 2A 3C ...\n"
         "3. ส่งคำตอบไป check_faculty_match(answer_code=...)\n"
         "4. แสดงผล: 'คุณคือสาย...' ตารางคณะที่ใช่ 3 อันดับ พร้อม % เข้ากัน ใจชอบ พร้อมเรียน แท่งกราฟ เหตุผล ทักษะที่ควรฝึก และลิงก์\n"

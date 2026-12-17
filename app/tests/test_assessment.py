@@ -242,3 +242,10 @@ def test_after_quiz_finds_the_program_by_name_when_no_slug_is_sent(monkeypatch):
     monkeypatch.setattr(m, "_gw", lambda ctx, method, path, **k: facs if path == "/faculties" else {"program": {}})
     assert m._slug_for_name(None, "สาขาวิทยาการคอมพิวเตอร์") == "computer-science"
     assert m._slug_for_name(None, "ไม่มีสาขานี้") == "" and m._slug_for_name(None, "") == ""
+
+
+def test_quiz_guide_says_the_form_is_shown_and_keeps_the_text_fallback():
+    from spu import mcp_server as m
+    assert "ChatGPT and Claude show the" in m._INSTRUCTIONS and "cannot see a form" in m._INSTRUCTIONS
+    doc = m.get_faculty_quiz.__doc__ or ""
+    assert "ห้ามพิมพ์คำถาม" in doc and "ไม่เห็นฟอร์ม" in doc
