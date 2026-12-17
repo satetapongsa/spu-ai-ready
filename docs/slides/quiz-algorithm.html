@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>อัลกอริทึมหาคณะที่ใช่ ทีละขั้น</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+:root {
+  --ink: #1B1F3B;
+  --text: #4A5068;
+  --paper: #FAF8F5;
+  --paper-2: #F1EEF4;
+  --accent: #C2255C;
+  --blue: #3B5BDB;
+  --line: #DCD7E2;
+}
+
+section {
+  padding: 128px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Sarabun', Tahoma, sans-serif;
+  font-size: 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+section.alt { background: var(--paper-2); }
+section.dark { background: var(--ink); color: #F4F1F8; }
+
+h1, h2, h3 { font-family: 'Prompt', Tahoma, sans-serif; margin: 0; }
+h1 { font-size: 96px; line-height: 1.12; font-weight: 700; }
+h2 { font-size: 60px; line-height: 1.15; font-weight: 700; }
+h3 { font-size: 32px; line-height: 1.25; font-weight: 600; }
+p { margin: 0; font-size: 28px; line-height: 1.45; color: var(--text); }
+
+.eyebrow { font-family: 'Prompt', Tahoma, sans-serif; font-size: 26px; font-weight: 600; color: var(--accent); letter-spacing: 0.04em; margin-bottom: 16px; }
+.lead { font-size: 32px; color: var(--text); margin-top: 20px; }
+
+/* formula strip */
+.fx { margin-top: 36px; padding: 24px 36px; border-radius: 20px; background: #FFFFFF; border: 2px solid #E9C3D3; display: flex; align-items: center; gap: 28px; }
+.fx .f { font-family: 'Noto Serif', Georgia, serif; font-size: 44px; color: var(--ink); white-space: nowrap; }
+.fx .f i { color: var(--ink); }
+.fx .f b { color: var(--accent); font-weight: 600; }
+.fx .say { font-size: 26px; color: var(--text); }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 8px; }
+.frac > span:first-child { border-bottom: 3px solid var(--ink); padding: 0 8px 4px; }
+.frac > span:last-child { padding: 4px 8px 0; }
+.m { font-family: 'Noto Serif', Georgia, serif; font-style: italic; }
+
+/* two-column body */
+.cols { display: flex; gap: 56px; margin-top: 40px; flex: 1; }
+.cols > .main { flex: 1.45; }
+.cols > .side { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+
+/* calculation tables */
+table.calc { border-collapse: collapse; width: 100%; font-size: 26px; }
+table.calc th { font-family: 'Prompt', Tahoma, sans-serif; font-weight: 600; font-size: 24px; text-align: left; color: var(--text); padding: 10px 16px; border-bottom: 3px solid var(--ink); }
+table.calc td { padding: 10px 16px; border-bottom: 1px solid var(--line); color: var(--ink); }
+table.calc td.n, table.calc th.n { text-align: right; font-variant-numeric: tabular-nums; }
+table.calc tr.sum td { border-top: 3px solid var(--ink); border-bottom: none; font-weight: 700; }
+table.calc td.hi { color: var(--accent); font-weight: 700; }
+table.calc td.dim { color: #8A8FA3; }
+
+/* note cards */
+.note { background: #FFFFFF; border: 1px solid var(--line); border-radius: 18px; padding: 24px 28px; }
+.note h3 { font-size: 28px; margin-bottom: 8px; }
+.note p { font-size: 25px; }
+.note.key { background: #FBEFF4; border-color: #E9C3D3; }
+.note.key h3 { color: var(--accent); }
+
+.big { font-family: 'Noto Serif', Georgia, serif; font-size: 60px; font-weight: 600; color: var(--accent); line-height: 1.1; }
+.source { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: #8A8FA3; }
+
+/* overview pipeline */
+.pipe { display: flex; gap: 20px; margin-top: 56px; }
+.stage { flex: 1; background: #FFFFFF; border: 1px solid var(--line); border-radius: 20px; padding: 28px 26px; display: flex; flex-direction: column; gap: 12px; }
+.stage .no { font-family: 'Prompt', Tahoma, sans-serif; font-size: 26px; font-weight: 700; color: #FFFFFF; background: var(--accent); width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+.stage h3 { font-size: 30px; }
+.stage p { font-size: 25px; }
+.stage .m { font-size: 28px; color: var(--accent); font-style: italic; }
+
+.answer { margin-top: 40px; display: flex; gap: 24px; align-items: center; background: var(--ink); color: #F4F1F8; border-radius: 20px; padding: 24px 32px; }
+.answer p { color: #D8D3E4; font-size: 26px; }
+.answer .code { font-family: 'Noto Serif', Georgia, serif; font-size: 32px; color: #FFFFFF; white-space: nowrap; }
+
+/* statement */
+.state { font-family: 'Prompt', Tahoma, sans-serif; font-size: 60px; line-height: 1.3; font-weight: 600; color: #FFFFFF; }
+.state em { font-style: normal; color: #F7A8C4; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.stage, .note, .fx { animation: rise 0.5s ease-out both; }
+.pipe .stage:nth-child(2) { animation-delay: 0.08s; }
+.pipe .stage:nth-child(3) { animation-delay: 0.16s; }
+.pipe .stage:nth-child(4) { animation-delay: 0.24s; }
+.pipe .stage:nth-child(5) { animation-delay: 0.32s; }
+
+body { margin: 0; background: #2A2E45; }
+.deck { display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }
+.deck section { width: 1920px; height: 1080px; position: relative; flex: none; overflow: hidden; }
+aside.notes { display: none; }
+@media print { body { background: none; } .deck { padding: 0; gap: 0; } .deck section { break-after: page; } }
+</style>
+</head>
+<body>
+<!-- Slides are 1920x1080 each. Speaker notes are in <aside class="notes">. -->
+<div class="deck">
+<section id="cover" class="dark" style="justify-content:center">
+<p class="eyebrow" style="color:#F7A8C4">SPU AI Ready · แบบทดสอบหาคณะที่ใช่ 11 ข้อ</p>
+<h1 style="color:#FFFFFF">อัลกอริทึมหาคณะที่ใช่<br>คำนวณยังไง ทีละขั้น</h1>
+<p class="lead" style="color:#D8D3E4;max-width:1400px">จากคำตอบ 11 ข้อ สู่ % เข้ากันของทุกสาขา ด้วยสูตรคณิตศาสตร์ตายตัว ไม่ใช้ AI ตัดสิน พร้อมตารางคำนวณจากตัวอย่างจริง</p>
+<p style="color:#F7A8C4;margin-top:64px;font-family:'Noto Serif',Georgia,serif;font-size:44px">Match = 0.6 · Like + 0.4 · Ready</p>
+<aside class="notes">ชุดนี้อธิบายอัลกอริทึมทีละขั้น ใช้คำตอบชุดเดียวตลอด เพื่อให้เห็นว่าตัวเลขทุกตัวมาจากไหน</aside>
+</section>
+<section id="overview">
+<p class="eyebrow">ภาพรวม</p>
+<h2>5 ขั้น จากคำตอบถึง % เข้ากัน</h2>
+<div class="pipe">
+<div class="stage"><div class="no">1</div><h3>ความชอบเป็นตัวเลข</h3><p>ข้อ 1–5 รวมน้ำหนักเป็นเวกเตอร์ 19 มิติ</p><p class="m">u</p></div>
+<div class="stage"><div class="no">2</div><h3>ทักษะเป็นตัวเลข</h3><p>ข้อ 6–11 ถูก 85 · ข้าม 50 · ผิด 35</p><p class="m">s</p></div>
+<div class="stage"><div class="no">3</div><h3>ข้อมูลของสาขา</h3><p>โปรไฟล์ความสนใจ และทักษะที่ต้องการ</p><p class="m">p, r</p></div>
+<div class="stage"><div class="no">4</div><h3>เทียบ 2 มุม</h3><p>ใจชอบด้วย cosine · พร้อมเรียนด้วยค่าเฉลี่ยถ่วงน้ำหนัก</p><p class="m">Like, Ready</p></div>
+<div class="stage"><div class="no">5</div><h3>รวมและจัดอันดับ</h3><p>60% ใจชอบ + 40% พร้อมเรียน เลือกคณะละ 1 สาขา</p><p class="m">Match</p></div>
+</div>
+<div class="answer">
+<p style="flex:none;color:#F7A8C4;font-family:'Prompt',Tahoma,sans-serif;font-weight:600">ตัวอย่างที่ใช้ทุกหน้า</p>
+<p class="code">1A 2A 3A 4A 5A 6C 7B 8A 9D 10B 11C</p>
+<p>ชอบเกม แก้ปัญหาคอม อยากสร้างแอป ดูคลิปไอที คิดเป็นขั้นตอน · โจทย์ถูก 2 จาก 6</p>
+</div>
+<aside class="notes">ทุกหน้าต่อจากนี้ใช้คำตอบชุดนี้ชุดเดียว ตามไปถึงผลสุดท้าย 87% ของสาขาความมั่นคงปลอดภัยไซเบอร์</aside>
+</section>
+<section id="step1">
+<p class="eyebrow">ขั้นที่ 1 · ความชอบเป็นตัวเลข</p>
+<h2>เวกเตอร์ความสนใจ u</h2>
+<div class="cols">
+<div class="main">
+<table class="calc">
+<tr><th>ข้อ · ตัวเลือกที่ตอบ</th><th class="n">เขียนโปรแกรม</th><th class="n">เกม</th><th class="n">ข้อมูล</th><th class="n">คณิต</th></tr>
+<tr><td>1A เล่นเกม หรือลองทำเกมเอง</td><td class="n">0.4</td><td class="n">1.3</td><td class="n dim">–</td><td class="n dim">–</td></tr>
+<tr><td>2A แก้ปัญหาคอม มือถือ แอป</td><td class="n">1.0</td><td class="n dim">–</td><td class="n dim">–</td><td class="n dim">–</td></tr>
+<tr><td>3A สร้างแอป เว็บ หรือ AI</td><td class="n">1.0</td><td class="n dim">–</td><td class="n">0.3</td><td class="n dim">–</td></tr>
+<tr><td>4A รีวิวไอที เทคโนโลยี AI</td><td class="n">0.8</td><td class="n">0.3</td><td class="n dim">–</td><td class="n dim">–</td></tr>
+<tr><td>5A คิดเป็นขั้นตอน ชอบแก้โจทย์</td><td class="n">0.5</td><td class="n dim">–</td><td class="n">0.5</td><td class="n">0.7</td></tr>
+<tr class="sum"><td>u (บวกกันทีละช่อง)</td><td class="n hi">3.7</td><td class="n hi">1.6</td><td class="n hi">0.8</td><td class="n hi">0.7</td></tr>
+</table>
+</div>
+<div class="side">
+<div class="fx" style="margin-top:0"><p class="f"><i>u</i> = Σ <i>w</i><sub>ตัวเลือก</sub></p></div>
+<div class="note"><h3>น้ำหนัก w มาจากไหน</h3><p>ทุกตัวเลือกมีน้ำหนักที่กำหนดไว้ล่วงหน้าในโค้ด ชี้ไปยังความสนใจ 19 ด้าน เช่น เกม วาดรูป เงิน ภาษา การบิน กฎหมาย</p></div>
+<div class="note key"><h3>อ่านผล</h3><p>u คือ “ลายนิ้วมือความชอบ” ของนักเรียน อีก 15 ด้านที่ไม่ได้แสดงเป็น 0</p></div>
+</div>
+</div>
+<aside class="notes">อธิบายว่าแต่ละตัวเลือกให้คะแนนไปหลายด้านพร้อมกัน แล้วรวมทั้ง 5 ข้อ ได้เวกเตอร์ 19 ช่อง ตัวอย่างนี้เด่นที่เขียนโปรแกรม 3.7</aside>
+</section>
+<section id="step2" class="alt">
+<p class="eyebrow">ขั้นที่ 2 · ทักษะเป็นตัวเลข</p>
+<h2>คะแนนทักษะ s ทั้ง 6 ด้าน</h2>
+<div class="cols">
+<div class="main">
+<table class="calc">
+<tr><th>ข้อ</th><th>ทักษะ</th><th>คำตอบ</th><th>ผล</th><th class="n">s</th></tr>
+<tr><td>6</td><td>ตรรกะ</td><td>C (42)</td><td>ถูก</td><td class="n hi">85</td></tr>
+<tr><td>7</td><td>คำนวณ</td><td>B (900 บาท)</td><td>ถูก</td><td class="n hi">85</td></tr>
+<tr><td>8</td><td>ภาษาอังกฤษ</td><td>A</td><td>ผิด</td><td class="n">35</td></tr>
+<tr><td>9</td><td>ดิจิทัล</td><td>D</td><td>ผิด</td><td class="n">35</td></tr>
+<tr><td>10</td><td>ออกแบบ</td><td>B</td><td>ผิด</td><td class="n">35</td></tr>
+<tr><td>11</td><td>สื่อสาร</td><td>C</td><td>ผิด</td><td class="n">35</td></tr>
+</table>
+</div>
+<div class="side">
+<div class="fx" style="margin-top:0"><p class="f"><i>s</i><sub>k</sub> = <b>85</b> · <b>50</b> · <b>35</b></p><p class="say">ถูก · ข้าม · ผิด</p></div>
+<div class="note"><h3>ทำไมไม่ใช้ 0 กับ 100</h3><p>มีโจทย์แค่ทักษะละ 1 ข้อ ตัดสินว่าเก่งหรือไม่เก่งเลยไม่ได้ จึงให้ค่ากลาง ๆ</p></div>
+<div class="note key"><h3>ข้าม = 50</h3><p>แปลว่า “ยังไม่รู้” ผิด = 35 แปลว่าอาจต้องฝึกเพิ่ม ไม่ใช่ทำไม่ได้</p></div>
+</div>
+</div>
+<aside class="notes">เฉลยเก็บไว้ฝั่งเซิร์ฟเวอร์ ผู้ใช้และ AI ไม่เห็น</aside>
+</section>
+<section id="step3">
+<p class="eyebrow">ขั้นที่ 3 · ข้อมูลของสาขา</p>
+<h2>โปรไฟล์สาขา p และทักษะที่ต้องการ r</h2>
+<div class="cols">
+<div class="side" style="flex:1">
+<div class="fx" style="margin-top:0"><p class="f"><i>p</i><sub>i</sub> = √( 0.6·คณะ + วิชา + 1.5·ชื่อ )</p></div>
+<div class="note"><h3>3 แหล่งที่รวมกันในแต่ละช่อง</h3><p>ค่าตั้งต้นของคณะ × 0.6 · วิชาที่สอนตรงด้านไหน +1 · คำในชื่อสาขาตรงด้านไหน +1.5 (หนักสุด เพราะชื่อบอกตัวตนชัดที่สุด)</p></div>
+<div class="note key"><h3>ทำไมถอดราก √</h3><p>ถ้ามีวิชาเขียนโปรแกรม 5 วิชา ช่องนั้นได้ 5 จะกลบด้านอื่น ถอดรากแล้ว √5 ≈ 2.2 ยังนำ แต่ไม่ท่วม</p></div>
+<p style="font-size:26px">ตัวอย่าง สาขาความมั่นคงปลอดภัยไซเบอร์: <span class="m" style="color:var(--accent)">p</span> = เขียนโปรแกรม 2.55 · คณิต 1.0</p>
+</div>
+<div class="main" style="flex:1">
+<table class="calc">
+<tr><th>ทักษะ</th><th class="n">คณะไอที</th><th class="n">ชื่อมี “ไซเบอร์”</th><th class="n">r</th></tr>
+<tr><td>ตรรกะ</td><td class="n">75</td><td class="n dim">–</td><td class="n">75</td></tr>
+<tr><td>คำนวณ</td><td class="n">60</td><td class="n dim">–</td><td class="n">60</td></tr>
+<tr><td>ภาษาอังกฤษ</td><td class="n">50</td><td class="n dim">–</td><td class="n">50</td></tr>
+<tr><td>ดิจิทัล</td><td class="n">80</td><td class="n hi">+10</td><td class="n hi">90</td></tr>
+<tr><td>ออกแบบ</td><td class="n">35</td><td class="n dim">–</td><td class="n">35</td></tr>
+<tr><td>สื่อสาร</td><td class="n">40</td><td class="n dim">–</td><td class="n">40</td></tr>
+<tr class="sum"><td>รวม Σ r</td><td></td><td></td><td class="n hi">350</td></tr>
+</table>
+</div>
+</div>
+<aside class="notes">p มี 19 ช่องแบบเดียวกับ u จึงเทียบกันได้ตรง ๆ ส่วน r มาจากตารางต่อคณะ แล้วปรับตามคำในชื่อสาขา</aside>
+</section>
+<section id="step4a" class="alt">
+<p class="eyebrow">ขั้นที่ 4ก · ใจชอบ</p>
+<h2>Like ด้วย cosine similarity</h2>
+<div class="fx" style="margin-top:28px"><p class="f">Like = 100 · ( <span class="frac"><span><i>u</i> · <i>p</i></span><span>‖<i>u</i>‖ ‖<i>p</i>‖</span></span> )<sup><b>0.6</b></sup></p><p class="say">cos วัดว่าลูกศร 2 อันชี้ไปทางเดียวกันแค่ไหน: 1 = ทิศเดียวกัน · 0 = ไม่เกี่ยวกัน</p></div>
+<div class="cols" style="margin-top:32px">
+<div class="main">
+<table class="calc">
+<tr><th>ด้าน</th><th class="n">u</th><th class="n">p</th><th class="n">u × p</th><th class="n">u²</th><th class="n">p²</th></tr>
+<tr><td>เขียนโปรแกรม</td><td class="n">3.7</td><td class="n">2.55</td><td class="n">9.435</td><td class="n">13.69</td><td class="n">6.503</td></tr>
+<tr><td>เกม</td><td class="n">1.6</td><td class="n dim">0</td><td class="n dim">0</td><td class="n">2.56</td><td class="n dim">0</td></tr>
+<tr><td>ข้อมูล</td><td class="n">0.8</td><td class="n dim">0</td><td class="n dim">0</td><td class="n">0.64</td><td class="n dim">0</td></tr>
+<tr><td>คณิต</td><td class="n">0.7</td><td class="n">1.0</td><td class="n">0.7</td><td class="n">0.49</td><td class="n">1.0</td></tr>
+<tr class="sum"><td>รวม Σ</td><td></td><td></td><td class="n hi">10.135</td><td class="n">17.38</td><td class="n">7.503</td></tr>
+</table>
+</div>
+<div class="side">
+<div class="note"><p>‖u‖ = √17.38 = <b>4.169</b> · ‖p‖ = √7.503 = <b>2.739</b></p></div>
+<div class="note"><p>cos = 10.135 ÷ (4.169 × 2.739) = <b>0.888</b></p></div>
+<div class="note key"><h3>Like = 100 × 0.888<sup>0.6</sup> = 93</h3><p>หารด้วยความยาว จึงวัดแค่ “ทิศของความชอบ” ตอบมากหรือน้อยข้อก็ยุติธรรมเท่ากัน</p></div>
+</div>
+</div>
+<aside class="notes">ผลคูณจุดคือคูณช่องที่ตรงกันแล้วบวก ช่องเกมและข้อมูลของสาขาเป็น 0 จึงไม่ได้คะแนน ส่วนยกกำลัง 0.6: ค่า cos ของคนจริงมักอยู่ 0.4–0.8 ซึ่งอ่านแล้วดูต่ำ ยกกำลังน้อยกว่า 1 ดึงค่ากลางขึ้นโดยลำดับไม่เปลี่ยน เช่น 0.5 เป็น 0.66 และ 0.8 เป็น 0.87</aside>
+</section>
+<section id="step4b">
+<p class="eyebrow">ขั้นที่ 4ข · พร้อมเรียน</p>
+<h2>Ready ด้วยค่าเฉลี่ยถ่วงน้ำหนักที่มีเพดาน</h2>
+<div class="fx" style="margin-top:28px"><p class="f">Ready = 100 · <span class="frac"><span>Σ <i>r</i><sub>k</sub> · min(1, <i>s</i><sub>k</sub> / <i>r</i><sub>k</sub>)</span><span>Σ <i>r</i><sub>k</sub></span></span></p><p class="say">min(1, s/r) = มีแล้วกี่ % ของที่สาขาต้องการ เพดาน 100%</p></div>
+<div class="cols" style="margin-top:32px">
+<div class="main">
+<table class="calc">
+<tr><th>ทักษะ</th><th class="n">ต้องการ r</th><th class="n">มี s</th><th class="n">min(1, s/r)</th><th class="n">r × ค่านั้น</th></tr>
+<tr><td>ตรรกะ</td><td class="n">75</td><td class="n">85</td><td class="n">1 (เกินนับแค่เต็ม)</td><td class="n">75</td></tr>
+<tr><td>คำนวณ</td><td class="n">60</td><td class="n">85</td><td class="n">1</td><td class="n">60</td></tr>
+<tr><td>ภาษาอังกฤษ</td><td class="n">50</td><td class="n">35</td><td class="n">0.70</td><td class="n">35</td></tr>
+<tr><td>ดิจิทัล</td><td class="n">90</td><td class="n">35</td><td class="n hi">0.39</td><td class="n">35</td></tr>
+<tr><td>ออกแบบ</td><td class="n">35</td><td class="n">35</td><td class="n">1</td><td class="n">35</td></tr>
+<tr><td>สื่อสาร</td><td class="n">40</td><td class="n">35</td><td class="n">0.875</td><td class="n">35</td></tr>
+<tr class="sum"><td>รวม</td><td class="n">350</td><td></td><td></td><td class="n hi">275</td></tr>
+</table>
+</div>
+<div class="side">
+<div class="note key"><h3>Ready = 100 × 275 ÷ 350 = 79</h3><p>78.6 ปัดเป็น 79</p></div>
+<div class="note"><h3>ทำไมคูณด้วย r</h3><p>ทักษะที่สาขาต้องการมากมีน้ำหนักมาก ดิจิทัลต้องการ 90 แต่มี 35 จึงดึงคะแนนลงมากที่สุด</p></div>
+<div class="note"><h3>ทำไมมีเพดาน</h3><p>เก่งเกินที่ต้องการไม่ได้คะแนนเพิ่ม ทักษะเด่นด้านเดียวจึงชดเชยด้านที่ขาดไม่ได้</p></div>
+</div>
+</div>
+<aside class="notes">อ่านตารางจากซ้ายไปขวา ทีละทักษะ แล้วบวกคอลัมน์สุดท้าย หารด้วยผลรวมของสิ่งที่สาขาต้องการ</aside>
+</section>
+<section id="step5" class="alt">
+<p class="eyebrow">ขั้นที่ 5 · รวมและจัดอันดับ</p>
+<h2>% เข้ากัน = 60% ใจชอบ + 40% พร้อมเรียน</h2>
+<div class="fx" style="margin-top:28px"><p class="f">Match = <b>0.6</b> × 93 + <b>0.4</b> × 79 = 55.8 + 31.6 = <b>87%</b></p></div>
+<div class="cols" style="margin-top:32px">
+<div class="main">
+<table class="calc">
+<tr><th>อันดับ</th><th>สาขา</th><th class="n">Like</th><th class="n">Ready</th><th class="n">Match</th></tr>
+<tr><td>1</td><td>ความมั่นคงปลอดภัยไซเบอร์</td><td class="n">93</td><td class="n">79</td><td class="n hi">87%</td></tr>
+<tr><td>2</td><td>วิศวกรรมหุ่นยนต์และระบบอัตโนมัติ</td><td class="n">61</td><td class="n">83</td><td class="n">70%</td></tr>
+<tr><td>3</td><td>การบัญชี</td><td class="n">34</td><td class="n hi">88</td><td class="n">56%</td></tr>
+</table>
+<p style="margin-top:24px;font-size:26px">การบัญชีพร้อมเรียนสูงสุด (88) แต่ใจชอบแค่ 34 จึงอยู่ท้าย: ระบบไม่ผลักไปสาขาที่ “ทำได้แต่ไม่ชอบ”</p>
+</div>
+<div class="side">
+<div class="note key"><h3>ทำไม 60 / 40</h3><p>ความชอบเปลี่ยนยาก ส่วนทักษะฝึกเพิ่มได้ จึงให้ความชอบนำ</p></div>
+<div class="note"><h3>จัดอันดับ</h3><p>คิดทุกสาขาที่เปิดรับ · เรียงมาก → น้อย (เท่ากันดู Like) · เลือกคณะละ 1 สาขา 3 อันดับ ให้เห็นทางเลือกที่ต่างกันจริง</p></div>
+</div>
+</div>
+<p class="source">ตัวเลขจากข้อมูลหลักสูตรชุดทดสอบใน docs/quiz-logic.md · บนระบบจริงชุดหลักสูตรจาก spu.ac.th ผลจึงต่างได้</p>
+<aside class="notes">ปัดเศษที่ขั้นสุดท้าย 87.4 เป็น 87 ชี้ให้เห็นว่าอันดับ 3 พร้อมเรียนสูงสุด แต่ใจชอบต่ำ จึงอยู่ท้าย นี่คือผลของน้ำหนัก 60/40</aside>
+</section>
+<section id="explain">
+<p class="eyebrow">หลังได้อันดับ</p>
+<h2>อธิบายผลได้ทุกตัวเลข</h2>
+<div class="pipe" style="margin-top:48px">
+<div class="stage"><h3>สาย</h3><p>กลุ่มความสนใจที่ได้คะแนนสูงสุดใน 6 กลุ่ม</p><p class="big" style="font-size:44px">สายเทค</p></div>
+<div class="stage"><h3>เหตุผล</h3><p>2 ด้านที่ <span class="m">u<sub>i</sub> × p<sub>i</sub></span> สูงสุด คือ “เราชอบ และสาขาสอน”</p><p class="big" style="font-size:44px">เขียนโปรแกรม · คณิต</p></div>
+<div class="stage"><h3>ทักษะที่ควรฝึก</h3><p>ด้านที่ <span class="m">r − s</span> เกิน 10 คะแนน พร้อมวิธีฝึก</p><p class="big" style="font-size:44px">ดิจิทัล · อังกฤษ</p></div>
+</div>
+<div class="cols" style="margin-top:48px;flex:none">
+<div class="note"><h3>Deterministic</h3><p>ไม่มีการสุ่ม ไม่ใช้ AI ตัดสิน ตอบเหมือนเดิมได้ผลเหมือนเดิม</p></div>
+<div class="note"><h3>ครอบคลุม 14 คณะ</h3><p>จำลองคำตอบครบ 7,776 ชุด ทุกคณะมีโอกาสติด 3 อันดับ</p></div>
+<div class="note"><h3>ผลเว็บ = ผลแชต</h3><p>ใช้ฟังก์ชันเดียวกัน และไม่เก็บคำตอบ</p></div>
+</div>
+<aside class="notes">ดิจิทัลขาด 90 − 35 = 55 และอังกฤษขาด 50 − 35 = 15 เกิน 10 ทั้งคู่ จึงขึ้นเป็นทักษะที่ควรฝึก ส่วนสื่อสารขาดแค่ 5 จึงไม่ขึ้น</aside>
+</section>
+<section id="summary" class="dark" style="justify-content:center">
+<p class="eyebrow" style="color:#F7A8C4">สรุป</p>
+<p class="state">วัด 2 อย่างแยกกัน: <em>ใจชอบ</em> ด้วยมุมระหว่างเวกเตอร์ และ <em>พร้อมเรียน</em> ด้วยค่าเฉลี่ยถ่วงน้ำหนักที่มีเพดาน แล้วรวมแบบ 60 : 40</p>
+<p style="color:#D8D3E4;margin-top:48px;font-size:32px">ไม่มีการสุ่ม · อธิบายได้ทุกตัวเลข · เป็นแบบทดสอบเบื้องต้นไว้ดูแนวทาง ไม่ใช่ผลสอบคัดเลือก</p>
+<aside class="notes">คำถามที่อาจเจอ: น้ำหนักมาจากไหน (ทีมกำหนดตามเนื้อหาสาขา แล้วตรวจด้วยการจำลอง 7,776 ชุด) · ทำไมไม่ใช้ AI (ต้องอธิบายและตรวจซ้ำได้) · แม่นแค่ไหน (ยังไม่ได้วัดกับผลการเรียนจริง เป็นงานต่อยอด)</aside>
+</section>
+</div>
+<script>
+  // fit the 1920px slides to the window width
+  function fit() { var z = Math.min(1, (window.innerWidth - 32) / 1920); document.querySelector('.deck').style.zoom = z; }
+  window.addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>
