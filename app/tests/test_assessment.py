@@ -234,3 +234,11 @@ def test_after_quiz_step_adds_tuition_and_scholarships_of_the_top_program(monkey
     assert "45,600" in hint["top_program"]["tuition"] and "ทุนเรียนดี" in hint["scholarships"]
     assert "ไม่ประสงค์รับทุน" not in hint["scholarships"] and hint["scholarships_url"].endswith("/pages/scholarships")
     assert "AFTER APPLYING" in m._INSTRUCTIONS and "program_id=<rank 1 slug>" in m._INSTRUCTIONS
+
+
+def test_after_quiz_finds_the_program_by_name_when_no_slug_is_sent(monkeypatch):
+    from spu import mcp_server as m
+    facs = {"faculties": [{"programs": [{"slug": "computer-science", "name_th": "วิทยาการคอมพิวเตอร์"}]}]}
+    monkeypatch.setattr(m, "_gw", lambda ctx, method, path, **k: facs if path == "/faculties" else {"program": {}})
+    assert m._slug_for_name(None, "สาขาวิทยาการคอมพิวเตอร์") == "computer-science"
+    assert m._slug_for_name(None, "ไม่มีสาขานี้") == "" and m._slug_for_name(None, "") == ""

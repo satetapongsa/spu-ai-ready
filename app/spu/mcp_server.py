@@ -569,9 +569,24 @@ def guide_next_step(
     ก่อนประเมินทุนให้ถามระดับชั้นและเกรดด้วย stage=scholarship_profile และคำถามแบบเลือกตอบอื่นใช้ stage=ask
     ใช้แทนการพิมพ์คำถามหรือตัวเลือกเอง หลังส่งใบสมัครแล้วใช้ stage=after_apply"""
     out = next_step_choices(stage, program, second, question, options, program_id)
-    if stage in ("after_quiz", "after_info") and program_id.strip():
-        out.update(_scholarship_hint(ctx, program_id.strip()[:80]))
+    if stage in ("after_quiz", "after_info"):
+        # apps that still hold the older tool list send only the name: find the slug from it
+        key = program_id.strip()[:80] or _slug_for_name(ctx, program)
+        if key:
+            out.update(_scholarship_hint(ctx, key))
     return out, 1, stage
+
+
+def _slug_for_name(ctx: Context | None, name: str) -> str:
+    """Slug of the open program whose Thai name is exactly this name (with or without "สาขา"), else ""."""
+    name = name.strip().removeprefix("สาขา").strip()
+    if not name:
+        return ""
+    try:
+        facs = _gw(ctx, "GET", "/faculties")["faculties"]
+    except (ToolError, KeyError, TypeError):
+        return ""
+    return next((p["slug"] for f in facs for p in f.get("programs", []) if p.get("name_th") == name), "")
 
 
 def _scholarship_hint(ctx: Context | None, key: str) -> dict:
