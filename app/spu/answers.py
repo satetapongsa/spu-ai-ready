@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import config
 from .knowledge import upsert_document
 from .models import AdmissionRound, Faculty, KbDocument
-from .provenance import ACADEMIC_YEAR, OFFICIAL_PAGES
+from .provenance import ACADEMIC_YEAR, OFFICIAL_PAGES, SCHOLARSHIP_GPAX_RULE
 
 FAQ_URL = "/pages/faq"
 FAQ_TITLE = "คำถามที่พบบ่อย เรียนต่อมหาวิทยาลัยศรีปทุม"
@@ -90,6 +90,15 @@ def build_faq(faculties: list[Faculty], rounds: list[AdmissionRound], pages: set
                     + "; ".join(f"{p.name_th}: {p.careers.strip()}" for p in with_careers)))
     out.append(("ยังไม่รู้จะเรียนอะไรดี",
                 f"ทำแบบทดสอบหาคณะที่ใช่ 11 ข้อที่ {site}/quiz ได้ 3 หลักสูตรที่เข้ากันพร้อมเปอร์เซ็นต์ ไม่ต้องสมัครสมาชิก"))
+    out.append(("ทำแบบทดสอบแล้วสมัครต่ออย่างไร",
+                "ได้ผลแล้วเปิดหน้าสาขาอันดับ 1 ดูค่าเล่าเรียนและทุน แล้วกดเริ่มสมัครเรียนที่สาขานี้ "
+                f"ใบสมัครที่ {site}/apply?program=รหัสสาขา เลือกสาขานั้นไว้ให้และเปลี่ยนได้ "
+                "ส่งใบสมัครแล้วดูทุนอื่นเพิ่มเติมหรือทำแบบทดสอบใหม่ได้"))
+    if "/pages/scholarships" in pages:
+        out.append(("ขอทุนการศึกษาต้องใช้เกรดเท่าไร",
+                    f"{SCHOLARSHIP_GPAX_RULE} เลือกทุนที่สนใจได้ในใบสมัคร "
+                    f"ไม่มีการรับประกันว่าจะได้ทุน เงื่อนไขเต็มที่ {site}/pages/scholarships "
+                    f"ที่มา: {OFFICIAL_PAGES['scholarships']}"))
 
     # the same facts in English, for questions asked in English
     out.append((f"What faculties and programs does {config.UNIVERSITY_NAME_EN} (SPU) offer?",
