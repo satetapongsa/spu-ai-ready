@@ -63,6 +63,7 @@
 | [user-journey.png](docs/diagrams/user-journey.png) | ผู้ใช้ทั่วไป: ใช้งานยังไง จากไม่รู้จะเรียนอะไร ถึงสมัครเสร็จ |
 | [system-connections.png](docs/diagrams/system-connections.png) | นักพัฒนา (16:9): ทุกบริการและการเชื่อมต่อ เส้น AEO และ MCP ทั้งสองตัวผ่าน API Gateway, แอดมินและงานเบื้องหลัง, flow ในแชต 6 ขั้น, วิธีคิดคะแนนแบบทดสอบ และขั้นพัฒนา/deploy |
 | [quiz-logic.png](docs/diagrams/quiz-logic.png) | แบบทดสอบหาคณะที่ใช่คิดยังไง |
+| [quiz-algorithm.png](docs/diagrams/quiz-algorithm.png) | อัลกอริทึมหาคณะที่ใช่พร้อมสูตร (16:9): เวกเตอร์ความสนใจ, cosine similarity, คะแนนพร้อมเรียน, % เข้ากัน = 0.6 ใจชอบ + 0.4 พร้อมเรียน และตัวอย่างจริง |
 | [two-channels.png](docs/diagrams/two-channels.png) | สองเส้นทางที่ AI พานักเรียนมาสมัคร: MCP (Claude, ChatGPT) และ AEO (Gemini, Google AI) |
 
 แก้แผนภาพ: แก้ไฟล์ `.html` ใน `docs/diagrams/` แล้ว render เป็น PNG ใหม่
