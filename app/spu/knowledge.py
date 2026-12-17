@@ -36,8 +36,25 @@ def chunk_text(text: str, size: int = CHUNK_CHARS) -> list[str]:
     return chunks
 
 
+PRIVATE_PREFIXES = ("/internal/", "/admin/", "/me", "/applications/", "/exec")
+
+
+def is_private_url(url: str) -> bool:
+    return any(url.startswith(p) for p in PRIVATE_PREFIXES)
+
+
+def hide_private_documents(s: Session) -> int:
+    """Turn off any staff-only document that was made public (run at start, before the AI files are built)."""
+    docs = [d for d in s.scalars(select(KbDocument).where(KbDocument.is_public.is_(True))) if is_private_url(d.url)]
+    for d in docs:
+        d.is_public = False
+    return len(docs)
+
+
 def upsert_document(s: Session, *, url: str, title: str, content: str, source_type: str,
                     is_public: bool = True) -> KbDocument:
+    if is_private_url(url):
+        is_public = False  # staff-only paths stay out of search, llms files and the sitemap, whoever flips them
     h = hashlib.sha256(f"{title}\n{content}\n{is_public}".encode()).hexdigest()
     doc = s.scalar(select(KbDocument).where(KbDocument.url == url))
     if doc and doc.content_hash == h:

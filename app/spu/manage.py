@@ -21,7 +21,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from . import aeo, bootstrap, config, indexnow, spu_sync
+from . import aeo, bootstrap, config, indexnow, knowledge, spu_sync
 from .db import session_scope
 from .knowledge import reindex_all, sync_program
 from .models import Faculty, Program, ProgramSkill, User
@@ -42,6 +42,7 @@ def init() -> None:
     with session_scope() as s:
         bootstrap.seed_if_empty(s)
         bootstrap.ensure_admin(s)
+        knowledge.hide_private_documents(s)
         aeo.rebuild_all(s)
     log.info("init done")
 

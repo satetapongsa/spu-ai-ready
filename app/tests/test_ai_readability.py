@@ -245,3 +245,21 @@ def test_retriever_refuses_odd_slugs_and_other_hosts():
         retrieval.Retriever(mcp=None).program("../admin")
     with pytest.raises(retrieval.RetrievalError):
         retrieval.fetch_site_page("http://169.254.169.254/latest/meta-data")
+
+
+def test_staff_only_documents_can_never_be_published():
+    from spu import knowledge
+    assert knowledge.is_private_url("/internal/admission-quota-plan") and not knowledge.is_private_url("/pages/faq")
+
+    class Doc:
+        def __init__(self, url):
+            self.url, self.is_public = url, True
+
+    docs = [Doc("/internal/x"), Doc("/pages/faq")]
+
+    class S:
+        def scalars(self, _q):
+            return docs
+
+    assert knowledge.hide_private_documents(S()) == 1
+    assert [d.is_public for d in docs] == [False, True]
