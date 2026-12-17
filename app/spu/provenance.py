@@ -18,7 +18,10 @@ from sqlalchemy.orm import Session
 from . import config
 from .models import AdmissionRound, AeoFile, Program, utcnow
 
-ACADEMIC_YEAR = "2570"  # Thai year (2027) of the programs, tuition and TCAS rounds read from www.spu.ac.th
+ACADEMIC_YEAR = "2570"
+# Grade rule for scholarships, as the official scholarships page states it (FAQ on /scholarships/ for DEK70).
+SCHOLARSHIP_GPAX_RULE = ("ทุน SPU โควตาไม่จำกัดเกรดขั้นต่ำ ส่วนทุน SPU ตัวจริง ทุน SPU Portfolio และทุนเรียนดี "
+                         "กำหนดเกรดเฉลี่ยสะสม (GPAX) ตั้งแต่ 2.75–3.50 ขึ้นไป ขึ้นอยู่กับประเภททุน")  # Thai year (2027) of the programs, tuition and TCAS rounds read from www.spu.ac.th
 OFFICIAL_SITE = "https://www.spu.ac.th"
 OFFICIAL_PAGES = {
     "programs": f"{OFFICIAL_SITE}/bachelor/",

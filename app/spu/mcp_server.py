@@ -46,7 +46,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError as SdkToolError
 from pydantic import ValidationError
 
-from . import apply_form, config, oauth, services
+from . import apply_form, config, oauth, provenance, services
 from . import match as matcher
 from .assessment import AnswerError
 from . import gateway_client as gw
@@ -116,7 +116,7 @@ _INSTRUCTIONS = (
     "check_faculty_match result), call guide_next_step(stage='after_quiz', program=<rank 1 name>, "
     "program_id=<rank 1 slug>, second=<rank 2 name>). Then write: congratulations in one line, the rank 1 program "
     "and its tuition, and the scholarships the user can request for it from that result (scholarships, "
-    "scholarships_url; ทุนเรียนดี needs GPAX 3.25 or more), never promising a grant. The buttons lead on: the first "
+    "scholarships_url, scholarship_rule), never promising a grant. The buttons lead on: the first "
     "one starts the application for the rank 1 program.\n"
     "APPLY FOR THE QUIZ PROGRAM: a message like 'เริ่มสมัครเรียนที่สาขา... (slug: x)' means open the application with "
     "program=x (the form starts on that program and the user can still change it there).\n"
@@ -133,8 +133,8 @@ _INSTRUCTIONS = (
     "BUTTONS, NOT TYPED CHOICES: whenever you must ask the user something with choices, call guide_next_step instead "
     "of typing the choices. Before judging scholarships, call guide_next_step(stage='scholarship_profile', "
     "program=...) to get grade level and GPAX; for any other multiple-choice question use stage='ask' with question "
-    "and options. After the user answers the scholarship questions, say which scholarships fit (ทุนเรียนดี needs "
-    "GPAX 3.25 or more), cite the scholarships page, never promise a grant, then call guide_next_step(stage="
+    "and options. After the user answers the scholarship questions, say which scholarships fit (grade rule: "
+    "SPU โควตา has no minimum, the others need GPAX 2.75–3.50 by type, as the scholarships page says), cite the scholarships page, never promise a grant, then call guide_next_step(stage="
     "'after_info', program=...).\n"
     "GOAL: every conversation should end in an application or a scholarship request. Once the user shows interest in "
     "a program (a quiz result, program details, tuition, rounds), offer to apply for it and to check the scholarships "
@@ -600,7 +600,7 @@ def _scholarship_hint(ctx: Context | None, key: str) -> dict:
            else "มหาวิทยาลัยยังไม่ได้ประกาศค่าเล่าเรียนของหลักสูตรนี้")
     return {"top_program": {"name_th": p["name_th"], "slug": p["slug"], "id": p["id"], "tuition": fee, "url": p["url"]},
             "scholarships": [x for x in apply_form.SCHOLARSHIPS if x != "ไม่ประสงค์รับทุน"],
-            "scholarship_rule": "ทุนเรียนดีต้องมี GPAX 3.25 ขึ้นไป ทุนอื่นดูเงื่อนไขที่หน้าทุนการศึกษา "
+            "scholarship_rule": f"{provenance.SCHOLARSHIP_GPAX_RULE} เงื่อนไขเต็มดูที่หน้าทุนการศึกษา "
                                 "เลือกทุนได้ในใบสมัครส่วนที่ 6 (กยศ. ส่วนที่ 5) ไม่รับประกันว่าจะได้ทุน",
             "scholarships_url": f"{config.SITE_URL}/pages/scholarships",
             "provenance": data.get("provenance")}
