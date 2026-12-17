@@ -144,8 +144,8 @@ def program_faq(p: Program, rnd: AdmissionRound | None) -> list[tuple[str, str]]
            (f"{p.name_th} เรียนกี่ปี ได้วุฒิอะไร", f"เรียน {p.years} ปี ได้{p.degree} สังกัด{p.faculty.name_th}"),
            (f"สมัครเรียน{p.name_th} ได้เมื่อไร", when),
            (f"เรียน{p.name_th} ขอทุนอะไรได้บ้าง",
-            f"ทุนของ{SHORT_UNI} ปีการศึกษา {provenance.ACADEMIC_YEAR} มีทุนประจำคณะ ทุน SPU Portfolio ทุน SPU โควตา "
-            f"ทุนความสามารถพิเศษ และทุนเรียนดี {provenance.SCHOLARSHIP_GPAX_RULE} "
+            f"ทุนของ{SHORT_UNI} ปีการศึกษา {provenance.ACADEMIC_YEAR} มีทุน SPU ตัวจริง ทุน Influencer ทุนคณะ "
+            f"ทุน SPU Portfolio ทุน SPU โควตา ทุนความสามารถพิเศษ และทุนเรียนดี {provenance.SCHOLARSHIP_GPAX_RULE} "
             "เลือกทุนที่สนใจได้ในใบสมัคร เงื่อนไขเต็มดูที่หน้าทุนการศึกษา ไม่มีการรับประกันว่าจะได้ทุน"),
            (f"ไม่แน่ใจว่าเหมาะกับ{p.name_th} ไหม",
             "ทำแบบทดสอบหาคณะที่ใช่ 11 ข้อ (ไม่ต้องสมัครสมาชิก) จะได้ 3 สาขาที่เข้ากับคุณพร้อม % เข้ากัน")]
