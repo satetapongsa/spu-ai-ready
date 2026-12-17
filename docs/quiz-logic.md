@@ -4,6 +4,8 @@
 
 ![อัลกอริทึมหาคณะที่ใช่พร้อมสูตร](diagrams/quiz-algorithm.png)
 
+คำนวณทีละขั้นพร้อมตาราง: [quiz-calculation.md](quiz-calculation.md) · สไลด์ขั้นละหน้า: [slides/quiz-algorithm.html](slides/quiz-algorithm.html) · รายงานฉบับเต็ม: [quiz-algorithm-report.md](quiz-algorithm-report.md)
+
 ## สรุปสั้น
 
 - ระบบให้คะแนนด้วยกฎและน้ำหนักที่เขียนไว้ในโค้ด ไม่ได้ให้ AI เดาเอา ถ้าตอบเหมือนเดิมจะได้ผลเหมือนเดิมทุกครั้ง และอธิบายได้ทุกตัวเลข

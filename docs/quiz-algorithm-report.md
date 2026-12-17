@@ -3,6 +3,7 @@
 **ระบบ** SPU AI Ready Platform (มหาวิทยาลัยศรีปทุม)
 **ส่วนที่รายงาน** การประเมินความเหมาะสมระหว่างผู้เรียนกับสาขาวิชา จากคำตอบ 11 ข้อ
 **โค้ดที่เกี่ยวข้อง** [app/spu/match.py](../app/spu/match.py), [app/spu/assessment.py](../app/spu/assessment.py), [app/spu/skills.py](../app/spu/skills.py)
+**ตารางคำนวณทีละขั้น** [quiz-calculation.md](quiz-calculation.md) · สไลด์ [slides/quiz-algorithm.html](slides/quiz-algorithm.html) · แผนภาพ [diagrams/quiz-algorithm.png](diagrams/quiz-algorithm.png)
 
 ---
 
