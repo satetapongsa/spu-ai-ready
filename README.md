@@ -10,6 +10,23 @@
 | [docs/SPU-AI-Ready.pptx](docs/SPU-AI-Ready.pptx) | สไลด์นำเสนอ 13 หน้า พร้อมโน้ตผู้พูด (ต้นฉบับ [docs/slides/slides.html](docs/slides/slides.html)) |
 | [docs/system-guide.md](docs/system-guide.md) | เอกสารระบบและการเชื่อมต่อ: ส่วนผู้ใช้ และส่วนนักพัฒนา |
 | [docs/quiz-logic.md](docs/quiz-logic.md) | แบบทดสอบหาคณะที่ใช่คิดยังไง พร้อมตัวอย่างคำนวณ |
+| [docs/quiz-calculation.md](docs/quiz-calculation.md) | คำนวณอัลกอริทึมหาคณะทีละขั้น พร้อมตารางทุกสูตร (u, s, p, r, Like, Ready, Match) |
+| [docs/slides/quiz-algorithm.html](docs/slides/quiz-algorithm.html) | สไลด์อัลกอริทึม 10 หน้า ขั้นละหน้าพร้อมตารางคำนวณและโน้ตผู้พูด (ภาพแต่ละหน้า [docs/slides/quiz-algorithm/](docs/slides/quiz-algorithm/)) |
+| [docs/quiz-algorithm-report.md](docs/quiz-algorithm-report.md) | รายงานอัลกอริทึมฉบับเต็ม |
+
+### ไฟล์สำคัญ
+
+| ส่วน | ไฟล์ |
+|---|---|
+| อัลกอริทึมหาคณะ | [app/spu/match.py](app/spu/match.py) (Like, Match, อันดับ) · [app/spu/assessment.py](app/spu/assessment.py) (คำถาม 11 ข้อ น้ำหนัก ทักษะ) · [app/spu/skills.py](app/spu/skills.py) (ทักษะที่สาขาต้องการ, Ready) |
+| MCP server และฟอร์มในแชต | [app/spu/mcp_server.py](app/spu/mcp_server.py) · [app/spu/apply_form.py](app/spu/apply_form.py) (ฟอร์มสมัคร ทุน 7 ทุน) |
+| API และหน้าเว็บหลังบ้าน | [app/spu/web/](app/spu/web/) · [app/spu/services.py](app/spu/services.py) (กติกาใบสมัคร consent audit) |
+| AEO / SEO / GEO | [app/spu/aeo.py](app/spu/aeo.py) · [app/spu/seo.py](app/spu/seo.py) · [web/edge/](web/edge/) (Cloudflare Worker) |
+| หน้าเว็บ React | [web/src/pages/](web/src/pages/) · [web/src/api.ts](web/src/api.ts) |
+| ฐานข้อมูล | [app/migrations/](app/migrations/) |
+| ทดสอบและตรวจระบบ | [app/tests/](app/tests/) · [app/scripts/smoke.py](app/scripts/smoke.py) · [app/scripts/aeo_check.py](app/scripts/aeo_check.py) · [app/scripts/quiz_coverage.py](app/scripts/quiz_coverage.py) |
+| แผนภาพ | [docs/diagrams/](docs/diagrams/) (ไฟล์ `.html` คือต้นฉบับ `.png` คือภาพ) |
+| Deploy | [render.yaml](render.yaml) · [wrangler.jsonc](wrangler.jsonc) · [docker-compose.yml](docker-compose.yml) |
 
 ![ใช้งานยังไง](docs/diagrams/user-journey.png)
 
@@ -525,7 +542,9 @@ spu-ai-ready/
 │   ├── migrations/              Alembic
 │   ├── tests/                   unit tests
 │   └── scripts/smoke.py         end-to-end test
-├── docs/                        คู่มือ deploy, แชทบอท, สัญญา API
+├── docs/                        คู่มือ deploy, แชทบอท, สัญญา API, อัลกอริทึมหาคณะ
+│   ├── diagrams/                แผนภาพ (.html ต้นฉบับ, .png ภาพ)
+│   └── slides/                  สไลด์นำเสนอ และสไลด์อัลกอริทึม (quiz-algorithm.html)
 ├── wrangler.jsonc               Cloudflare Workers deploy
 ├── render.yaml                  Render Blueprint
 ├── docker-compose.yml           ทั้งระบบบนเครื่อง
