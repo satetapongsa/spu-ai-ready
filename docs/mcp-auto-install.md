@@ -10,25 +10,26 @@ MCP ของเรา: `https://spu-mcp.onrender.com/mcp` (Streamable HTTP ไ�
 
 สิ่งที่ทำได้จริงคือ **ลดขั้นตอนให้เหลือ "กดลิงก์ → กดยืนยัน"** ในแอปที่รองรับ และใช้ llms.txt (ทาง A) กับแชทที่ไม่รองรับ
 
-## แยกตามแชท
+## แยกตามแชท (ตรวจกับเอกสารทางการ 18 ธ.ค. 2569)
 
-| แชท / แอป | เพิ่ม MCP ได้อย่างไร | ติดตั้งจากลิงก์ครั้งเดียวได้ไหม |
+| แชท / แอป | เพิ่ม MCP ได้อย่างไร | ข้อจำกัดที่เกี่ยวกับเรา |
 |---|---|---|
-| ChatGPT | ตั้งค่า > Apps/Connectors > เพิ่มด้วย URL (ต้องเปิดโหมดนักพัฒนา หรือแอปผ่านการรับรองใน Apps directory) | ไม่ได้ ต้องเพิ่มเอง หรือส่งแอปเข้า directory ให้ผู้ใช้กดเพิ่ม |
-| Claude (เว็บ/แอป) | ตั้งค่า > Connectors > เพิ่ม custom connector ด้วย URL หรือเลือกจาก Connectors directory | ไม่ได้จากลิงก์เว็บทั่วไป ได้ถ้าอยู่ใน directory (กดเชื่อมต่อครั้งเดียว) |
-| Claude Desktop | ไฟล์ส่วนขยาย (.mcpb) ดับเบิลคลิกแล้วกดติดตั้ง | ได้แบบดาวน์โหลดไฟล์แล้วกดยืนยัน |
-| Gemini (แอป/เว็บ) | ยังไม่รองรับ MCP ภายนอก | ไม่ได้ → ใช้ llms.txt (ทดสอบผ่านแล้ว ดู [aeo-backup](aeo-backup/README.md)) |
-| Gemini CLI | `gemini mcp add` หรือแก้ settings.json | ได้แบบคำสั่งเดียว (สำหรับนักพัฒนา) |
-| VS Code / Cursor | ลิงก์ติดตั้ง (`vscode:mcp/install?...`, `cursor://.../mcp/install?...`) | ได้: กดลิงก์ แล้วกดยืนยันในแอป |
+| ChatGPT | ตั้งค่า > Apps > Advanced settings > เปิด Developer mode > Create app ใส่ URL (HTTPS, SSE หรือ Streaming HTTP) | ต้องเปิดโหมดนักพัฒนาเอง ทั้งเอกสารและหน้าช่วยเหลือของ OpenAI ยังเป็น beta และบอกเมนูกับแผนที่ใช้ได้ไม่ตรงกัน ตามคู่มือของ Boomi แผน Plus/Pro ใช้ได้เฉพาะเครื่องมือแบบอ่านอย่างเดียว เครื่องมือที่เขียนข้อมูล (สร้างใบสมัคร) อาจใช้ไม่ได้ |
+| Claude (เว็บ/แอป) | Customize > Connectors > เพิ่ม custom connector ด้วย URL (HTTPS ลงท้าย /mcp) ทีมหรือองค์กรให้ Owner เพิ่มที่ Organization settings | แผนฟรีเพิ่ม custom connector ได้ 1 ตัว ไม่มีลิงก์ติดตั้งจากเว็บ |
+| Claude Desktop (.mcpb) | ดับเบิลคลิกไฟล์ .mcpb แล้วกดติดตั้ง | ใช้กับเซิร์ฟเวอร์ที่รันบนเครื่องผู้ใช้ ของเราเป็นเซิร์ฟเวอร์ออนไลน์ จึงไม่จำเป็น และ directory ไม่รับไฟล์ .mcpb แล้ว |
+| Gemini (แอป/เว็บ) | gemini.google.com > Settings > Connected Apps > Custom apps ใส่ URL ของ MCP (เพิ่มได้เฉพาะบนเว็บ แล้วใช้บนมือถือได้) | **ตามหน้าช่วยเหลือของ Google: เฉพาะผู้ใช้ในสหรัฐฯ อายุ 18 ขึ้นไป บัญชีส่วนตัว** บางหน้าบอกว่าใช้ได้เฉพาะในงาน Gemini Spark นักเรียนไทยจึงยังใช้ไม่ได้ ต้องพึ่ง llms.txt (ทดสอบผ่านแล้ว) |
+| Gemini Enterprise | ผู้ดูแลเพิ่มที่ Connected apps (Streamable HTTP + HTTPS) | สำหรับองค์กร ไม่ใช่นักเรียน |
+| Cursor | ลิงก์ `cursor://anysphere.cursor-deeplink/mcp/install?name=...&config=<base64>` กดแล้วยืนยัน | สำหรับนักพัฒนา |
+| VS Code | ลิงก์ `vscode:mcp/install?<json>` (เห็นในคู่มือของบริษัทอื่น ยังไม่พบในเอกสารทางการ) | สำหรับนักพัฒนา |
 
-หมายเหตุ: ฟีเจอร์ของแต่ละค่ายเปลี่ยนเร็ว ต้องตรวจหน้าเอกสารทางการอีกครั้งก่อนนำเสนอ
+สรุป: ไม่มีค่ายไหนให้แชทติดตั้ง MCP เองจากคำสั่งในแชท ทุกค่ายให้ผู้ใช้เพิ่ม URL เองในหน้าตั้งค่า มีแค่ Cursor ที่มีลิงก์ติดตั้งในเอกสารทางการ (กดแล้วยืนยัน) ส่วนลิงก์ของ VS Code เห็นเฉพาะในคู่มือของบริษัทอื่น
 
 ## ทางเลือกสำหรับ SPU (เรียงจากเสี่ยงน้อย)
 
 1. **คงเดิม + ทำคู่มือ** หน้า "ใช้กับ ChatGPT / Claude" มีภาพทีละขั้นและปุ่มคัดลอก URL (มีใน README แล้ว ย้ายขึ้นหน้าเว็บได้) ไม่แตะระบบ
 2. **ลงทะเบียนใน MCP Registry ทางการ** (registry.modelcontextprotocol.io ด้วยไฟล์ `server.json`) ให้แอปที่อ่าน registry ค้นเจอ ไม่แตะโค้ด MCP
 3. **ส่งเข้า directory ของ ChatGPT Apps / Claude Connectors** ผู้ใช้กดเพิ่มได้ครั้งเดียว แต่ต้องผ่านการตรวจของแต่ละค่าย ใช้เวลาและต้องเป็นชื่อมหาวิทยาลัยยื่นเอง
-4. **ทำไฟล์ .mcpb สำหรับ Claude Desktop** ใช้ในงานสาธิตหรือเจ้าหน้าที่ ไม่เหมาะกับนักเรียนทั่วไป
+4. **เตรียมพร้อม Gemini** เมื่อ Google เปิด custom apps ให้ประเทศไทย ใช้ URL เดิมได้ทันที (เซิร์ฟเวอร์ของเราเป็น Streamable HTTP + HTTPS ตรงเงื่อนไขอยู่แล้ว)
 
 ข้อเสนอ: หลังช่วงงดแก้ระบบ ทำข้อ 1 และ 2 ก่อน (ต้นทุนต่ำ ไม่แตะ backend) ข้อ 3 ต้องให้มหาวิทยาลัยตัดสินใจ
 
@@ -36,3 +37,13 @@ MCP ของเรา: `https://spu-mcp.onrender.com/mcp` (Streamable HTTP ไ�
 
 - ให้หน้าเว็บหรือ llms.txt "สั่ง" แชทให้ติดตั้ง MCP เอง: แชทจะไม่ทำ และดูเหมือน prompt injection
 - เปิดเครื่องมือที่เขียนข้อมูลหรือเห็นข้อมูลผู้สมัครโดยไม่มีการยืนยันตัวตน
+
+## แหล่งอ้างอิง
+
+- OpenAI: https://developers.openai.com/api/docs/guides/developer-mode , https://help.openai.com/en/articles/12584461
+- Claude: https://claude.com/docs/connectors/custom , https://claude.com/docs/connectors/building/mcpb
+- Google: https://support.google.com/gemini/answer/17209137 , https://support.google.com/g/answer/17106276
+- Cursor: https://cursor.com/docs/mcp/install-links
+- VS Code: https://code.visualstudio.com/docs/copilot/customization/mcp-servers
+
+ฟีเจอร์เหล่านี้เปลี่ยนเร็ว (หลายหน้ายังเป็น beta) ควรเปิดดูซ้ำก่อนนำเสนอ
