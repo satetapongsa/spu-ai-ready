@@ -65,8 +65,11 @@ def _quiz_lines() -> list[str]:
 
 TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 # Official page text copied into llms.txt (an AI that cannot open more links still has the facts): url -> max chars
-INLINE_PAGES = {"/pages/scholarships": 6000, "/pages/other-scholarships": 3000, "/pages/fees": 6000,
-                "/pages/how-to-apply": 2500, "/pages/student-loan": 1500, "/pages/contact": 1500}
+# Kept short: Gemini would not open llms.txt at 110 KB (it did at 93 KB), so the whole file stays under
+# LLMS_MAX_BYTES. Term fees are in the program list, so the fees page is not copied in; llms-full.txt has it all.
+INLINE_PAGES = {"/pages/scholarships": 3000, "/pages/other-scholarships": 1500, "/pages/how-to-apply": 1500,
+                "/pages/student-loan": 600, "/pages/contact": 1000}
+LLMS_MAX_BYTES = 85_000
 PAGE_TITLES = {"/pages/scholarships": "ทุนการศึกษา", "/pages/other-scholarships": "ทุนอื่น ๆ",
                "/pages/fees": "ค่าเทอมแยกเทอม", "/pages/how-to-apply": "ขั้นตอนการสมัครเรียน",
                "/pages/student-loan": "กองทุนกู้ยืมเพื่อการศึกษา (กยศ.)", "/pages/contact": "ติดต่อและการเดินทาง"}
@@ -188,7 +191,9 @@ def _program_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], p
     return out
 
 
-def _page_lines(base_url: str, pages: list[KbDocument]) -> list[str]:
+def _page_lines(base_url: str, pages: list[KbDocument], budget: int = LLMS_MAX_BYTES) -> list[str]:
+    """Official page text, in INLINE_PAGES order, as long as it fits in `budget` bytes; a page that does not fit is
+    left out (its facts are in the summary and its full text in llms-full.txt)."""
     out = []
     for url, limit in INLINE_PAGES.items():
         d = next((d for d in pages if d.url == url), None)
@@ -197,7 +202,11 @@ def _page_lines(base_url: str, pages: list[KbDocument]) -> list[str]:
         text = d.content.strip()
         if len(text) > limit:
             text = text[:limit].rsplit("\n", 1)[0] + f"\n(ตัดตอน อ่านต่อที่ {base_url}{url})"
-        out += [f"## {PAGE_TITLES[url]}", f"ที่มา: {base_url}{url} · อัปเดต {_iso(d.updated_at)}", "", text, ""]
+        chunk = [f"## {PAGE_TITLES[url]}", f"ที่มา: {base_url}{url} · อัปเดต {_iso(d.updated_at)}", "", text, ""]
+        size = len("\n".join(chunk).encode()) + 1
+        if size <= budget:
+            out += chunk
+            budget -= size
     return out
 
 
@@ -276,15 +285,14 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
            "แล้วให้ลิงก์หน้าทางการ", "",
            *_program_lines(base_url, groups, pages),
            "## แบบทดสอบหาคณะที่ใช่ (11 ข้อ ชุดเดียวกับหน้าเว็บ)", "", *_quiz_lines(), "",
-           *_quiz_guide(base_url, groups),
-           *_page_lines(base_url, pages)]
-    out.append("## การรับสมัคร")
-    out.append(f"- [รอบรับสมัครทั้งหมด]({base_url}/admissions): "
-               + "; ".join(f"{r.name} {_th(r.open_at)} ถึง {_th(r.close_at)}" for r in rounds))
-    out += [f"- [{_md(d.title)}]({base_url}{d.url})" for d in pages]
-    out += ["", "## Optional", f"- [ข้อมูลฉบับเต็ม]({base_url}/llms-full.txt): เนื้อหาทุกหลักสูตรและทุกหน้าในไฟล์เดียว",
+           *_quiz_guide(base_url, groups)]
+    tail = ["## การรับสมัคร", f"- [รอบรับสมัครทั้งหมด]({base_url}/admissions): "
+            + "; ".join(f"{r.name} {_th(r.open_at)} ถึง {_th(r.close_at)}" for r in rounds),
+            *(f"- [{_md(d.title)}]({base_url}{d.url})" for d in pages),
+            "", "## Optional", f"- [ข้อมูลฉบับเต็ม]({base_url}/llms-full.txt): เนื้อหาทุกหลักสูตรและทุกหน้าในไฟล์เดียว",
             f"- [ดัชนี JSON]({base_url}/ai-index.json): หลักสูตร คณะ รอบ หน้า พร้อม URL และวันที่อัปเดต", ""]
-    return "\n".join(out)
+    budget = LLMS_MAX_BYTES - len("\n".join(out + tail).encode())
+    return "\n".join(out + _page_lines(base_url, pages, budget) + tail)
 
 
 def build_llms_full(docs: list[KbDocument], base_url: str, note: str = config.SAMPLE_DATA_NOTE) -> str:

@@ -86,3 +86,10 @@ def test_llms_txt_carries_other_scholarships_contact_loans_and_term_fees():
     assert "ทุน Hello SPU 40,000: 40,000 บาท" in head and "02-558-6888" in head and "70,000 บาท/ปี" in head
     assert "## ทุนอื่น ๆ" in txt and "## ติดต่อและการเดินทาง" in txt
     assert aeo._term_fees(pages)["วิศวกรรมคอมพิวเตอร์"] == ("40,700", "37,800", "373,600")
+
+
+def test_llms_txt_stays_under_the_size_gemini_opens():
+    from spu.models import KbDocument, utcnow
+    pages = [KbDocument(url=u, title=u, content="ข้อความยาว " * 5000, updated_at=utcnow()) for u in aeo.INLINE_PAGES]
+    txt = aeo.build_llms_txt("https://x.test", [], [], pages, updated="2026-12-18")
+    assert len(txt.encode()) <= aeo.LLMS_MAX_BYTES and "## ทุนการศึกษา" in txt

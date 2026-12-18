@@ -65,6 +65,9 @@ def main() -> int:
         r = c.get(f"{SITE}/{name}")
         ok(r.status_code == 200 and len(r.text) > 500, f"{name} is served ({len(r.text)} characters; used by "
                                                        "ChatGPT/Claude/Perplexity, Google ignores it)")
+        if name == "llms.txt":
+            size = len(r.content)
+            ok(size <= 85_000, f"llms.txt is {size:,} bytes (Gemini would not open it at 110 KB; keep it under 85 KB)")
 
     home = c.get(SITE + "/").text
     ok('name="google-site-verification"' in home, "Google Search Console verification tag on the home page")
