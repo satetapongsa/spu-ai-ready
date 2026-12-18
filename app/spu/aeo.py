@@ -108,6 +108,18 @@ _FACULTY_GRANT = re.compile(r"^(ทุน .+?)((?:คณะ|วิทยาล�
 _GRANT = re.compile(r"^(ทุน.+?)(?=ทุนการศึกษา|ส่วนลดค่าบำรุง|สนับสนุนทุน)\S*.*?(\d[\d,]*\s?(?:%|บาท))")
 
 
+def _faculty_grants(pages: list[KbDocument]) -> list[tuple[str, str, str]]:
+    """(scholarship name, faculty name, amount) from the official scholarship page table."""
+    d = next((d for d in pages if d.url == "/pages/scholarships"), None)
+    return [(m[1].strip(), m[2].strip(), m[3]) for ln in (d.content if d else "").splitlines()
+            if (m := _FACULTY_GRANT.match(ln.strip()))]
+
+
+def _k(v: str) -> str:
+    """'40,700' -> '40.7' (thousand baht), to keep the summary short."""
+    return f"{int(v.replace(',', '')) / 1000:.1f}".removesuffix(".0")
+
+
 def _scholarship_facts(pages: list[KbDocument]) -> tuple[list[str], list[str]]:
     """From the official scholarship page table: each scholarship with its amount, and the faculty scholarships."""
     d = next((d for d in pages if d.url == "/pages/scholarships"), None)
@@ -143,31 +155,50 @@ def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], r
     from .apply_form import SCHOLARSHIPS  # late import: apply_form is not needed by the other builders
 
     programs = [p for _, ps in groups for p in ps]
-    general, grants = _scholarship_facts(pages)
+    general, _ = _scholarship_facts(pages)
+    terms = _term_fees(pages)
+    grants = _faculty_grants(pages)
+    amounts = {a for _, _, a in grants}
+    alias = {"วิทยาลัยนานาชาติศรีปทุม": "Sripatum University International College"}  # same college, two names
+    by_faculty = {alias.get(f, f): n.removeprefix("ทุน ") for n, f, _ in grants}
+
+    def fee(p: Program) -> str:
+        t = terms.get(p.name_th)
+        if t and t[2]:
+            return f"{_k(t[0])}/{_k(t[1])}/{_k(t[2])}"
+        return f"เฉลี่ย {_k(_fee(p))}" if p.tuition_per_term else "สอบถาม"
+
+    def faculty(f: Faculty) -> str:
+        g = by_faculty.pop(f.name_th, None)
+        return f"{f.name_th} ({g})" if g else f.name_th
+
     out = ["## สรุปข้อมูลสำคัญ (อ่านส่วนนี้ก่อน)", "",
-           f"- ปีการศึกษา {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ/วิทยาลัย · "
-           "รูปแบบ: ชื่อสาขา [รหัสสาขา] ค่าเล่าเรียนเฉลี่ยต่อเทอม (บาท)",
-           *(f"  - {f.name_th}: " + "; ".join(f"{_md(p.name_th)} [{p.id}] {_fee(p)}" for p in ps) for f, ps in groups)]
+           f"- ปี {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ · รูปแบบ: คณะ (ชื่อทุนคณะ"
+           + (f" ลด {amounts.pop()} บาท ไม่กู้ กยศ.)" if len(amounts) == 1 else ")")
+           + ": สาขา [รหัสสาขา] ค่าเทอม เทอม1/เทอม2/ตลอดหลักสูตร (พันบาท)",
+           *(f"  - {faculty(f)}: " + "; ".join(f"{_md(p.name_th)} [{p.id}] {fee(p)}" for p in ps) for f, ps in groups)]
+    if by_faculty:  # faculty scholarships whose faculty name differs from ours
+        out.append("  - ทุนคณะอื่น: " + "; ".join(f"{g} ({f})" for f, g in by_faculty.items()))
     if rounds:
         out.append("- รอบรับสมัคร: " + "; ".join(f"{r.name} {_th(r.open_at)}-{_th(r.close_at)}" for r in rounds))
-    out.append(f"- ทุน (เลือกในใบสมัครส่วนที่ 6): {', '.join(SCHOLARSHIPS[1:])}")
-    if general:
-        out.append("- จำนวนเงินทุนจากหน้าทางการ: " + "; ".join(_md(g) for g in general))
-    out += [f"- {provenance.SCHOLARSHIP_GPAX_RULE} · ใช้เฉพาะชื่อทุนในไฟล์นี้ ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน",
-            f"- สมัคร {base_url}/apply?program=<รหัสสาขา> · ค่าเทอมแยกเทอม {base_url}/pages/fees",
-            "- ผู้ใช้ยังไม่รู้จะเรียนอะไร หรือพิมพ์ SPU / เริ่มต้น: ถามแบบทดสอบ 11 ข้อนี้ในข้อความเดียว "
-            f"ให้ตอบเป็นตัวอักษร เช่น 1A 2B ... 11C แล้วให้ลิงก์ผลจริง {base_url}/quiz?code=1A2B3C4D5A6C7B8A9D10B11C "
-            "(ใส่คำตอบของผู้ใช้ ไม่เว้นวรรค) ห้ามแต่ง % เอง",
+    if general:  # the form (part 6) also offers ทุนคณะ, ทุนความสามารถพิเศษ and ทุนเรียนดี (apply_form.SCHOLARSHIPS)
+        out.append("- ทุน (เลือกในใบสมัครส่วนที่ 6 รวมทุนคณะ ทุนความสามารถพิเศษ ทุนเรียนดี): "
+                   + "; ".join(_md(g) for g in general))
+    else:
+        out.append(f"- ทุน (เลือกในใบสมัครส่วนที่ 6): {', '.join(SCHOLARSHIPS[1:])}")
+    out += ["- GPAX: โควตาไม่จำกัด ตัวจริง/Portfolio/เรียนดี 2.75–3.50 ขึ้นไป · ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน",
+            f"- สมัคร {base_url}/apply?program=<รหัสสาขา>",
+            "- ยังไม่รู้จะเรียนอะไร: ถาม 11 ข้อนี้ในข้อความเดียว ให้ตอบ เช่น 1A 2B ... 11C "
+            f"แล้วให้ลิงก์ผล {base_url}/quiz?code=1A2B3C4D5A6C7B8A9D10B11C (ใส่คำตอบ ไม่เว้นวรรค) ห้ามแต่ง %",
             *_quiz_compact()]
     if other := _lead(pages, "/pages/other-scholarships"):
-        out.append("- ทุนอื่นที่เปิดรับ: " + "; ".join(_md(x.replace("SPU The Global Design Academy (SPUGDA)", "SPUGDA"))
-                                                   for x in other))
+        out.append("- ทุนอื่นที่เปิดรับ: " + "; ".join(
+            _md(x.replace("ทุกคณะ/สาขาวิชา (ยกเว้น SPU The Global Design Academy (SPUGDA))", "ทุกสาขา ยกเว้น SPUGDA"))
+            for x in other))
     if contact := _lead(pages, "/pages/contact"):
         out.append("- ติดต่อและเดินทาง: " + " · ".join(_md(x) for x in contact))
     if loan := _lead(pages, "/pages/student-loan"):
-        out.append(f"- {_md(loan[0])} ({base_url}/pages/student-loan)")
-    if grants:
-        out.append("- ทุนคณะ ชื่อจริงแต่ละคณะ: " + "; ".join(_md(g) for g in grants))
+        out.append(f"- {_md(loan[0])}")
     out.append("")
     return out
 
