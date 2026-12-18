@@ -24,6 +24,9 @@
   "quiz_result": "https://spu-ai-ready.spu-th.workers.dev/quiz?code=<answers, e.g. 1A2A3A4A5A6C7B8A9D10B11C>",
   "scholarships": "https://spu-ai-ready.spu-th.workers.dev/pages/scholarships",
   "fees": "https://spu-ai-ready.spu-th.workers.dev/pages/fees",
+  "other_scholarships": "https://spu-ai-ready.spu-th.workers.dev/pages/other-scholarships",
+  "student_loan": "https://spu-ai-ready.spu-th.workers.dev/pages/student-loan",
+  "contact": "https://spu-ai-ready.spu-th.workers.dev/pages/contact",
   "all_facts_in_one_file": "https://spu-ai-ready.spu-th.workers.dev/llms.txt"
  },
  "entities": [
@@ -45,6 +48,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-law",
    "years": 4,
    "tuition_per_term_thb": 40000.0,
+   "term1_thb": 38000,
+   "term2_thb": 30400,
+   "whole_course_thb": 319600,
    "updated_at": "2026-12-16T08:42:31.408504Z"
   },
   {
@@ -65,6 +71,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/entrepreneurship-innovation",
    "years": 4,
    "tuition_per_term_thb": 51100.0,
+   "term1_thb": 47200,
+   "term2_thb": 49600,
+   "whole_course_thb": 408900,
    "updated_at": "2026-12-16T08:42:30.949992Z"
   },
   {
@@ -85,6 +94,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/graphic-design",
    "years": 4,
    "tuition_per_term_thb": 51600.0,
+   "term1_thb": 38000,
+   "term2_thb": 47300,
+   "whole_course_thb": 412400,
    "updated_at": "2026-12-16T08:42:31.054357Z"
   },
   {
@@ -97,6 +109,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/game-animation",
    "years": 4,
    "tuition_per_term_thb": 50900.0,
+   "term1_thb": 38000,
+   "term2_thb": 47300,
+   "whole_course_thb": 407400,
    "updated_at": "2026-12-16T08:42:31.035268Z"
   },
   {
@@ -109,6 +124,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/animation-vfx",
    "years": 4,
    "tuition_per_term_thb": 51300.0,
+   "term1_thb": 38000,
+   "term2_thb": 47300,
+   "whole_course_thb": 410400,
    "updated_at": "2026-12-16T08:42:31.019687Z"
   },
   {
@@ -121,6 +139,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/digital-arts",
    "years": 4,
    "tuition_per_term_thb": 51300.0,
+   "term1_thb": 38000,
+   "term2_thb": 48300,
+   "whole_course_thb": 410400,
    "updated_at": "2026-12-16T08:42:31.009757Z"
   },
   {
@@ -141,6 +162,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/event-entertainment",
    "years": 4,
    "tuition_per_term_thb": 44100.0,
+   "term1_thb": 33300,
+   "term2_thb": 39200,
+   "whole_course_thb": 352600,
    "updated_at": "2026-12-16T08:42:31.067100Z"
   },
   {
@@ -153,6 +177,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/online-communication-design",
    "years": 4,
    "tuition_per_term_thb": 44600.0,
+   "term1_thb": 33300,
+   "term2_thb": 35500,
+   "whole_course_thb": 356400,
    "updated_at": "2026-12-16T08:42:31.078029Z"
   },
   {
@@ -165,6 +192,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/film-digital-media",
    "years": 4,
    "tuition_per_term_thb": 46200.0,
+   "term1_thb": 33300,
+   "term2_thb": 39800,
+   "whole_course_thb": 369200,
    "updated_at": "2026-12-16T08:42:31.101971Z"
   },
   {
@@ -177,6 +207,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/performing-arts-communication",
    "years": 4,
    "tuition_per_term_thb": 46200.0,
+   "term1_thb": 33300,
+   "term2_thb": 40800,
+   "whole_course_thb": 369400,
    "updated_at": "2026-12-16T08:42:31.089989Z"
   },
   {
@@ -197,6 +230,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-management-international",
    "years": 4,
    "tuition_per_term_thb": 46300.0,
+   "term1_thb": 52200,
+   "term2_thb": 38200,
+   "whole_course_thb": 370600,
    "updated_at": "2026-12-16T08:42:31.182178Z"
   },
   {
@@ -209,6 +245,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/digital-marketing",
    "years": 4,
    "tuition_per_term_thb": 37100.0,
+   "term1_thb": 35200,
+   "term2_thb": 32300,
+   "whole_course_thb": 297100,
    "updated_at": "2026-12-16T08:42:31.149650Z"
   },
   {
@@ -221,6 +260,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/modern-management",
    "years": 4,
    "tuition_per_term_thb": 37200.0,
+   "term1_thb": 35200,
+   "term2_thb": 32300,
+   "whole_course_thb": 298000,
    "updated_at": "2026-12-16T08:42:31.138530Z"
   },
   {
@@ -233,6 +275,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/international-business",
    "years": 4,
    "tuition_per_term_thb": 37200.0,
+   "term1_thb": 35200,
+   "term2_thb": 32300,
+   "whole_course_thb": 297400,
    "updated_at": "2026-12-16T08:42:31.117852Z"
   },
   {
@@ -245,6 +290,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/international-business-logistics",
    "years": 4,
    "tuition_per_term_thb": 37200.0,
+   "term1_thb": 35200,
+   "term2_thb": 32300,
+   "whole_course_thb": 297400,
    "updated_at": "2026-12-16T08:42:31.127731Z"
   },
   {
@@ -257,6 +305,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/ib-digital-marketing-dual",
    "years": 4,
    "tuition_per_term_thb": 47000.0,
+   "term1_thb": 38200,
+   "term2_thb": 35300,
+   "whole_course_thb": 375900,
    "updated_at": "2026-12-16T08:42:31.211551Z"
   },
   {
@@ -269,6 +320,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/ib-modern-management-dual",
    "years": 4,
    "tuition_per_term_thb": 47000.0,
+   "term1_thb": 38200,
+   "term2_thb": 35300,
+   "whole_course_thb": 375900,
    "updated_at": "2026-12-16T08:42:31.191336Z"
   },
   {
@@ -281,6 +335,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/ib-business-administration-dual",
    "years": 4,
    "tuition_per_term_thb": 47000.0,
+   "term1_thb": 38200,
+   "term2_thb": 35300,
+   "whole_course_thb": 375900,
    "updated_at": "2026-12-16T08:42:31.201812Z"
   },
   {
@@ -293,6 +350,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-administration",
    "years": 4,
    "tuition_per_term_thb": 37100.0,
+   "term1_thb": 35200,
+   "term2_thb": 32300,
+   "whole_course_thb": 297100,
    "updated_at": "2026-12-16T08:42:31.162081Z"
   },
   {
@@ -305,6 +365,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-finance-investment",
    "years": 4,
    "tuition_per_term_thb": 36900.0,
+   "term1_thb": 35200,
+   "term2_thb": 28900,
+   "whole_course_thb": 295500,
    "updated_at": "2026-12-16T08:42:31.172887Z"
   },
   {
@@ -325,6 +388,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/information-technology",
    "years": 4,
    "tuition_per_term_thb": 42900.0,
+   "term1_thb": 36000,
+   "term2_thb": 30500,
+   "whole_course_thb": 343300,
    "updated_at": "2026-12-16T08:42:31.241782Z"
   },
   {
@@ -337,6 +403,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/computer-science",
    "years": 4,
    "tuition_per_term_thb": 45600.0,
+   "term1_thb": 36400,
+   "term2_thb": 28000,
+   "whole_course_thb": 365000,
    "updated_at": "2026-12-16T08:42:31.224567Z"
   },
   {
@@ -349,6 +418,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/computer-engineering",
    "years": 4,
    "tuition_per_term_thb": 46700.0,
+   "term1_thb": 40700,
+   "term2_thb": 37800,
+   "whole_course_thb": 373600,
    "updated_at": "2026-12-16T08:42:31.254636Z"
   },
   {
@@ -369,6 +441,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/hotel-tourism-experience",
    "years": 4,
    "tuition_per_term_thb": 39700.0,
+   "term1_thb": 36200,
+   "term2_thb": 35600,
+   "whole_course_thb": 317800,
    "updated_at": "2026-12-16T08:42:31.303008Z"
   },
   {
@@ -381,6 +456,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/cruise-service-management",
    "years": 4,
    "tuition_per_term_thb": 41000.0,
+   "term1_thb": 35500,
+   "term2_thb": 23800,
+   "whole_course_thb": 328200,
    "updated_at": "2026-12-16T08:42:31.293424Z"
   },
   {
@@ -393,6 +471,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business",
    "years": 4,
    "tuition_per_term_thb": 40100.0,
+   "term1_thb": 36200,
+   "term2_thb": 29600,
+   "whole_course_thb": 321000,
    "updated_at": "2026-12-16T08:42:31.271364Z"
   },
   {
@@ -405,6 +486,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business-international",
    "years": 4,
    "tuition_per_term_thb": 49100.0,
+   "term1_thb": 53200,
+   "term2_thb": 43200,
+   "whole_course_thb": 393100,
    "updated_at": "2026-12-16T08:42:31.283227Z"
   },
   {
@@ -425,6 +509,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/aviation-safety-management",
    "years": 4,
    "tuition_per_term_thb": 38800.0,
+   "term1_thb": 34800,
+   "term2_thb": 30000,
+   "whole_course_thb": 310200,
    "updated_at": "2026-12-16T08:42:31.335515Z"
   },
   {
@@ -437,6 +524,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/logistics-supply-chain",
    "years": 4,
    "tuition_per_term_thb": 36600.0,
+   "term1_thb": 30300,
+   "term2_thb": 32100,
+   "whole_course_thb": 293000,
    "updated_at": "2026-12-16T08:42:31.313421Z"
   },
   {
@@ -449,6 +539,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/logistics-international-business-dual",
    "years": 4,
    "tuition_per_term_thb": 43200.0,
+   "term1_thb": 33300,
+   "term2_thb": 35500,
+   "whole_course_thb": 345800,
    "updated_at": "2026-12-16T08:42:31.323502Z"
   },
   {
@@ -469,6 +562,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-chinese",
    "years": 4,
    "tuition_per_term_thb": 38100.0,
+   "term1_thb": 35500,
+   "term2_thb": 32200,
+   "whole_course_thb": 305100,
    "updated_at": "2026-12-16T08:42:31.364553Z"
   },
   {
@@ -481,6 +577,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-japanese",
    "years": 4,
    "tuition_per_term_thb": 38300.0,
+   "term1_thb": 36700,
+   "term2_thb": 29300,
+   "whole_course_thb": 306700,
    "updated_at": "2026-12-16T08:42:31.355177Z"
   },
   {
@@ -493,6 +592,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-english",
    "years": 4,
    "tuition_per_term_thb": 39100.0,
+   "term1_thb": 37700,
+   "term2_thb": 30300,
+   "whole_course_thb": 312700,
    "updated_at": "2026-12-16T08:42:31.345749Z"
   },
   {
@@ -513,6 +615,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/interior-design",
    "years": 4,
    "tuition_per_term_thb": 47600.0,
+   "term1_thb": 49000,
+   "term2_thb": 34600,
+   "whole_course_thb": 380400,
    "updated_at": "2026-12-16T08:42:31.383311Z"
   },
   {
@@ -525,6 +630,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/architecture",
    "years": 5,
    "tuition_per_term_thb": 43500.0,
+   "term1_thb": 41400,
+   "term2_thb": 40200,
+   "whole_course_thb": 435200,
    "updated_at": "2026-12-16T08:42:31.374770Z"
   },
   {
@@ -545,6 +653,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/accounting",
    "years": 4,
    "tuition_per_term_thb": 38000.0,
+   "term1_thb": 35800,
+   "term2_thb": 33400,
+   "whole_course_thb": 304200,
    "updated_at": "2026-12-16T08:42:31.394331Z"
   },
   {
@@ -565,6 +676,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/bba-international",
    "years": 4,
    "tuition_per_term_thb": 46300.0,
+   "term1_thb": 52200,
+   "term2_thb": 38200,
+   "whole_course_thb": 370600,
    "updated_at": "2026-12-16T08:42:31.421128Z"
   },
   {
@@ -577,6 +691,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/international-airline-business",
    "years": 4,
    "tuition_per_term_thb": 49100.0,
+   "term1_thb": 53200,
+   "term2_thb": 43200,
+   "whole_course_thb": 393100,
    "updated_at": "2026-12-16T08:42:31.430749Z"
   },
   {
@@ -609,6 +726,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/gda-brand-fashion",
    "years": 4,
    "tuition_per_term_thb": 151800.0,
+   "term1_thb": 119000,
+   "term2_thb": 115000,
+   "whole_course_thb": 1214600,
    "updated_at": "2026-12-16T08:42:31.458143Z"
   },
   {
@@ -621,6 +741,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/gda-game-interactive-media",
    "years": 4,
    "tuition_per_term_thb": 165000.0,
+   "term1_thb": 169000,
+   "term2_thb": 165000,
+   "whole_course_thb": 1319600,
    "updated_at": "2026-12-16T08:42:31.449322Z"
   },
   {
@@ -641,6 +764,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/mechanical-engineering",
    "years": 4,
    "tuition_per_term_thb": 45600.0,
+   "term1_thb": 41600,
+   "term2_thb": 35600,
+   "whole_course_thb": 364400,
    "updated_at": "2026-12-16T08:42:31.486531Z"
   },
   {
@@ -653,6 +779,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/electrical-engineering",
    "years": 4,
    "tuition_per_term_thb": 45200.0,
+   "term1_thb": 39600,
+   "term2_thb": 41600,
+   "whole_course_thb": 361400,
    "updated_at": "2026-12-16T08:42:31.469126Z"
   },
   {
@@ -665,6 +794,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/civil-engineering",
    "years": 4,
    "tuition_per_term_thb": 44900.0,
+   "term1_thb": 41600,
+   "term2_thb": 40600,
+   "whole_course_thb": 359400,
    "updated_at": "2026-12-16T08:42:31.477978Z"
   },
   {
@@ -677,6 +809,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/railway-engineering",
    "years": 4,
    "tuition_per_term_thb": 50200.0,
+   "term1_thb": 46800,
+   "term2_thb": 38400,
+   "whole_course_thb": 401600,
    "updated_at": "2026-12-16T08:42:31.504568Z"
   },
   {
@@ -689,6 +824,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/robotics-engineering",
    "years": 4,
    "tuition_per_term_thb": 42500.0,
+   "term1_thb": 48600,
+   "term2_thb": 42600,
+   "whole_course_thb": 340000,
    "updated_at": "2026-12-16T08:42:31.515539Z"
   },
   {
@@ -701,6 +839,9 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/industrial-engineering",
    "years": 4,
    "tuition_per_term_thb": 45200.0,
+   "term1_thb": 40600,
+   "term2_thb": 37600,
+   "whole_course_thb": 362000,
    "updated_at": "2026-12-16T08:42:31.494894Z"
   },
   {
@@ -723,21 +864,21 @@
   },
   {
    "type": "admission_round",
-   "id": "3",
+   "id": "10",
    "name": "รอบ 4 Direct Admission",
    "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
    "open_at": "2027-04-30T17:00:00Z",
    "close_at": "2027-06-15T16:59:59Z",
-   "updated_at": "2026-12-16T08:42:31.578632Z"
+   "updated_at": "2026-12-18T09:43:32.464636Z"
   },
   {
    "type": "admission_round",
-   "id": "9",
+   "id": "3",
    "name": "รอบ 3 Admission",
    "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
    "open_at": "2027-05-06T17:00:00Z",
    "close_at": "2027-05-13T16:59:59Z",
-   "updated_at": "2026-12-16T08:42:31.576620Z"
+   "updated_at": "2026-12-18T09:43:32.462615Z"
   },
   {
    "type": "page",
@@ -763,9 +904,9 @@
   {
    "type": "page",
    "id": "contact",
-   "name": "ติดต่อฝ่ายรับสมัคร",
+   "name": "ติดต่อและการเดินทาง",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/contact",
-   "updated_at": "2026-12-10T18:49:54.165457Z"
+   "updated_at": "2026-12-18T09:43:32.952720Z"
   },
   {
    "type": "page",
@@ -773,6 +914,20 @@
    "name": "คำถามที่พบบ่อย เรียนต่อมหาวิทยาลัยศรีปทุม",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/faq",
    "updated_at": "2026-12-17T16:12:35.672248Z"
+  },
+  {
+   "type": "page",
+   "id": "other-scholarships",
+   "name": "ทุนอื่น ๆ ปีการศึกษา 2570",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/other-scholarships",
+   "updated_at": "2026-12-18T09:43:32.870367Z"
+  },
+  {
+   "type": "page",
+   "id": "student-loan",
+   "name": "กองทุนกู้ยืมเพื่อการศึกษา (กยศ.) 2570",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/student-loan",
+   "updated_at": "2026-12-18T09:43:32.922516Z"
   }
  ]
 }
