@@ -16,6 +16,7 @@
 | [docs/aeo-backup/](docs/aeo-backup/) | เทียบไฟล์ AEO (llms.txt, robots.txt, ai-index.json) ชุดเดิมกับชุดใหม่ หลังทดสอบกับ Gemini |
 | [docs/mcp-auto-install.md](docs/mcp-auto-install.md) | ผลศึกษาการติดตั้ง MCP อัตโนมัติจากแชท แยกตามค่าย และทางเลือกสำหรับ SPU |
 | [docs/review-2026-12-21.md](docs/review-2026-12-21.md) | สถานะงานเทียบกับที่อาจารย์ขอ ผลทดสอบ ข้อจำกัด และเช็กลิสต์ก่อนสาธิต |
+| [docs/compare-official-site.md](docs/compare-official-site.md) | เทียบข้อมูลที่ AI ดึงได้ ความครบ และความเร็ว ระหว่างเว็บเรากับ spu.ac.th |
 
 ### ไฟล์สำคัญ
 

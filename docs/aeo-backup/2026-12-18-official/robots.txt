@@ -1,0 +1,15 @@
+User-Agent: *
+
+# WP Defender - Begin
+Disallow: /a1c9ee090f6a320b
+# WP Defender - End
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+
+User-agent: Googlebot
+Disallow: /uploads/contents/
+
+Sitemap: https://www.spu.ac.th/sitemap_index.xml
+Sitemap: https://www.spu.ac.th/newsupdate/sitemap_index.xml
+Sitemap: https://www.spu.ac.th/scholarships/sitemap_index.xml
+Sitemap: https://www.spu.ac.th/fac/logistics/sitemap_index.xml
