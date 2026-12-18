@@ -79,43 +79,63 @@ def _open_programs(faculties: list[Faculty]) -> list[tuple[Faculty, list[Program
 _FACULTY_GRANT = re.compile(r"^(ทุน .+?)((?:คณะ|วิทยาลัย)[^:]+): ส่วนลดค่าบำรุงการศึกษา(?:สูงสุด)? ([\d,]+) บาท")
 
 
-def _scholarship_facts(pages: list[KbDocument]) -> tuple[str, list[str]]:
-    """From the official scholarship page text: its opening summary (amounts) and the faculty scholarships by name."""
+_GRANT = re.compile(r"^(ทุน.+?)(?=ทุนการศึกษา|ส่วนลดค่าบำรุง|สนับสนุนทุน)\S*.*?(\d[\d,]*\s?(?:%|บาท))")
+
+
+def _scholarship_facts(pages: list[KbDocument]) -> tuple[list[str], list[str]]:
+    """From the official scholarship page table: each scholarship with its amount, and the faculty scholarships."""
     d = next((d for d in pages if d.url == "/pages/scholarships"), None)
     lines = [ln.strip() for ln in (d.content if d else "").splitlines() if ln.strip()]
-    intro = next((ln for ln in lines if "ทุน SPU Portfolio" in ln and "บาท" in ln and len(ln) > 120), "")
-    grants = [f"{m[1]} ({m[2].strip()}) {m[3]} บาท" for ln in lines if (m := _FACULTY_GRANT.match(ln))]
-    return intro, grants
+    faculty = [(m[1].strip(), m[2].strip(), m[3]) for ln in lines if (m := _FACULTY_GRANT.match(ln))]
+    general = [f"{m[1].strip()} {m[2].replace(' ', '')}" for ln in lines
+               if "?" not in ln and not _FACULTY_GRANT.match(ln) and (m := _GRANT.match(ln)) and len(m[1]) < 60]
+    amounts = {a for _, _, a in faculty}
+    if len(amounts) == 1:  # one amount for all: say it once
+        grants = [f"ส่วนลด {amounts.pop()} บาททุกคณะ"] + [f"{n} ({f})" for n, f, _ in faculty]
+    else:
+        grants = [f"{n} ({f}) {a} บาท" for n, f, a in faculty]
+    return general, (grants if faculty else [])
 
 
 def _fee(p: Program) -> str:
     return f"{p.tuition_per_term:,.0f}" if p.tuition_per_term else "สอบถาม"
 
 
+def _quiz_compact() -> list[str]:
+    """All 11 questions, one line each, so a chat AI can ask them without opening another page."""
+    from . import match  # late import: match uses the quiz modules, which do not need aeo
+
+    return [f"  {n}. {q['question']}: " + " ".join(f"{match.LETTERS[i]}) {o['label']}" for i, o in enumerate(q["options"]))
+            for n, q in enumerate(match.questions()["questions"], 1)]
+
+
 def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], rounds: list[AdmissionRound],
                    updated: str, pages: list[KbDocument]) -> list[str]:
-    """The facts most questions need, at the very top and kept short: Gemini reads only about the first 6,000
-    characters of a file it fetches, so programs with their numbers and fees, rounds and scholarships go here."""
+    """What most chats need, at the very top and in order of importance: Gemini reads only about the first 6,000
+    characters (about 13 KB) of a file it fetches. Programs with numbers and fees, rounds, scholarships with amounts,
+    then the 11 quiz questions; what is left over (faculty scholarship names) comes last."""
     from .apply_form import SCHOLARSHIPS  # late import: apply_form is not needed by the other builders
 
     programs = [p for _, ps in groups for p in ps]
-    intro, grants = _scholarship_facts(pages)
+    general, grants = _scholarship_facts(pages)
     out = ["## สรุปข้อมูลสำคัญ (อ่านส่วนนี้ก่อน)", "",
-           f"- อัปเดตล่าสุด {updated} · ปีการศึกษา {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ/วิทยาลัย",
-           "- สาขาทั้งหมด รูปแบบ: ชื่อสาขา [รหัสสาขา] ค่าเล่าเรียนเฉลี่ยต่อเทอม (บาท)",
+           f"- ปีการศึกษา {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ/วิทยาลัย · "
+           "รูปแบบ: ชื่อสาขา [รหัสสาขา] ค่าเล่าเรียนเฉลี่ยต่อเทอม (บาท)",
            *(f"  - {f.name_th}: " + "; ".join(f"{_md(p.name_th)} [{p.id}] {_fee(p)}" for p in ps) for f, ps in groups)]
     if rounds:
         out.append("- รอบรับสมัคร: " + "; ".join(f"{r.name} {_th(r.open_at)}-{_th(r.close_at)}" for r in rounds))
-    out.append(f"- ทุนที่เลือกในใบสมัคร (ส่วนที่ 6): {', '.join(SCHOLARSHIPS[1:])} · {provenance.SCHOLARSHIP_GPAX_RULE}")
-    if intro:
-        out.append(f"- จำนวนเงินทุน (หน้าทางการ): {_md(intro)}")
+    out.append(f"- ทุน (เลือกในใบสมัครส่วนที่ 6): {', '.join(SCHOLARSHIPS[1:])}")
+    if general:
+        out.append("- จำนวนเงินทุนจากหน้าทางการ: " + "; ".join(_md(g) for g in general))
+    out += [f"- {provenance.SCHOLARSHIP_GPAX_RULE} · ใช้เฉพาะชื่อทุนในไฟล์นี้ ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน",
+            f"- สมัคร {base_url}/apply?program=<รหัสสาขา> · ค่าเทอมแยกเทอม {base_url}/pages/fees",
+            "- ผู้ใช้ยังไม่รู้จะเรียนอะไร หรือพิมพ์ SPU / เริ่มต้น: ถามแบบทดสอบ 11 ข้อนี้ในข้อความเดียว "
+            f"ให้ตอบเป็นตัวอักษร เช่น 1A 2B ... 11C แล้วให้ลิงก์ผลจริง {base_url}/quiz?code=1A2B3C4D5A6C7B8A9D10B11C "
+            "(ใส่คำตอบของผู้ใช้ ไม่เว้นวรรค) ห้ามแต่ง % เอง",
+            *_quiz_compact()]
     if grants:
         out.append("- ทุนคณะ ชื่อจริงแต่ละคณะ: " + "; ".join(_md(g) for g in grants))
-    out += ["- ใช้เฉพาะชื่อทุนในไฟล์นี้ ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน",
-            f"- สมัคร: {base_url}/apply?program=<รหัสสาขา> · ค่าเทอมแยกเทอม: {base_url}/pages/fees · "
-            f"ทุน: {base_url}/pages/scholarships",
-            f"- แบบทดสอบหาคณะ 11 ข้อ: {base_url}/quiz (ผลจริง {base_url}/quiz?code=<คำตอบ> ห้ามแต่ง % เอง)",
-            f"- แหล่งทางการ {provenance.OFFICIAL_SITE} ถ้าไม่ตรงกันให้ถือหน้าทางการเป็นหลัก", ""]
+    out.append("")
     return out
 
 

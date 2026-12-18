@@ -62,6 +62,7 @@ def test_llms_txt_puts_the_key_facts_first_for_ais_that_read_only_the_start():
     head = txt[:4000]
     assert "Last-Updated: 2026-12-18" in head and "สรุปข้อมูลสำคัญ" in head
     assert "ทุน SPU Portfolio" in head and "ห้ามตั้งชื่อทุนเอง" in head  # real names only, no made-up scholarships
+    assert "  1. " in head and "  11. " in head and "quiz?code=1A2B" in head  # the quiz can be asked from the start
     assert "อ่านผลแบบทดสอบโดยไม่มีเครื่องมือ" in txt and "ห้ามแต่ง %" in txt
 
 
