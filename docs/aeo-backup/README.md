@@ -5,6 +5,7 @@
 | โฟลเดอร์ | คืออะไร |
 |---|---|
 | [2026-12-18-before/](2026-12-18-before/) | ชุดเดิม ดึงจากเว็บจริง `spu-ai-ready.spu-th.workers.dev` ก่อนแก้ (llms.txt, llms-full.txt, robots.txt, sitemap.xml, ai-index.json, หน้า faq และทุน) |
+| [versions/](versions/) | llms.txt ทุกรุ่น v0 (เดิม) ถึง v7 (ล่าสุด) และของเว็บทางการ รายละเอียดแต่ละรุ่นอยู่ใน [รายงาน](../aeo-report.md) |
 | [2026-12-18-after/](2026-12-18-after/) | ชุดใหม่ สร้างจากโค้ดใหม่บนเครื่อง ด้วยข้อมูลชุดเดียวกัน (llms.txt, robots.txt, ai-index.json) |
 
 ไฟล์ที่ไม่ได้แก้ (llms-full.txt, sitemap.xml) ไม่มีในชุดใหม่ โค้ดที่สร้างไฟล์ทั้งหมดอยู่ที่ [app/spu/aeo.py](../../app/spu/aeo.py)
