@@ -13,6 +13,7 @@
 | [docs/quiz-calculation.md](docs/quiz-calculation.md) | คำนวณอัลกอริทึมหาคณะทีละขั้น พร้อมตารางทุกสูตร (u, s, p, r, Like, Ready, Match) |
 | [docs/slides/quiz-algorithm.html](docs/slides/quiz-algorithm.html) | สไลด์อัลกอริทึม 10 หน้า ขั้นละหน้าพร้อมตารางคำนวณและโน้ตผู้พูด (ภาพแต่ละหน้า [docs/slides/quiz-algorithm/](docs/slides/quiz-algorithm/)) |
 | [docs/quiz-algorithm-report.md](docs/quiz-algorithm-report.md) | รายงานอัลกอริทึมฉบับเต็ม |
+| [docs/aeo-backup/](docs/aeo-backup/) | เทียบไฟล์ AEO (llms.txt, robots.txt, ai-index.json) ชุดเดิมกับชุดใหม่ หลังทดสอบกับ Gemini |
 
 ### ไฟล์สำคัญ
 
