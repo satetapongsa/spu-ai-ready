@@ -76,7 +76,7 @@ def _result(path: str, title: str, description: str, body: str, jsonld: list[dic
 _NAV = ('<nav aria-label="เมนูหลัก"><a href="/">หน้าแรก</a> · <a href="/programs">หลักสูตร</a> · '
         '<a href="/admissions">รอบรับสมัคร</a> · <a href="/pages/fees">ค่าเทอม</a> · '
         '<a href="/pages/scholarships">ทุนการศึกษา</a> · <a href="/pages/faq">คำถามที่พบบ่อย</a> · '
-        '<a href="/quiz">แบบทดสอบหาคณะ</a></nav>')
+        '<a href="/quiz">แบบทดสอบหาคณะ</a> · <a href="/connect">ใช้กับ AI</a></nav>')
 _STATE_TH = {"open": "เปิดรับอยู่", "upcoming": "ยังไม่เปิด", "closed": "ปิดรับแล้ว"}
 
 
@@ -283,6 +283,27 @@ def _connect_html() -> str:
             "<h2>ข้อมูลที่ไม่ขอในแชต</h2><p>ไม่ขอเลขบัตรประชาชนหรือรหัสผ่านในแชต ผู้สมัครกดยืนยันส่งใบสมัครเอง</p>")
 
 
+def _home_about(uni: str) -> list[tuple[str, str, str]]:
+    """What the site is, who may use it and how AI assistants reach it: (question, HTML answer, plain answer).
+    Search engines and their AI answers read this on the home page, the only page they may have indexed."""
+    every = f" ตรวจกับเว็บทางการอัตโนมัติทุก {config.SPU_SYNC_HOURS:g} ชั่วโมง" if config.SPU_SYNC_HOURS > 0 else ""
+    official = provenance.OFFICIAL_SITE
+    what = (f"{SITE_NAME} คือเว็บต้นแบบที่รวบรวมข้อมูลรับสมัครของ{uni} ทั้งหลักสูตร ค่าเทอม ทุน และรอบรับสมัคร "
+            f"จากเว็บไซต์ทางการ {official}{every} ให้นักเรียนและผู้ช่วย AI อ่านได้ในที่เดียว "
+            "ยังไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย")
+    login = ("ดูข้อมูลและทำแบบทดสอบหาคณะได้เลยโดยไม่ต้องเข้าสู่ระบบ ไม่ขอข้อมูลส่วนตัว "
+             "สร้างบัญชีเฉพาะตอนกรอกใบสมัคร")
+    ai_plain = (f"ChatGPT และ Claude: เพิ่ม MCP server {config.MCP_PUBLIC_URL} (วิธีอยู่ที่ {config.SITE_URL}/connect) "
+                f"Gemini และ AI อื่น: ส่งลิงก์ {config.SITE_URL}/llms.txt ให้ AI อ่าน "
+                "ในไฟล์มีสาขา ค่าเทอม ทุน รอบรับสมัคร และแบบทดสอบ 11 ข้อ")
+    ai_html = (f'ChatGPT และ Claude: เพิ่ม MCP server <code>{escape(config.MCP_PUBLIC_URL)}</code> '
+               '(ดู<a href="/connect">วิธีเชื่อม AI</a>) · Gemini และ AI อื่น: ส่งลิงก์ <a href="/llms.txt">llms.txt</a> '
+               'ให้ AI อ่าน ในไฟล์มีสาขา ค่าเทอม ทุน รอบรับสมัคร และ<a href="/quiz">แบบทดสอบ 11 ข้อ</a>')
+    return [(f"{SITE_NAME} คืออะไร", escape(what).replace(escape(official), f'<a href="{official}">{official}</a>'), what),
+            ("ต้องเข้าสู่ระบบไหม", escape(login), login),
+            ("ใช้กับ ChatGPT, Claude หรือ Gemini ได้อย่างไร", ai_html, ai_plain)]
+
+
 def _chat_html() -> str:
     asks = ["อยากเรียนคอม SPU มีสาขาอะไรบ้าง ค่าเทอมเท่าไร", "ไม่รู้จะเรียนอะไรดี ขอทำแบบทดสอบ",
             "ทุนเรียนดีต้องใช้เกรดเท่าไร", "รอบรับสมัครที่เปิดอยู่ตอนนี้", "สมัครเรียนต้องใช้เอกสารอะไรบ้าง"]
@@ -349,8 +370,11 @@ def _page_seo(s: Session, path: str) -> dict:
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
         desc = (f"ทำแบบทดสอบหาคณะที่ใช่ 11 ข้อ รู้ผล 3 สาขาที่เหมาะ พร้อมค่าเล่าเรียนและทุน แล้วสมัครต่อได้ทันที "
                 f"ข้อมูลหลักสูตร {len(programs)} สาขาและรอบรับสมัครของ{uni}")
+        about = _home_about(uni)
+        about_html = "".join(f"<h2>{escape(q)}</h2><p>{a}</p>" for q, a, _ in about)
         body = (f"<h1>เรียนต่อ{escape(uni)} ถามได้ทุกเรื่อง</h1>"
                 f"<p>{SITE_NAME} ({SITE_NAME} Platform, {escape(config.UNIVERSITY_NAME_EN)}) {escape(desc)}</p>"
+                f"{about_html}"
                 "<h2>หาคณะที่ใช่ใน 4 ขั้น</h2><ol>"
                 '<li>ทำ<a href="/quiz">แบบทดสอบหาคณะที่ใช่ 11 ข้อ</a> (ไม่ต้องสมัครสมาชิก ไม่เก็บคำตอบ)</li>'
                 "<li>ได้ 3 สาขาที่เข้ากับคุณ พร้อม % เข้ากัน ค่าเล่าเรียน และทุนที่ขอได้</li>"
@@ -361,11 +385,15 @@ def _page_seo(s: Session, path: str) -> dict:
                 '<h2>คำถามที่พบบ่อย</h2><p>คณะ หลักสูตร ค่าเทอม ทุน และวิธีสมัคร ตอบไว้ที่ '
                 '<a href="/pages/faq">คำถามที่พบบ่อย</a></p>'
                 + _sources_html(provenance.current(s), list(provenance.OFFICIAL_PAGES.values())))
+        faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": plain}} for q, _, plain in about]}
         site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": base, "inLanguage": "th",
+                "description": about[0][2], "about": {"@type": "CollegeOrUniversity", "name": uni,
+                                                       "url": provenance.OFFICIAL_SITE},
                 "alternateName": [f"{SITE_NAME} Platform", f"SPU AI Ready {uni}"],
                 "potentialAction": {"@type": "SearchAction", "target": f"{base}/search?q={{search_term_string}}",
                                     "query-input": "required name=search_term_string"}}
-        return _result(path, f"{SITE_NAME}: เรียนต่อ{uni}", desc, body, [aeo.org_jsonld(base), site])
+        return _result(path, f"{SITE_NAME}: เรียนต่อ{uni}", desc, body, [aeo.org_jsonld(base), site, faq])
 
     if path == "/programs":
         faculties = _faculties(s)

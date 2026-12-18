@@ -263,3 +263,15 @@ def test_staff_only_documents_can_never_be_published():
 
     assert knowledge.hide_private_documents(S()) == 1
     assert [d.is_public for d in docs] == [False, True]
+
+
+def test_home_page_says_what_the_site_is_and_how_ai_reaches_it():
+    from spu import config, provenance
+    html = seo._home_about("มหาวิทยาลัยศรีปทุม")
+    questions = [q for q, _, _ in html]
+    assert questions == ["SPU AI Ready คืออะไร", "ต้องเข้าสู่ระบบไหม", "ใช้กับ ChatGPT, Claude หรือ Gemini ได้อย่างไร"]
+    what, login, ai = (plain for _, _, plain in html)
+    assert provenance.OFFICIAL_SITE in what and "ยังไม่ใช่เว็บไซต์ทางการ" in what
+    assert "ไม่ต้องเข้าสู่ระบบ" in login
+    assert config.MCP_PUBLIC_URL in ai and "/llms.txt" in ai and "/connect" in ai
+    assert '<a href="/connect">' in html[2][1] and '<a href="/llms.txt">' in html[2][1]

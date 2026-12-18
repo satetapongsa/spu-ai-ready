@@ -337,7 +337,7 @@ def build_llms_full(docs: list[KbDocument], base_url: str, note: str = config.SA
 def org_jsonld(base_url: str) -> dict:
     return {"@context": "https://schema.org", "@type": "CollegeOrUniversity",
             "name": config.UNIVERSITY_NAME, "alternateName": config.UNIVERSITY_NAME_EN, "url": base_url,
-            "logo": f"{base_url}/icon-512.png"}
+            "logo": f"{base_url}/icon-512.png", "sameAs": [provenance.OFFICIAL_SITE]}
 
 
 def program_jsonld(p: Program, base_url: str, current_round: AdmissionRound | None = None) -> dict:
