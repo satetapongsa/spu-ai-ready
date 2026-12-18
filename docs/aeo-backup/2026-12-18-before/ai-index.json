@@ -1,0 +1,724 @@
+{
+ "name": "มหาวิทยาลัยศรีปทุม",
+ "name_en": "Sripatum University",
+ "site": "https://spu-ai-ready.spu-th.workers.dev",
+ "language": "th",
+ "academic_year": "2570",
+ "data_status": "pending_verification",
+ "official_source": "https://www.spu.ac.th",
+ "official_pages": {
+  "programs": "https://www.spu.ac.th/bachelor/",
+  "tuition": "https://www.spu.ac.th/term/",
+  "admissions": "https://www.spu.ac.th/tcas/",
+  "scholarships": "https://www.spu.ac.th/scholarships/"
+ },
+ "datasets": {
+  "sitemap": "https://spu-ai-ready.spu-th.workers.dev/sitemap.xml",
+  "llms": "https://spu-ai-ready.spu-th.workers.dev/llms.txt",
+  "llms_full": "https://spu-ai-ready.spu-th.workers.dev/llms-full.txt",
+  "json_api": "https://spu-ai-ready.spu-th.workers.dev/api/v1/home",
+  "mcp": "https://spu-mcp.onrender.com/mcp"
+ },
+ "entities": [
+  {
+   "type": "faculty",
+   "id": "law",
+   "name": "คณะนิติศาสตร์",
+   "name_en": "Law",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/law",
+   "updated_at": "2026-12-04T20:19:39.639674Z"
+  },
+  {
+   "type": "program",
+   "id": "business-law",
+   "name": "นิติศาสตร์",
+   "name_en": "Law",
+   "faculty": "law",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-law",
+   "years": 4,
+   "tuition_per_term_thb": 40000.0,
+   "updated_at": "2026-12-04T20:19:39.644369Z"
+  },
+  {
+   "type": "faculty",
+   "id": "entrepreneur",
+   "name": "คณะการสร้างเจ้าของธุรกิจ",
+   "name_en": "School of Entrepreneurship",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/entrepreneur",
+   "updated_at": "2026-12-04T20:19:37.936814Z"
+  },
+  {
+   "type": "program",
+   "id": "entrepreneurship-innovation",
+   "name": "การเป็นเจ้าของธุรกิจและสร้างสรรค์นวัตกรรม",
+   "name_en": "Entrepreneurship and Innovation",
+   "faculty": "entrepreneur",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/entrepreneurship-innovation",
+   "years": 4,
+   "tuition_per_term_thb": 51100.0,
+   "updated_at": "2026-12-04T20:19:37.944366Z"
+  },
+  {
+   "type": "faculty",
+   "id": "digitalmedia",
+   "name": "คณะดิจิทัลมีเดีย",
+   "name_en": "Digital Media",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/digitalmedia",
+   "updated_at": "2026-12-04T20:19:38.037720Z"
+  },
+  {
+   "type": "program",
+   "id": "graphic-design",
+   "name": "การออกแบบกราฟิก",
+   "name_en": "Graphic Design",
+   "faculty": "digitalmedia",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/graphic-design",
+   "years": 4,
+   "tuition_per_term_thb": 51600.0,
+   "updated_at": "2026-12-04T20:19:38.165883Z"
+  },
+  {
+   "type": "program",
+   "id": "game-animation",
+   "name": "การออกแบบอินเทอร์แอคทีฟและเกม",
+   "name_en": "Interactive and Game Design",
+   "faculty": "digitalmedia",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/game-animation",
+   "years": 4,
+   "tuition_per_term_thb": 50900.0,
+   "updated_at": "2026-12-04T20:19:38.138901Z"
+  },
+  {
+   "type": "program",
+   "id": "animation-vfx",
+   "name": "คอมพิวเตอร์แอนิเมชันและวิชวลเอฟเฟกต์",
+   "name_en": "Computer Animation and Visual Effects",
+   "faculty": "digitalmedia",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/animation-vfx",
+   "years": 4,
+   "tuition_per_term_thb": 51300.0,
+   "updated_at": "2026-12-04T20:19:38.055357Z"
+  },
+  {
+   "type": "program",
+   "id": "digital-arts",
+   "name": "ดิจิทัลอาร์ตส์",
+   "name_en": "Digital Arts",
+   "faculty": "digitalmedia",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/digital-arts",
+   "years": 4,
+   "tuition_per_term_thb": 51300.0,
+   "updated_at": "2026-12-04T20:19:38.041360Z"
+  },
+  {
+   "type": "faculty",
+   "id": "commarts",
+   "name": "คณะนิเทศศาสตร์",
+   "name_en": "Communication Arts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/commarts",
+   "updated_at": "2026-12-04T20:19:38.245185Z"
+  },
+  {
+   "type": "program",
+   "id": "event-entertainment",
+   "name": "การสร้างสรรค์อีเวนต์และการจัดการอุตสาหกรรมบันเทิง",
+   "name_en": "Event Creation and Entertainment Management",
+   "faculty": "commarts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/event-entertainment",
+   "years": 4,
+   "tuition_per_term_thb": 44100.0,
+   "updated_at": "2026-12-04T20:19:38.249212Z"
+  },
+  {
+   "type": "program",
+   "id": "online-communication-design",
+   "name": "การออกแบบสื่อสารออนไลน์",
+   "name_en": "Online Communication Design",
+   "faculty": "commarts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/online-communication-design",
+   "years": 4,
+   "tuition_per_term_thb": 44600.0,
+   "updated_at": "2026-12-04T20:19:38.270047Z"
+  },
+  {
+   "type": "program",
+   "id": "film-digital-media",
+   "name": "ภาพยนตร์และสื่อดิจิทัล",
+   "name_en": "Film and Digital Media",
+   "faculty": "commarts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/film-digital-media",
+   "years": 4,
+   "tuition_per_term_thb": 46200.0,
+   "updated_at": "2026-12-04T20:19:38.354812Z"
+  },
+  {
+   "type": "program",
+   "id": "performing-arts-communication",
+   "name": "สื่อสารการแสดง",
+   "name_en": "Performing Arts Communication",
+   "faculty": "commarts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/performing-arts-communication",
+   "years": 4,
+   "tuition_per_term_thb": 46200.0,
+   "updated_at": "2026-12-04T20:19:38.340408Z"
+  },
+  {
+   "type": "faculty",
+   "id": "business",
+   "name": "คณะบริหารธุรกิจ",
+   "name_en": "Business Administration",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/business",
+   "updated_at": "2026-12-04T20:19:38.437443Z"
+  },
+  {
+   "type": "program",
+   "id": "business-management-international",
+   "name": "การจัดการธุรกิจ (หลักสูตรนานาชาติ)",
+   "name_en": "Business Management (International Program)",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-management-international",
+   "years": 4,
+   "tuition_per_term_thb": 46300.0,
+   "updated_at": "2026-12-04T20:19:38.653249Z"
+  },
+  {
+   "type": "program",
+   "id": "digital-marketing",
+   "name": "การตลาดดิจิทัล",
+   "name_en": "Digital Marketing",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/digital-marketing",
+   "years": 4,
+   "tuition_per_term_thb": 37100.0,
+   "updated_at": "2026-12-04T20:19:38.547173Z"
+  },
+  {
+   "type": "program",
+   "id": "modern-management",
+   "name": "การบริหารและการจัดการสมัยใหม่",
+   "name_en": "Modern Management",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/modern-management",
+   "years": 4,
+   "tuition_per_term_thb": 37200.0,
+   "updated_at": "2026-12-04T20:19:38.460252Z"
+  },
+  {
+   "type": "program",
+   "id": "international-business",
+   "name": "ธุรกิจระหว่างประเทศ",
+   "name_en": "International Business",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/international-business",
+   "years": 4,
+   "tuition_per_term_thb": 37200.0,
+   "updated_at": "2026-12-04T20:19:38.440487Z"
+  },
+  {
+   "type": "program",
+   "id": "international-business-logistics",
+   "name": "ธุรกิจระหว่างประเทศ Plus : โลจิสติกส์นำเข้า-ส่งออก",
+   "name_en": "International Business Plus: Import-Export Logistics",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/international-business-logistics",
+   "years": 4,
+   "tuition_per_term_thb": 37200.0,
+   "updated_at": "2026-12-04T20:19:38.450543Z"
+  },
+  {
+   "type": "program",
+   "id": "ib-digital-marketing-dual",
+   "name": "ธุรกิจระหว่างประเทศ x การตลาดดิจิทัล (2 ปริญญา)",
+   "name_en": "International Business x Digital Marketing (Dual Degree)",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/ib-digital-marketing-dual",
+   "years": 4,
+   "tuition_per_term_thb": 47000.0,
+   "updated_at": "2026-12-04T20:19:38.763832Z"
+  },
+  {
+   "type": "program",
+   "id": "ib-modern-management-dual",
+   "name": "ธุรกิจระหว่างประเทศ x การบริหารและการจัดการสมัยใหม่ (2 ปริญญา)",
+   "name_en": "International Business x Modern Management (Dual Degree)",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/ib-modern-management-dual",
+   "years": 4,
+   "tuition_per_term_thb": 47000.0,
+   "updated_at": "2026-12-04T20:19:38.664913Z"
+  },
+  {
+   "type": "program",
+   "id": "ib-business-administration-dual",
+   "name": "ธุรกิจระหว่างประเทศ x บริหารธุรกิจ (2 ปริญญา)",
+   "name_en": "International Business x Business Administration (Dual Degree)",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/ib-business-administration-dual",
+   "years": 4,
+   "tuition_per_term_thb": 47000.0,
+   "updated_at": "2026-12-04T20:19:38.749658Z"
+  },
+  {
+   "type": "program",
+   "id": "business-administration",
+   "name": "บริหารธุรกิจ",
+   "name_en": "Business Administration",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-administration",
+   "years": 4,
+   "tuition_per_term_thb": 37100.0,
+   "updated_at": "2026-12-04T20:19:38.563044Z"
+  },
+  {
+   "type": "program",
+   "id": "business-finance-investment",
+   "name": "บริหารธุรกิจ (มุ่งเน้นการเงินและการลงทุน)",
+   "name_en": "Business Administration (Finance and Investment)",
+   "faculty": "business",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-finance-investment",
+   "years": 4,
+   "tuition_per_term_thb": 36900.0,
+   "updated_at": "2026-12-04T20:19:38.643932Z"
+  },
+  {
+   "type": "faculty",
+   "id": "informatics",
+   "name": "คณะเทคโนโลยีสารสนเทศ",
+   "name_en": "Information Technology",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/informatics",
+   "updated_at": "2026-12-04T20:19:38.847154Z"
+  },
+  {
+   "type": "program",
+   "id": "computer-science",
+   "name": "วิทยาการคอมพิวเตอร์และนวัตกรรมการพัฒนาซอฟต์แวร์",
+   "name_en": "Computer Science and Software Development Innovation",
+   "faculty": "informatics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/computer-science",
+   "years": 4,
+   "tuition_per_term_thb": 45600.0,
+   "updated_at": "2026-12-04T20:19:38.851647Z"
+  },
+  {
+   "type": "program",
+   "id": "computer-engineering",
+   "name": "วิศวกรรมคอมพิวเตอร์",
+   "name_en": "Computer Engineering",
+   "faculty": "informatics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/computer-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 46700.0,
+   "updated_at": "2026-12-04T20:19:38.960878Z"
+  },
+  {
+   "type": "program",
+   "id": "information-technology",
+   "name": "เทคโนโลยีสารสนเทศและการสื่อสาร",
+   "name_en": "Information and Communication Technology",
+   "faculty": "informatics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/information-technology",
+   "years": 4,
+   "tuition_per_term_thb": 42900.0,
+   "updated_at": "2026-12-04T20:19:38.940510Z"
+  },
+  {
+   "type": "faculty",
+   "id": "cath",
+   "name": "วิทยาลัยการบิน การท่องเที่ยวและการบริการ",
+   "name_en": "Aviation Tourism and Hospitality",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/cath",
+   "updated_at": "2026-12-04T20:19:39.044461Z"
+  },
+  {
+   "type": "program",
+   "id": "hotel-tourism-experience",
+   "name": "การจัดการธุรกิจโรงแรมและการออกแบบประสบการณ์ท่องเที่ยว",
+   "name_en": "Hotel Business Management and Tourism Experience Design",
+   "faculty": "cath",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/hotel-tourism-experience",
+   "years": 4,
+   "tuition_per_term_thb": 39700.0,
+   "updated_at": "2026-12-04T20:19:39.152192Z"
+  },
+  {
+   "type": "program",
+   "id": "cruise-service-management",
+   "name": "การจัดการบริการธุรกิจเรือสำราญ",
+   "name_en": "Cruise Service Management",
+   "faculty": "cath",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/cruise-service-management",
+   "years": 4,
+   "tuition_per_term_thb": 41000.0,
+   "updated_at": "2026-12-04T20:19:39.141848Z"
+  },
+  {
+   "type": "program",
+   "id": "aviation-business",
+   "name": "ธุรกิจการบิน",
+   "name_en": "Aviation Business",
+   "faculty": "cath",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business",
+   "years": 4,
+   "tuition_per_term_thb": 40100.0,
+   "updated_at": "2026-12-04T20:19:39.047905Z"
+  },
+  {
+   "type": "program",
+   "id": "aviation-business-international",
+   "name": "ธุรกิจการบิน (หลักสูตรนานาชาติ)",
+   "name_en": "Aviation Business (International Program)",
+   "faculty": "cath",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business-international",
+   "years": 4,
+   "tuition_per_term_thb": 49100.0,
+   "updated_at": "2026-12-04T20:19:39.058860Z"
+  },
+  {
+   "type": "faculty",
+   "id": "logistics",
+   "name": "วิทยาลัยโลจิสติกส์ การบิน และสมาร์ทโมบิลิตี้",
+   "name_en": "Logistics and Supply Chain",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/logistics",
+   "updated_at": "2026-12-04T20:19:39.161266Z"
+  },
+  {
+   "type": "program",
+   "id": "aviation-safety-management",
+   "name": "การจัดการความปลอดภัยการบิน",
+   "name_en": "Aviation Safety Management",
+   "faculty": "logistics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/aviation-safety-management",
+   "years": 4,
+   "tuition_per_term_thb": 38800.0,
+   "updated_at": "2026-12-04T20:19:39.259535Z"
+  },
+  {
+   "type": "program",
+   "id": "logistics-supply-chain",
+   "name": "การจัดการโลจิสติกส์และโซ่อุปทาน",
+   "name_en": "Logistics and Supply Chain Management",
+   "faculty": "logistics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/logistics-supply-chain",
+   "years": 4,
+   "tuition_per_term_thb": 36600.0,
+   "updated_at": "2026-12-04T20:19:39.166002Z"
+  },
+  {
+   "type": "program",
+   "id": "logistics-international-business-dual",
+   "name": "การจัดการโลจิสติกส์และโซ่อุปทาน x ธุรกิจระหว่างประเทศ",
+   "name_en": "Logistics and Supply Chain Management x International Business",
+   "faculty": "logistics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/logistics-international-business-dual",
+   "years": 4,
+   "tuition_per_term_thb": 43200.0,
+   "updated_at": "2026-12-04T20:19:39.247376Z"
+  },
+  {
+   "type": "faculty",
+   "id": "liberal-arts",
+   "name": "คณะศิลปศาสตร์",
+   "name_en": "Liberal Arts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/liberal-arts",
+   "updated_at": "2026-12-04T20:19:39.341190Z"
+  },
+  {
+   "type": "program",
+   "id": "business-chinese",
+   "name": "ภาษาจีนสื่อสารธุรกิจ",
+   "name_en": "Chinese for Business Communication",
+   "faculty": "liberal-arts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-chinese",
+   "years": 4,
+   "tuition_per_term_thb": 38100.0,
+   "updated_at": "2026-12-04T20:19:39.362359Z"
+  },
+  {
+   "type": "program",
+   "id": "business-japanese",
+   "name": "ภาษาญี่ปุ่นเพื่อการสื่อสารธุรกิจ",
+   "name_en": "Japanese for Business Communication",
+   "faculty": "liberal-arts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-japanese",
+   "years": 4,
+   "tuition_per_term_thb": 38300.0,
+   "updated_at": "2026-12-04T20:19:39.353055Z"
+  },
+  {
+   "type": "program",
+   "id": "business-english",
+   "name": "ภาษาอังกฤษสื่อสารธุรกิจ",
+   "name_en": "Business English Communication",
+   "faculty": "liberal-arts",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/business-english",
+   "years": 4,
+   "tuition_per_term_thb": 39100.0,
+   "updated_at": "2026-12-04T20:19:39.343549Z"
+  },
+  {
+   "type": "faculty",
+   "id": "arch",
+   "name": "คณะการออกแบบและสถาปัตยกรรมศาสตร์",
+   "name_en": "Design and Architecture",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/arch",
+   "updated_at": "2026-12-04T20:19:39.445087Z"
+  },
+  {
+   "type": "program",
+   "id": "interior-design",
+   "name": "การออกแบบภายใน",
+   "name_en": "Interior Design",
+   "faculty": "arch",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/interior-design",
+   "years": 4,
+   "tuition_per_term_thb": 47600.0,
+   "updated_at": "2026-12-04T20:19:39.464807Z"
+  },
+  {
+   "type": "program",
+   "id": "architecture",
+   "name": "สถาปัตยกรรม",
+   "name_en": "Architecture",
+   "faculty": "arch",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/architecture",
+   "years": 5,
+   "tuition_per_term_thb": 43500.0,
+   "updated_at": "2026-12-04T20:19:39.451256Z"
+  },
+  {
+   "type": "faculty",
+   "id": "account",
+   "name": "คณะบัญชี",
+   "name_en": "Accountancy",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/account",
+   "updated_at": "2026-12-04T20:19:39.541762Z"
+  },
+  {
+   "type": "program",
+   "id": "accounting",
+   "name": "การบัญชี",
+   "name_en": "Accounting",
+   "faculty": "account",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/accounting",
+   "years": 4,
+   "tuition_per_term_thb": 38000.0,
+   "updated_at": "2026-12-04T20:19:39.549039Z"
+  },
+  {
+   "type": "faculty",
+   "id": "graduate",
+   "name": "Sripatum University International College",
+   "name_en": "SPUIC",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/graduate",
+   "updated_at": "2026-12-04T20:19:39.660200Z"
+  },
+  {
+   "type": "program",
+   "id": "bba-international",
+   "name": "Business Administration",
+   "name_en": "Business Administration (International College)",
+   "faculty": "graduate",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/bba-international",
+   "years": 4,
+   "tuition_per_term_thb": 46300.0,
+   "updated_at": "2026-12-04T20:19:39.662444Z"
+  },
+  {
+   "type": "program",
+   "id": "international-airline-business",
+   "name": "International Airline Business",
+   "name_en": "International Airline Business",
+   "faculty": "graduate",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/international-airline-business",
+   "years": 4,
+   "tuition_per_term_thb": 49100.0,
+   "updated_at": "2026-12-04T20:19:39.739642Z"
+  },
+  {
+   "type": "program",
+   "id": "uk-degree-pathway",
+   "name": "UK Degree Pathway Programme",
+   "name_en": "UK Degree Pathway Programme",
+   "faculty": "graduate",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/uk-degree-pathway",
+   "years": 4,
+   "tuition_per_term_thb": null,
+   "updated_at": "2026-12-04T20:19:39.750852Z"
+  },
+  {
+   "type": "faculty",
+   "id": "gda",
+   "name": "SPU The Global Design Academy",
+   "name_en": "SPU GDA",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/gda",
+   "updated_at": "2026-12-04T20:19:39.758981Z"
+  },
+  {
+   "type": "program",
+   "id": "gda-brand-fashion",
+   "name": "Bachelor of Business Administration in Brand & Fashion Entrepreneurship(GDA)",
+   "name_en": "Brand & Fashion Entrepreneurship (GDA)",
+   "faculty": "gda",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/gda-brand-fashion",
+   "years": 4,
+   "tuition_per_term_thb": 151800.0,
+   "updated_at": "2026-12-04T20:19:39.845484Z"
+  },
+  {
+   "type": "program",
+   "id": "gda-game-interactive-media",
+   "name": "Bachelor of Fine Applied Arts in Game & Interactive Media(GDA)",
+   "name_en": "Game & Interactive Media (GDA)",
+   "faculty": "gda",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/gda-game-interactive-media",
+   "years": 4,
+   "tuition_per_term_thb": 165000.0,
+   "updated_at": "2026-12-04T20:19:39.761476Z"
+  },
+  {
+   "type": "faculty",
+   "id": "engineer",
+   "name": "คณะวิศวกรรมศาสตร์",
+   "name_en": "Engineering",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/engineer",
+   "updated_at": "2026-12-04T20:19:39.854588Z"
+  },
+  {
+   "type": "program",
+   "id": "railway-engineering",
+   "name": "วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี)",
+   "name_en": "Railway Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/railway-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 50200.0,
+   "updated_at": "2026-12-04T20:19:40.044292Z"
+  },
+  {
+   "type": "program",
+   "id": "robotics-engineering",
+   "name": "วิศวกรรมหุ่นยนต์และระบบอัตโนมัติ",
+   "name_en": "Robotics and Automation Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/robotics-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 42500.0,
+   "updated_at": "2026-12-04T20:19:40.059892Z"
+  },
+  {
+   "type": "program",
+   "id": "industrial-engineering",
+   "name": "วิศวกรรมอุตสาหการและการจัดการ",
+   "name_en": "Industrial Engineering and Management",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/industrial-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 45200.0,
+   "updated_at": "2026-12-04T20:19:39.963463Z"
+  },
+  {
+   "type": "program",
+   "id": "mechanical-engineering",
+   "name": "วิศวกรรมเครื่องกล",
+   "name_en": "Mechanical Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/mechanical-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 45600.0,
+   "updated_at": "2026-12-04T20:19:39.949816Z"
+  },
+  {
+   "type": "program",
+   "id": "civil-engineering",
+   "name": "วิศวกรรมโยธา",
+   "name_en": "Civil Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/civil-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 44900.0,
+   "updated_at": "2026-12-04T20:19:39.938929Z"
+  },
+  {
+   "type": "program",
+   "id": "electrical-engineering",
+   "name": "วิศวกรรมไฟฟ้า",
+   "name_en": "Electrical Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/electrical-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 45200.0,
+   "updated_at": "2026-12-04T20:19:39.857057Z"
+  },
+  {
+   "type": "admission_round",
+   "id": "1",
+   "name": "รอบ 1 Portfolio",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
+   "open_at": "2026-12-04T20:19:40.285922Z",
+   "close_at": "2027-01-15T16:59:59Z",
+   "updated_at": "2026-12-04T20:37:49.541230Z"
+  },
+  {
+   "type": "admission_round",
+   "id": "2",
+   "name": "รอบ 2 Quota",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
+   "open_at": "2027-01-31T17:00:00Z",
+   "close_at": "2027-04-30T16:59:59Z",
+   "updated_at": "2026-12-04T20:37:49.542792Z"
+  },
+  {
+   "type": "admission_round",
+   "id": "5",
+   "name": "รอบ 4 Direct Admission",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
+   "open_at": "2027-04-30T17:00:00Z",
+   "close_at": "2027-06-15T16:59:59Z",
+   "updated_at": "2026-12-04T20:37:49.546424Z"
+  },
+  {
+   "type": "admission_round",
+   "id": "3",
+   "name": "รอบ 3 Admission",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
+   "open_at": "2027-05-06T17:00:00Z",
+   "close_at": "2027-05-13T16:59:59Z",
+   "updated_at": "2026-12-04T20:37:49.545410Z"
+  },
+  {
+   "type": "page",
+   "id": "how-to-apply",
+   "name": "ขั้นตอนการสมัครเรียน",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/how-to-apply",
+   "updated_at": "2026-12-04T20:19:43.947952Z"
+  },
+  {
+   "type": "page",
+   "id": "scholarships",
+   "name": "ทุนการศึกษา DEK70",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/scholarships",
+   "updated_at": "2026-12-04T20:19:43.649105Z"
+  },
+  {
+   "type": "page",
+   "id": "fees",
+   "name": "ค่าเทอมปีการศึกษา 2570",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/fees",
+   "updated_at": "2026-12-04T20:19:43.440141Z"
+  },
+  {
+   "type": "page",
+   "id": "contact",
+   "name": "ติดต่อฝ่ายรับสมัคร",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/contact",
+   "updated_at": "2026-12-03T08:22:46.459077Z"
+  },
+  {
+   "type": "page",
+   "id": "faq",
+   "name": "คำถามที่พบบ่อย เรียนต่อมหาวิทยาลัยศรีปทุม",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/pages/faq",
+   "updated_at": "2026-12-17T16:27:38.341779Z"
+  }
+ ]
+}

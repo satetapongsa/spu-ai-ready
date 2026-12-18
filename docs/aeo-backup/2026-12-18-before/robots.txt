@@ -1,0 +1,39 @@
+# SPU AI Ready Platform - generated, do not edit by hand
+User-agent: *
+Disallow: /admin/
+Disallow: /me
+Disallow: /applications/
+Disallow: /login
+Disallow: /register
+Disallow: /internal/
+Disallow: /exec
+Disallow: /reset-password
+Disallow: /verify-email
+Allow: /
+
+# AI search and answer crawlers
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+Disallow: /admin/
+Disallow: /me
+Disallow: /applications/
+Disallow: /login
+Disallow: /register
+Disallow: /internal/
+Disallow: /exec
+Disallow: /reset-password
+Disallow: /verify-email
+Allow: /
+
+# AI training crawlers
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://spu-ai-ready.spu-th.workers.dev/sitemap.xml
