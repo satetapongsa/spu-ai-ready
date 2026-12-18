@@ -5,6 +5,8 @@ Source: the public WordPress REST API of www.spu.ac.th (the same pages people re
   /term/      tuition per program for 2570
   /tcas/      TCAS rounds and their dates
   /scholarships/, /bachelorlearn70/  text for the info pages and the chatbot
+  optional (EXTRA_SOURCES): /studentloan/, /map/ and scholarship posts outside /scholarships/ (Hello SPU, WIM);
+  a failure there is logged and skipped, the rest of the sync goes on
 
 Run once: python -m spu.manage spu-sync. The web app also runs it every SPU_SYNC_HOURS (see start_in_thread).
 The URLs are fixed here, never taken from a request, so this is not an open fetcher. If the university changes
@@ -57,11 +59,17 @@ class SourcePage:
     html: str
 
 
+# Optional sources. "post:" means a WordPress post (scholarship announcements), not a page.
+EXTRA_SOURCES = ("studentloan", "map", "post:hello-spu-40000", "post:hello-spu-30000", "post:scholarship-port-sewim")
+
+
 def fetch(slug: str, client: httpx.Client | None = None) -> SourcePage:
+    kind, _, slug = slug.rpartition(":")
+    api = f"{SOURCE}/wp-json/wp/v2/posts" if kind == "post" else API
     own = client is None
     c = client or httpx.Client(timeout=25, follow_redirects=False, headers={"User-Agent": "SPU-AI-Ready-Sync/1.0"})
     try:
-        r = c.get(API, params={"slug": slug, "_fields": "content,modified,link"})
+        r = c.get(api, params={"slug": slug, "_fields": "content,modified,link"})
         if r.status_code != 200 or len(r.content) > MAX_BYTES:
             raise SyncError(f"{slug}: HTTP {r.status_code}, {len(r.content)} bytes")
         data = r.json()
@@ -350,6 +358,88 @@ def apply_rounds(s: Session, rounds: list[SrcRound], report: Report) -> None:
             s.delete(x)
 
 
+# --- optional pages: short fact lines an AI can quote, then the page text ---------
+_AMOUNT = re.compile(r"(?:สนับสนุนทุน|ส่วนลดค่าบำรุงการศึกษา)\s*([\d,]+)\s*บาท")
+_TH_DAY = r"\d{1,2} \S+ 25\d\d"
+
+
+def scholarship_line(body: str) -> str | None:
+    """'ทุน Hello SPU 40,000: 40,000 บาท · ทุกคณะ/สาขาวิชา ... · GPA 3.00 ขึ้นไป · สมัครถึง 31 มกราคม 2570'."""
+    lines = [ln.strip() for ln in body.splitlines() if ln.strip()]
+    name = next((ln for ln in lines if ln.startswith("ทุน") and len(ln) < 60), None)
+    amount = _AMOUNT.search(body)
+    if not name or not amount:
+        return None
+    parts = [f"{name}: {amount[1]} บาท"]
+    for i, ln in enumerate(lines[:-1]):
+        if ln in ("คณะและสาขาวิชาที่ให้ทุน", "คณะที่ให้ทุน"):
+            parts.append(lines[i + 1][:120])
+            break
+    if "ไม่ต้องการกู้ยืม" in body:
+        parts.append("เฉพาะผู้ไม่กู้ กยศ.")
+    if gpa := re.search(r"GPA สะสม ([\d.]+) ขึ้นไป", body):
+        parts.append(f"GPA {gpa[1]} ขึ้นไป")
+    if until := re.search(rf"วันนี้\s*[–-]\s*({_TH_DAY})", body):
+        parts.append(f"สมัครถึง {until[1]}")
+    return " · ".join(parts)
+
+
+def loan_line(body: str) -> str | None:
+    most = re.search(r"วงเงินกู้ยืมสูงสุด ([\d,]+) บาท/ปี", body)
+    count = re.search(r"(\d+) สาขาวิชา ใน (\d+) คณะ", body)
+    if not most:
+        return None
+    return (f"กยศ. วงเงินกู้สูงสุด {most[1]} บาท/ปี"
+            + (f" กู้ได้ {count[1]} สาขาวิชา ใน {count[2]} คณะ/วิทยาลัย" if count else "") + " ตามประกาศของกองทุน")
+
+
+def contact_lines(body: str, phone: str | None) -> list[str]:
+    out = []
+    if addr := re.search(r"ตั้งอยู่เลขที่ (.+?กรุงเทพฯ \d{5})", body):
+        out.append(f"ที่ตั้ง: {addr[1]}")
+    if bts := re.search(r"ลงสถานี(\S+ \(N\d+\))", body):
+        out.append(f"รถไฟฟ้า BTS สายสุขุมวิท ลงสถานี{bts[1]} หน้ามหาวิทยาลัย")
+    if bus := re.search(r"สาย ([\d, ]+(?:และ \d+)?) (?:ที่)?จอดหน้ามหาวิทยาลัย", body):
+        out.append(f"รถเมล์สาย {bus[1]}")
+    if phone:
+        out.append(f"โทรฝ่ายรับสมัคร {phone}")
+    return out
+
+
+def apply_extras(s: Session, extras: dict[str, SourcePage], report: Report) -> None:
+    """Each optional page becomes an info page whose first lines ("- ...") are the facts, then the page text."""
+    texts = {slug: html_to_text(sp.html)[1] for slug, sp in extras.items()}
+    for slug, sp in extras.items():
+        if len(texts[slug]) > 200:
+            upsert_document(s, url=sp.link, title=f"มหาวิทยาลัยศรีปทุม: {sp.slug}", content=texts[slug][:60000],
+                            source_type="web", is_public=True)
+    phone = next((m[0] for b in texts.values() if (m := re.search(r"0\d-\d{3}-\d{4}", b))), None)
+    grants = [(sp, line) for slug, sp in extras.items() if slug.startswith("post:")
+              and (line := scholarship_line(texts[slug]))]
+    if grants:
+        _page_doc(s, "/pages/other-scholarships", f"ทุนอื่น ๆ ปีการศึกษา {provenance.ACADEMIC_YEAR}",
+                  "\n".join(f"- {line}" for _, line in grants) + "\n\n"
+                  + "\n\n".join(f"{texts[f'post:{sp.slug}'][:2500]}\nที่มา: {sp.link}" for sp, _ in grants), report)
+    if "studentloan" in extras and (line := loan_line(texts["studentloan"])):
+        _page_doc(s, "/pages/student-loan", f"กองทุนกู้ยืมเพื่อการศึกษา (กยศ.) {provenance.ACADEMIC_YEAR}",
+                  f"- {line}\n\n{texts['studentloan'][:8000]}\nที่มา: {extras['studentloan'].link}", report)
+    if "map" in extras and (lines := contact_lines(texts["map"], phone)):
+        start = max(texts["map"].find("แผนที่และการเดินทาง"), 0)
+        _page_doc(s, "/pages/contact", "ติดต่อและการเดินทาง",
+                  "\n".join(f"- {x}" for x in lines) + f"\n\n{texts['map'][start:][:4000]}\n"
+                  f"ที่มา: {extras['map'].link}", report)
+
+
+def fetch_extras(fetcher) -> dict[str, SourcePage]:
+    out = {}
+    for slug in EXTRA_SOURCES:
+        try:
+            out[slug] = fetcher(slug)
+        except Exception as e:  # noqa: BLE001 - optional page: skip it, keep the sync going
+            log.warning("optional page %s skipped: %s", slug, e)
+    return out
+
+
 def _page_doc(s: Session, url: str, title: str, content: str, report: Report) -> None:
     upsert_document(s, url=url, title=title, content=content[:20000], source_type="page", is_public=True)
     report.pages += 1
@@ -393,11 +483,13 @@ def sync(s: Session, fetcher=fetch) -> Report:
     programs = parse_programs(pages["bachelor"].html)
     fees, fac_info = parse_fees(pages["term"].html)
     rounds = parse_rounds(pages["tcas"].html)
+    extras = fetch_extras(fetcher)
     report = Report()
     before = _public_fingerprint(s)
     apply_catalog(s, programs, fees, fac_info, report)
     apply_rounds(s, rounds, report)
     apply_pages(s, pages, programs, fees, report)
+    apply_extras(s, extras, report)
     answers.write_faq(s)
     report.pages += 1
     provenance.record_sync(s)

@@ -72,3 +72,41 @@ def test_catalog_slugs_unique_and_url_safe():
     slugs = [v[0] for v in CATALOG.values()]
     assert len(slugs) == len(set(slugs))
     assert all(s.replace("-", "").isalnum() and s.isascii() and s == s.lower() for s in slugs)
+
+
+HELLO_TEXT = """ทุน Hello SPU 40,000
+ปีการศึกษา 2570
+สมัครเรียน
+02-558-6888
+ทุนการศึกษาที่ได้รับ :
+สนับสนุนทุน 40,000 บาท*
+คณะและสาขาวิชาที่ให้ทุน
+ทุกคณะ/สาขาวิชา (ยกเว้น SPU The Global Design Academy (SPUGDA))
+กำหนดการสมัคร :
+วันนี้ – 31 มกราคม 2570 สมัครและยื่นแฟ้มสะสมผลงาน (Portfolio)
+2. มี GPA สะสม 3.00 ขึ้นไป ร่วมกับคุณสมบัติข้อใดข้อหนึ่งต่อไปนี้"""
+MAP_TEXT = ("มหาวิทยาลัยศรีปทุม (บางเขน) ตั้งอยู่เลขที่ 2410/2 ถนนพหลโยธิน แขวงเสนานิคม เขตจตุจักร กรุงเทพฯ 10900 "
+            "เดินทางสะดวกที่สุดด้วยรถไฟฟ้า BTS สายสุขุมวิท (สายสีเขียวอ่อน) ลงสถานีบางบัว (N15) ซึ่งอยู่หน้ามหาวิทยาลัย "
+            "หรือรถโดยสารประจำทางสาย 26, 34, 39, 59, 503 และ 522 ที่จอดหน้ามหาวิทยาลัย")
+
+
+def test_optional_pages_become_short_fact_lines():
+    assert spu_sync.scholarship_line(HELLO_TEXT) == (
+        "ทุน Hello SPU 40,000: 40,000 บาท · ทุกคณะ/สาขาวิชา (ยกเว้น SPU The Global Design Academy (SPUGDA)) · "
+        "GPA 3.00 ขึ้นไป · สมัครถึง 31 มกราคม 2570")
+    assert spu_sync.scholarship_line("ไม่มีจำนวนเงิน") is None
+    assert spu_sync.loan_line("วงเงินกู้ยืมสูงสุด 70,000 บาท/ปี\nสาขาที่กู้ยืมได้\n45 สาขาวิชา ใน 13 คณะ/วิทยาลัย") == (
+        "กยศ. วงเงินกู้สูงสุด 70,000 บาท/ปี กู้ได้ 45 สาขาวิชา ใน 13 คณะ/วิทยาลัย ตามประกาศของกองทุน")
+    assert spu_sync.contact_lines(MAP_TEXT, "02-558-6888") == [
+        "ที่ตั้ง: 2410/2 ถนนพหลโยธิน แขวงเสนานิคม เขตจตุจักร กรุงเทพฯ 10900",
+        "รถไฟฟ้า BTS สายสุขุมวิท ลงสถานีบางบัว (N15) หน้ามหาวิทยาลัย",
+        "รถเมล์สาย 26, 34, 39, 59, 503 และ 522", "โทรฝ่ายรับสมัคร 02-558-6888"]
+
+
+def test_an_optional_page_that_fails_is_skipped():
+    def fetcher(slug):
+        if slug == "map":
+            raise spu_sync.SyncError("map: HTTP 500")
+        return spu_sync.SourcePage(slug, f"{spu_sync.SOURCE}/{slug}/", "", "<p>x</p>")
+    got = spu_sync.fetch_extras(fetcher)
+    assert "map" not in got and "studentloan" in got and len(got) == len(spu_sync.EXTRA_SOURCES) - 1
