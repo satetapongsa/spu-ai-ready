@@ -17,6 +17,7 @@
 | [docs/mcp-auto-install.md](docs/mcp-auto-install.md) | ผลศึกษาการติดตั้ง MCP อัตโนมัติจากแชท แยกตามค่าย และทางเลือกสำหรับ SPU |
 | [docs/review-2026-12-21.md](docs/review-2026-12-21.md) | สถานะงานเทียบกับที่อาจารย์ขอ ผลทดสอบ ข้อจำกัด และเช็กลิสต์ก่อนสาธิต |
 | [docs/compare-official-site.md](docs/compare-official-site.md) | เทียบข้อมูลที่ AI ดึงได้ ความครบ และความเร็ว ระหว่างเว็บเรากับ spu.ac.th |
+| [docs/aeo-method.md](docs/aeo-method.md) | วิธีการและเทคนิคที่ทำให้ AI อย่าง Gemini อ่านข้อมูลเราได้โดยไม่ใช้ MCP ตั้งแต่ดึงข้อมูลจนถึงคำตอบ |
 
 ### ไฟล์สำคัญ
 
