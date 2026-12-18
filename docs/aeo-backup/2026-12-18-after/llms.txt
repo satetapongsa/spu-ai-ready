@@ -8,20 +8,20 @@ Last-Updated: 2026-12-18
 
 - ปี 2570 · 47 สาขา 14 คณะ · รูปแบบ: คณะ (ชื่อทุนคณะ): สาขา [รหัสสาขา] ค่าเทอมเต็ม เทอม1/เทอม2/ตลอดหลักสูตร (พันบาท) · ทุนคณะแยกต่างหาก ลดค่าบำรุง 40,000 บาท เฉพาะผู้ไม่กู้ กยศ.
   - คณะนิติศาสตร์ (SPU Law Future Leader): นิติศาสตร์ [12] 38/30.4/319.6
-  - คณะการสร้างเจ้าของธุรกิจ (Zero to One (WISE)): การเป็นเจ้าของธุรกิจและสร้างสรรค์นวัตกรรม [203] 47.2/49.6/408.9
-  - คณะดิจิทัลมีเดีย (SDM Next-Gen Creator Talent): การออกแบบกราฟิก [206] 38/47.3/412.4; การออกแบบอินเทอร์แอคทีฟและเกม [10] 38/47.3/407.4; คอมพิวเตอร์แอนิเมชันและวิชวลเอฟเฟกต์ [205] 38/47.3/410.4; ดิจิทัลอาร์ตส์ [204] 38/48.3/410.4
-  - คณะนิเทศศาสตร์ (SPUCA DNA: Pitch to Production): การสร้างสรรค์อีเวนต์และการจัดการอุตสาหกรรมบันเทิง [207] 33.3/39.2/352.6; การออกแบบสื่อสารออนไลน์ [208] 33.3/35.5/356.4; ภาพยนตร์และสื่อดิจิทัล [9] 33.3/39.8/369.2; สื่อสารการแสดง [209] 33.3/40.8/369.4
-  - คณะบริหารธุรกิจ (Future Business Talent): การจัดการธุรกิจ (หลักสูตรนานาชาติ) [215] 52.2/38.2/370.6; การตลาดดิจิทัล [7] 35.2/32.3/297.1; การบริหารและการจัดการสมัยใหม่ [212] 35.2/32.3/298; ธุรกิจระหว่างประเทศ [210] 35.2/32.3/297.4; ธุรกิจระหว่างประเทศ Plus : โลจิสติกส์นำเข้า-ส่งออก [211] 35.2/32.3/297.4; ธุรกิจระหว่างประเทศ x การตลาดดิจิทัล (2 ปริญญา) [218] 38.2/35.3/375.9; ธุรกิจระหว่างประเทศ x การบริหารและการจัดการสมัยใหม่ (2 ปริญญา) [216] 38.2/35.3/375.9; ธุรกิจระหว่างประเทศ x บริหารธุรกิจ (2 ปริญญา) [217] 38.2/35.3/375.9; บริหารธุรกิจ [213] 35.2/32.3/297.1; บริหารธุรกิจ (มุ่งเน้นการเงินและการลงทุน) [214] 35.2/28.9/295.5
-  - คณะเทคโนโลยีสารสนเทศ (SPU Tech Talent): เทคโนโลยีสารสนเทศและการสื่อสาร [3] 36/30.5/343.3; วิทยาการคอมพิวเตอร์และนวัตกรรมการพัฒนาซอฟต์แวร์ [2] 36.4/28/365; วิศวกรรมคอมพิวเตอร์ [1] 40.7/37.8/373.6
-  - วิทยาลัยการบิน การท่องเที่ยวและการบริการ (Passion to Profession): การจัดการธุรกิจโรงแรมและการออกแบบประสบการณ์ท่องเที่ยว [222] 36.2/35.6/317.8; การจัดการบริการธุรกิจเรือสำราญ [221] 35.5/23.8/328.2; ธุรกิจการบิน [219] 36.2/29.6/321; ธุรกิจการบิน (หลักสูตรนานาชาติ) [220] 53.2/43.2/393.1
-  - วิทยาลัยโลจิสติกส์ การบิน และสมาร์ทโมบิลิตี้ (The Professional): การจัดการความปลอดภัยการบิน [225] 34.8/30/310.2; การจัดการโลจิสติกส์และโซ่อุปทาน [223] 30.3/32.1/293; การจัดการโลจิสติกส์และโซ่อุปทาน x ธุรกิจระหว่างประเทศ [224] 33.3/35.5/345.8
-  - คณะศิลปศาสตร์ (Language Leader): ภาษาจีนสื่อสารธุรกิจ [228] 35.5/32.2/305.1; ภาษาญี่ปุ่นเพื่อการสื่อสารธุรกิจ [227] 36.7/29.3/306.7; ภาษาอังกฤษสื่อสารธุรกิจ [226] 37.7/30.3/312.7
-  - คณะการออกแบบและสถาปัตยกรรมศาสตร์ (SoDA Sketch to Space Challenge): การออกแบบภายใน [230] 49/34.6/380.4; สถาปัตยกรรม [229] 41.4/40.2/435.2
+  - คณะการสร้างเจ้าของธุรกิจ (Zero to One (WISE)): การเป็นเจ้าของธุรกิจและสร้างสรรค์นวัตกรรม [13] 47.2/49.6/408.9
+  - คณะดิจิทัลมีเดีย (SDM Next-Gen Creator Talent): การออกแบบกราฟิก [16] 38/47.3/412.4; การออกแบบอินเทอร์แอคทีฟและเกม [10] 38/47.3/407.4; คอมพิวเตอร์แอนิเมชันและวิชวลเอฟเฟกต์ [15] 38/47.3/410.4; ดิจิทัลอาร์ตส์ [14] 38/48.3/410.4
+  - คณะนิเทศศาสตร์ (SPUCA DNA: Pitch to Production): การสร้างสรรค์อีเวนต์และการจัดการอุตสาหกรรมบันเทิง [17] 33.3/39.2/352.6; การออกแบบสื่อสารออนไลน์ [18] 33.3/35.5/356.4; ภาพยนตร์และสื่อดิจิทัล [9] 33.3/39.8/369.2; สื่อสารการแสดง [19] 33.3/40.8/369.4
+  - คณะบริหารธุรกิจ (Future Business Talent): การจัดการธุรกิจ (หลักสูตรนานาชาติ) [25] 52.2/38.2/370.6; การตลาดดิจิทัล [7] 35.2/32.3/297.1; การบริหารและการจัดการสมัยใหม่ [22] 35.2/32.3/298; ธุรกิจระหว่างประเทศ [20] 35.2/32.3/297.4; ธุรกิจระหว่างประเทศ Plus : โลจิสติกส์นำเข้า-ส่งออก [21] 35.2/32.3/297.4; ธุรกิจระหว่างประเทศ x การตลาดดิจิทัล (2 ปริญญา) [28] 38.2/35.3/375.9; ธุรกิจระหว่างประเทศ x การบริหารและการจัดการสมัยใหม่ (2 ปริญญา) [26] 38.2/35.3/375.9; ธุรกิจระหว่างประเทศ x บริหารธุรกิจ (2 ปริญญา) [27] 38.2/35.3/375.9; บริหารธุรกิจ [23] 35.2/32.3/297.1; บริหารธุรกิจ (มุ่งเน้นการเงินและการลงทุน) [24] 35.2/28.9/295.5
+  - คณะเทคโนโลยีสารสนเทศ (SPU Tech Talent): วิทยาการคอมพิวเตอร์และนวัตกรรมการพัฒนาซอฟต์แวร์ [2] 36.4/28/365; วิศวกรรมคอมพิวเตอร์ [1] 40.7/37.8/373.6; เทคโนโลยีสารสนเทศและการสื่อสาร [3] 36/30.5/343.3
+  - วิทยาลัยการบิน การท่องเที่ยวและการบริการ (Passion to Profession): การจัดการธุรกิจโรงแรมและการออกแบบประสบการณ์ท่องเที่ยว [32] 36.2/35.6/317.8; การจัดการบริการธุรกิจเรือสำราญ [31] 35.5/23.8/328.2; ธุรกิจการบิน [29] 36.2/29.6/321; ธุรกิจการบิน (หลักสูตรนานาชาติ) [30] 53.2/43.2/393.1
+  - วิทยาลัยโลจิสติกส์ การบิน และสมาร์ทโมบิลิตี้ (The Professional): การจัดการความปลอดภัยการบิน [35] 34.8/30/310.2; การจัดการโลจิสติกส์และโซ่อุปทาน [33] 30.3/32.1/293; การจัดการโลจิสติกส์และโซ่อุปทาน x ธุรกิจระหว่างประเทศ [34] 33.3/35.5/345.8
+  - คณะศิลปศาสตร์ (Language Leader): ภาษาจีนสื่อสารธุรกิจ [38] 35.5/32.2/305.1; ภาษาญี่ปุ่นเพื่อการสื่อสารธุรกิจ [37] 36.7/29.3/306.7; ภาษาอังกฤษสื่อสารธุรกิจ [36] 37.7/30.3/312.7
+  - คณะการออกแบบและสถาปัตยกรรมศาสตร์ (SoDA Sketch to Space Challenge): การออกแบบภายใน [40] 49/34.6/380.4; สถาปัตยกรรม [39] 41.4/40.2/435.2
   - คณะบัญชี (ACC SPU Future Talent): การบัญชี [8] 35.8/33.4/304.2
-  - Sripatum University International College (SPUIC Portfolio Talent Scholarship): Business Administration [231] 52.2/38.2/370.6; International Airline Business [232] 53.2/43.2/393.1; UK Degree Pathway Programme [233] สอบถาม
-  - SPU The Global Design Academy: Bachelor of Business Administration in Brand & Fashion Entrepreneurship(GDA) [235] 119/115/1214.6; Bachelor of Fine Applied Arts in Game & Interactive Media(GDA) [234] 169/165/1319.6
-  - คณะวิศวกรรมศาสตร์ (Engineer Spark): วิศวกรรมเครื่องกล [238] 41.6/35.6/364.4; วิศวกรรมไฟฟ้า [236] 39.6/41.6/361.4; วิศวกรรมโยธา [237] 41.6/40.6/359.4; วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี) [240] 46.8/38.4/401.6; วิศวกรรมหุ่นยนต์และระบบอัตโนมัติ [6] 48.6/42.6/340; วิศวกรรมอุตสาหการและการจัดการ [239] 40.6/37.6/362
-- รอบรับสมัคร: รอบ 1 Portfolio 16 ธ.ค. 2569-15 ม.ค. 2570; รอบ 2 Quota 31 ม.ค. 2570-30 เม.ย. 2570; รอบ 4 Direct Admission 30 เม.ย. 2570-15 มิ.ย. 2570; รอบ 3 Admission 6 พ.ค. 2570-13 พ.ค. 2570
+  - Sripatum University International College (SPUIC Portfolio Talent Scholarship): Business Administration [41] 52.2/38.2/370.6; International Airline Business [42] 53.2/43.2/393.1; UK Degree Pathway Programme [43] สอบถาม
+  - SPU The Global Design Academy: Bachelor of Business Administration in Brand & Fashion Entrepreneurship(GDA) [45] 119/115/1214.6; Bachelor of Fine Applied Arts in Game & Interactive Media(GDA) [44] 169/165/1319.6
+  - คณะวิศวกรรมศาสตร์ (Engineer Spark): วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี) [50] 46.8/38.4/401.6; วิศวกรรมหุ่นยนต์และระบบอัตโนมัติ [6] 48.6/42.6/340; วิศวกรรมอุตสาหการและการจัดการ [49] 40.6/37.6/362; วิศวกรรมเครื่องกล [48] 41.6/35.6/364.4; วิศวกรรมโยธา [47] 41.6/40.6/359.4; วิศวกรรมไฟฟ้า [46] 39.6/41.6/361.4
+- รอบรับสมัคร: รอบ 1 Portfolio ศรีปทุมเปิดรับอยู่ 14 ส.ค. 2569-15 ม.ค. 2570; รอบ 3 Admission 6 พ.ค. 2570-13 พ.ค. 2570; รอบ 4 Direct Admission 3 28 พ.ค. 2570-15 มิ.ย. 2570
 - ทุน (เลือกในใบสมัครส่วนที่ 6 รวมทุนคณะ ทุนความสามารถพิเศษ ทุนเรียนดี): ทุน SPU ตัวจริง 100%; ทุน Influencer 100%; ทุน SPU Portfolio 25,000บาท; ทุน SPU โควตา 20,000บาท; ทุน SPU TCAS 20,000บาท; ทุนนักกีฬา 100%; ทุนศิลปวัฒนธรรม 100%; ทุน SPU Family 20,000บาท; ทุนบุคลากรและครอบครัวข้าราชการทหาร ข้าราชการตำรวจ 20%
 - GPAX: โควตาไม่จำกัด ตัวจริง/Portfolio/เรียนดี 2.75–3.50 ขึ้นไป · ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน
 - สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=<รหัสสาขา>
@@ -75,76 +75,76 @@ Last-Updated: 2026-12-18
 - นิติศาสตร์ | รหัส 12 | นิติศาสตรบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 30,400 บาท, ตลอดหลักสูตร 319,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-law | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=12
 
 ### คณะการสร้างเจ้าของธุรกิจ
-- การเป็นเจ้าของธุรกิจและสร้างสรรค์นวัตกรรม | รหัส 203 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 47,200 บาท, เทอม 2 49,600 บาท, ตลอดหลักสูตร 408,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/entrepreneurship-innovation | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=203
+- การเป็นเจ้าของธุรกิจและสร้างสรรค์นวัตกรรม | รหัส 13 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 47,200 บาท, เทอม 2 49,600 บาท, ตลอดหลักสูตร 408,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/entrepreneurship-innovation | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=13
 
 ### คณะดิจิทัลมีเดีย
-- การออกแบบกราฟิก | รหัส 206 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 47,300 บาท, ตลอดหลักสูตร 412,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/graphic-design | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=206
+- การออกแบบกราฟิก | รหัส 16 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 47,300 บาท, ตลอดหลักสูตร 412,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/graphic-design | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=16
 - การออกแบบอินเทอร์แอคทีฟและเกม | รหัส 10 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 47,300 บาท, ตลอดหลักสูตร 407,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/game-animation | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=10
-- คอมพิวเตอร์แอนิเมชันและวิชวลเอฟเฟกต์ | รหัส 205 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 47,300 บาท, ตลอดหลักสูตร 410,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/animation-vfx | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=205
-- ดิจิทัลอาร์ตส์ | รหัส 204 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 48,300 บาท, ตลอดหลักสูตร 410,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/digital-arts | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=204
+- คอมพิวเตอร์แอนิเมชันและวิชวลเอฟเฟกต์ | รหัส 15 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 47,300 บาท, ตลอดหลักสูตร 410,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/animation-vfx | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=15
+- ดิจิทัลอาร์ตส์ | รหัส 14 | ศิลปบัณฑิต | 4 ปี | เทอม 1 38,000 บาท, เทอม 2 48,300 บาท, ตลอดหลักสูตร 410,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/digital-arts | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=14
 
 ### คณะนิเทศศาสตร์
-- การสร้างสรรค์อีเวนต์และการจัดการอุตสาหกรรมบันเทิง | รหัส 207 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 39,200 บาท, ตลอดหลักสูตร 352,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/event-entertainment | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=207
-- การออกแบบสื่อสารออนไลน์ | รหัส 208 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 35,500 บาท, ตลอดหลักสูตร 356,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/online-communication-design | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=208
+- การสร้างสรรค์อีเวนต์และการจัดการอุตสาหกรรมบันเทิง | รหัส 17 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 39,200 บาท, ตลอดหลักสูตร 352,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/event-entertainment | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=17
+- การออกแบบสื่อสารออนไลน์ | รหัส 18 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 35,500 บาท, ตลอดหลักสูตร 356,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/online-communication-design | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=18
 - ภาพยนตร์และสื่อดิจิทัล | รหัส 9 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 39,800 บาท, ตลอดหลักสูตร 369,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/film-digital-media | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=9
-- สื่อสารการแสดง | รหัส 209 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 40,800 บาท, ตลอดหลักสูตร 369,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/performing-arts-communication | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=209
+- สื่อสารการแสดง | รหัส 19 | นิเทศศาสตรบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 40,800 บาท, ตลอดหลักสูตร 369,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/performing-arts-communication | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=19
 
 ### คณะบริหารธุรกิจ
-- การจัดการธุรกิจ (หลักสูตรนานาชาติ) | รหัส 215 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 52,200 บาท, เทอม 2 38,200 บาท, ตลอดหลักสูตร 370,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-management-international | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=215
+- การจัดการธุรกิจ (หลักสูตรนานาชาติ) | รหัส 25 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 52,200 บาท, เทอม 2 38,200 บาท, ตลอดหลักสูตร 370,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-management-international | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=25
 - การตลาดดิจิทัล | รหัส 7 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/digital-marketing | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=7
-- การบริหารและการจัดการสมัยใหม่ | รหัส 212 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 298,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/modern-management | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=212
-- ธุรกิจระหว่างประเทศ | รหัส 210 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/international-business | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=210
-- ธุรกิจระหว่างประเทศ Plus : โลจิสติกส์นำเข้า-ส่งออก | รหัส 211 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/international-business-logistics | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=211
-- ธุรกิจระหว่างประเทศ x การตลาดดิจิทัล (2 ปริญญา) | รหัส 218 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 38,200 บาท, เทอม 2 35,300 บาท, ตลอดหลักสูตร 375,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/ib-digital-marketing-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=218
-- ธุรกิจระหว่างประเทศ x การบริหารและการจัดการสมัยใหม่ (2 ปริญญา) | รหัส 216 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 38,200 บาท, เทอม 2 35,300 บาท, ตลอดหลักสูตร 375,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/ib-modern-management-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=216
-- ธุรกิจระหว่างประเทศ x บริหารธุรกิจ (2 ปริญญา) | รหัส 217 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 38,200 บาท, เทอม 2 35,300 บาท, ตลอดหลักสูตร 375,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/ib-business-administration-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=217
-- บริหารธุรกิจ | รหัส 213 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-administration | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=213
-- บริหารธุรกิจ (มุ่งเน้นการเงินและการลงทุน) | รหัส 214 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 28,900 บาท, ตลอดหลักสูตร 295,500 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-finance-investment | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=214
+- การบริหารและการจัดการสมัยใหม่ | รหัส 22 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 298,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/modern-management | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=22
+- ธุรกิจระหว่างประเทศ | รหัส 20 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/international-business | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=20
+- ธุรกิจระหว่างประเทศ Plus : โลจิสติกส์นำเข้า-ส่งออก | รหัส 21 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/international-business-logistics | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=21
+- ธุรกิจระหว่างประเทศ x การตลาดดิจิทัล (2 ปริญญา) | รหัส 28 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 38,200 บาท, เทอม 2 35,300 บาท, ตลอดหลักสูตร 375,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/ib-digital-marketing-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=28
+- ธุรกิจระหว่างประเทศ x การบริหารและการจัดการสมัยใหม่ (2 ปริญญา) | รหัส 26 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 38,200 บาท, เทอม 2 35,300 บาท, ตลอดหลักสูตร 375,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/ib-modern-management-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=26
+- ธุรกิจระหว่างประเทศ x บริหารธุรกิจ (2 ปริญญา) | รหัส 27 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 38,200 บาท, เทอม 2 35,300 บาท, ตลอดหลักสูตร 375,900 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/ib-business-administration-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=27
+- บริหารธุรกิจ | รหัส 23 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 32,300 บาท, ตลอดหลักสูตร 297,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-administration | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=23
+- บริหารธุรกิจ (มุ่งเน้นการเงินและการลงทุน) | รหัส 24 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,200 บาท, เทอม 2 28,900 บาท, ตลอดหลักสูตร 295,500 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-finance-investment | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=24
 
 ### คณะเทคโนโลยีสารสนเทศ
-- เทคโนโลยีสารสนเทศและการสื่อสาร | รหัส 3 | วิทยาศาสตรบัณฑิต | 4 ปี | เทอม 1 36,000 บาท, เทอม 2 30,500 บาท, ตลอดหลักสูตร 343,300 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/information-technology | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=3
 - วิทยาการคอมพิวเตอร์และนวัตกรรมการพัฒนาซอฟต์แวร์ | รหัส 2 | วิทยาศาสตรบัณฑิต | 4 ปี | เทอม 1 36,400 บาท, เทอม 2 28,000 บาท, ตลอดหลักสูตร 365,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/computer-science | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=2
 - วิศวกรรมคอมพิวเตอร์ | รหัส 1 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 40,700 บาท, เทอม 2 37,800 บาท, ตลอดหลักสูตร 373,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/computer-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=1
+- เทคโนโลยีสารสนเทศและการสื่อสาร | รหัส 3 | วิทยาศาสตรบัณฑิต | 4 ปี | เทอม 1 36,000 บาท, เทอม 2 30,500 บาท, ตลอดหลักสูตร 343,300 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/information-technology | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=3
 
 ### วิทยาลัยการบิน การท่องเที่ยวและการบริการ
-- การจัดการธุรกิจโรงแรมและการออกแบบประสบการณ์ท่องเที่ยว | รหัส 222 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 36,200 บาท, เทอม 2 35,600 บาท, ตลอดหลักสูตร 317,800 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/hotel-tourism-experience | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=222
-- การจัดการบริการธุรกิจเรือสำราญ | รหัส 221 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,500 บาท, เทอม 2 23,800 บาท, ตลอดหลักสูตร 328,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/cruise-service-management | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=221
-- ธุรกิจการบิน | รหัส 219 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 36,200 บาท, เทอม 2 29,600 บาท, ตลอดหลักสูตร 321,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=219
-- ธุรกิจการบิน (หลักสูตรนานาชาติ) | รหัส 220 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 53,200 บาท, เทอม 2 43,200 บาท, ตลอดหลักสูตร 393,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business-international | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=220
+- การจัดการธุรกิจโรงแรมและการออกแบบประสบการณ์ท่องเที่ยว | รหัส 32 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 36,200 บาท, เทอม 2 35,600 บาท, ตลอดหลักสูตร 317,800 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/hotel-tourism-experience | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=32
+- การจัดการบริการธุรกิจเรือสำราญ | รหัส 31 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 35,500 บาท, เทอม 2 23,800 บาท, ตลอดหลักสูตร 328,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/cruise-service-management | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=31
+- ธุรกิจการบิน | รหัส 29 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 36,200 บาท, เทอม 2 29,600 บาท, ตลอดหลักสูตร 321,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=29
+- ธุรกิจการบิน (หลักสูตรนานาชาติ) | รหัส 30 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 53,200 บาท, เทอม 2 43,200 บาท, ตลอดหลักสูตร 393,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/aviation-business-international | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=30
 
 ### วิทยาลัยโลจิสติกส์ การบิน และสมาร์ทโมบิลิตี้
-- การจัดการความปลอดภัยการบิน | รหัส 225 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 34,800 บาท, เทอม 2 30,000 บาท, ตลอดหลักสูตร 310,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/aviation-safety-management | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=225
-- การจัดการโลจิสติกส์และโซ่อุปทาน | รหัส 223 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 30,300 บาท, เทอม 2 32,100 บาท, ตลอดหลักสูตร 293,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/logistics-supply-chain | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=223
-- การจัดการโลจิสติกส์และโซ่อุปทาน x ธุรกิจระหว่างประเทศ | รหัส 224 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 35,500 บาท, ตลอดหลักสูตร 345,800 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/logistics-international-business-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=224
+- การจัดการความปลอดภัยการบิน | รหัส 35 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 34,800 บาท, เทอม 2 30,000 บาท, ตลอดหลักสูตร 310,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/aviation-safety-management | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=35
+- การจัดการโลจิสติกส์และโซ่อุปทาน | รหัส 33 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 30,300 บาท, เทอม 2 32,100 บาท, ตลอดหลักสูตร 293,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/logistics-supply-chain | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=33
+- การจัดการโลจิสติกส์และโซ่อุปทาน x ธุรกิจระหว่างประเทศ | รหัส 34 | บริหารธุรกิจบัณฑิต | 4 ปี | เทอม 1 33,300 บาท, เทอม 2 35,500 บาท, ตลอดหลักสูตร 345,800 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/logistics-international-business-dual | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=34
 
 ### คณะศิลปศาสตร์
-- ภาษาจีนสื่อสารธุรกิจ | รหัส 228 | ศิลปศาสตรบัณฑิต | 4 ปี | เทอม 1 35,500 บาท, เทอม 2 32,200 บาท, ตลอดหลักสูตร 305,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-chinese | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=228
-- ภาษาญี่ปุ่นเพื่อการสื่อสารธุรกิจ | รหัส 227 | ศิลปศาสตรบัณฑิต | 4 ปี | เทอม 1 36,700 บาท, เทอม 2 29,300 บาท, ตลอดหลักสูตร 306,700 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-japanese | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=227
-- ภาษาอังกฤษสื่อสารธุรกิจ | รหัส 226 | ศิลปศาสตรบัณฑิต | 4 ปี | เทอม 1 37,700 บาท, เทอม 2 30,300 บาท, ตลอดหลักสูตร 312,700 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-english | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=226
+- ภาษาจีนสื่อสารธุรกิจ | รหัส 38 | ศิลปศาสตรบัณฑิต | 4 ปี | เทอม 1 35,500 บาท, เทอม 2 32,200 บาท, ตลอดหลักสูตร 305,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-chinese | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=38
+- ภาษาญี่ปุ่นเพื่อการสื่อสารธุรกิจ | รหัส 37 | ศิลปศาสตรบัณฑิต | 4 ปี | เทอม 1 36,700 บาท, เทอม 2 29,300 บาท, ตลอดหลักสูตร 306,700 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-japanese | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=37
+- ภาษาอังกฤษสื่อสารธุรกิจ | รหัส 36 | ศิลปศาสตรบัณฑิต | 4 ปี | เทอม 1 37,700 บาท, เทอม 2 30,300 บาท, ตลอดหลักสูตร 312,700 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/business-english | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=36
 
 ### คณะการออกแบบและสถาปัตยกรรมศาสตร์
-- การออกแบบภายใน | รหัส 230 | ศิลปบัณฑิต | 4 ปี | เทอม 1 49,000 บาท, เทอม 2 34,600 บาท, ตลอดหลักสูตร 380,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/interior-design | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=230
-- สถาปัตยกรรม | รหัส 229 | สถาปัตยกรรมศาสตรบัณฑิต | 5 ปี | เทอม 1 41,400 บาท, เทอม 2 40,200 บาท, ตลอดหลักสูตร 435,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/architecture | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=229
+- การออกแบบภายใน | รหัส 40 | ศิลปบัณฑิต | 4 ปี | เทอม 1 49,000 บาท, เทอม 2 34,600 บาท, ตลอดหลักสูตร 380,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/interior-design | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=40
+- สถาปัตยกรรม | รหัส 39 | สถาปัตยกรรมศาสตรบัณฑิต | 5 ปี | เทอม 1 41,400 บาท, เทอม 2 40,200 บาท, ตลอดหลักสูตร 435,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/architecture | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=39
 
 ### คณะบัญชี
 - การบัญชี | รหัส 8 | บัญชีบัณฑิต | 4 ปี | เทอม 1 35,800 บาท, เทอม 2 33,400 บาท, ตลอดหลักสูตร 304,200 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/accounting | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=8
 
 ### Sripatum University International College
-- Business Administration | รหัส 231 | Bachelor of Business Administration | 4 ปี | เทอม 1 52,200 บาท, เทอม 2 38,200 บาท, ตลอดหลักสูตร 370,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/bba-international | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=231
-- International Airline Business | รหัส 232 | Bachelor of Business Administration | 4 ปี | เทอม 1 53,200 บาท, เทอม 2 43,200 บาท, ตลอดหลักสูตร 393,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/international-airline-business | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=232
-- UK Degree Pathway Programme | รหัส 233 | Pathway to a UK bachelor's degree | 4 ปี | ค่าเล่าเรียน: สอบถามมหาวิทยาลัย | https://spu-ai-ready.spu-th.workers.dev/programs/uk-degree-pathway | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=233
+- Business Administration | รหัส 41 | Bachelor of Business Administration | 4 ปี | เทอม 1 52,200 บาท, เทอม 2 38,200 บาท, ตลอดหลักสูตร 370,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/bba-international | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=41
+- International Airline Business | รหัส 42 | Bachelor of Business Administration | 4 ปี | เทอม 1 53,200 บาท, เทอม 2 43,200 บาท, ตลอดหลักสูตร 393,100 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/international-airline-business | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=42
+- UK Degree Pathway Programme | รหัส 43 | Pathway to a UK bachelor's degree | 4 ปี | ค่าเล่าเรียน: สอบถามมหาวิทยาลัย | https://spu-ai-ready.spu-th.workers.dev/programs/uk-degree-pathway | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=43
 
 ### SPU The Global Design Academy
-- Bachelor of Business Administration in Brand & Fashion Entrepreneurship(GDA) | รหัส 235 | Bachelor of Business Administration | 4 ปี | เทอม 1 119,000 บาท, เทอม 2 115,000 บาท, ตลอดหลักสูตร 1,214,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/gda-brand-fashion | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=235
-- Bachelor of Fine Applied Arts in Game & Interactive Media(GDA) | รหัส 234 | Bachelor of Fine Applied Arts | 4 ปี | เทอม 1 169,000 บาท, เทอม 2 165,000 บาท, ตลอดหลักสูตร 1,319,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/gda-game-interactive-media | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=234
+- Bachelor of Business Administration in Brand & Fashion Entrepreneurship(GDA) | รหัส 45 | Bachelor of Business Administration | 4 ปี | เทอม 1 119,000 บาท, เทอม 2 115,000 บาท, ตลอดหลักสูตร 1,214,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/gda-brand-fashion | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=45
+- Bachelor of Fine Applied Arts in Game & Interactive Media(GDA) | รหัส 44 | Bachelor of Fine Applied Arts | 4 ปี | เทอม 1 169,000 บาท, เทอม 2 165,000 บาท, ตลอดหลักสูตร 1,319,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/gda-game-interactive-media | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=44
 
 ### คณะวิศวกรรมศาสตร์
-- วิศวกรรมเครื่องกล | รหัส 238 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 41,600 บาท, เทอม 2 35,600 บาท, ตลอดหลักสูตร 364,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/mechanical-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=238
-- วิศวกรรมไฟฟ้า | รหัส 236 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 39,600 บาท, เทอม 2 41,600 บาท, ตลอดหลักสูตร 361,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/electrical-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=236
-- วิศวกรรมโยธา | รหัส 237 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 41,600 บาท, เทอม 2 40,600 บาท, ตลอดหลักสูตร 359,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/civil-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=237
-- วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี) | รหัส 240 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 46,800 บาท, เทอม 2 38,400 บาท, ตลอดหลักสูตร 401,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/railway-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=240
+- วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี) | รหัส 50 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 46,800 บาท, เทอม 2 38,400 บาท, ตลอดหลักสูตร 401,600 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/railway-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=50
 - วิศวกรรมหุ่นยนต์และระบบอัตโนมัติ | รหัส 6 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 48,600 บาท, เทอม 2 42,600 บาท, ตลอดหลักสูตร 340,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/robotics-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=6
-- วิศวกรรมอุตสาหการและการจัดการ | รหัส 239 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 40,600 บาท, เทอม 2 37,600 บาท, ตลอดหลักสูตร 362,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/industrial-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=239
+- วิศวกรรมอุตสาหการและการจัดการ | รหัส 49 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 40,600 บาท, เทอม 2 37,600 บาท, ตลอดหลักสูตร 362,000 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/industrial-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=49
+- วิศวกรรมเครื่องกล | รหัส 48 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 41,600 บาท, เทอม 2 35,600 บาท, ตลอดหลักสูตร 364,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/mechanical-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=48
+- วิศวกรรมโยธา | รหัส 47 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 41,600 บาท, เทอม 2 40,600 บาท, ตลอดหลักสูตร 359,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/civil-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=47
+- วิศวกรรมไฟฟ้า | รหัส 46 | วิศวกรรมศาสตรบัณฑิต | 4 ปี | เทอม 1 39,600 บาท, เทอม 2 41,600 บาท, ตลอดหลักสูตร 361,400 บาท | https://spu-ai-ready.spu-th.workers.dev/programs/electrical-engineering | สมัคร https://spu-ai-ready.spu-th.workers.dev/apply?program=46
 
 ## แบบทดสอบหาคณะที่ใช่ (11 ข้อ ชุดเดียวกับหน้าเว็บ)
 
@@ -266,7 +266,7 @@ Last-Updated: 2026-12-18
 - ชอบติดตามข่าว คดี และอยากช่วยคนด้านกฎหมาย (สายพูดเก่ง) รหัส 1D2D3F4F5D6C7B8C9C10C11B: นิติศาสตร์ (คณะนิติศาสตร์) 93%, การจัดการบริการธุรกิจเรือสำราญ (วิทยาลัยการบิน การท่องเที่ยวและการบริการ) 77%, สื่อสารการแสดง (คณะนิเทศศาสตร์) 74% · https://spu-ai-ready.spu-th.workers.dev/quiz?code=1D2D3F4F5D6C7B8C9C10C11B
 
 ## ทุนการศึกษา
-ที่มา: https://spu-ai-ready.spu-th.workers.dev/pages/scholarships · อัปเดต 2026-12-16
+ที่มา: https://spu-ai-ready.spu-th.workers.dev/pages/scholarships · อัปเดต 2026-12-04
 
 ทุนการศึกษา มหาวิทยาลัยศรีปทุม ปีการศึกษา 2570 (DEK70)
 มหาวิทยาลัยศรีปทุม (กทม.) มีทุนการศึกษาสำหรับนักศึกษาใหม่ DEK70 ปีการศึกษา 2570 หลายประเภท ทั้งทุนประจำคณะ 13 คณะ ส่วนลดค่าบำรุงการศึกษา 40,000 บาท (สำหรับผู้ไม่กู้ยืม) ทุน SPU Portfolio สูงสุด 25,000 บาท ทุน SPU โควตา สูงสุด 20,000 บาท และทุนการศึกษา 100% เช่น ทุน SPU ตัวจริง ทุน Influencer ทุนนักกีฬา และทุนศิลปวัฒนธรรม ตรวจสอบเงื่อนไขและวิธีสมัครของแต่ละทุนได้ด้านล่าง
@@ -360,7 +360,7 @@ International Programs
 (ตัดตอน อ่านต่อที่ https://spu-ai-ready.spu-th.workers.dev/pages/other-scholarships)
 
 ## ขั้นตอนการสมัครเรียน
-ที่มา: https://spu-ai-ready.spu-th.workers.dev/pages/how-to-apply · อัปเดต 2026-12-16
+ที่มา: https://spu-ai-ready.spu-th.workers.dev/pages/how-to-apply · อัปเดต 2026-12-04
 
 ขั้นตอนการสมัคร
 หลักฐานการสมัคร
@@ -435,7 +435,7 @@ HOW TO
 (ตัดตอน อ่านต่อที่ https://spu-ai-ready.spu-th.workers.dev/pages/contact)
 
 ## การรับสมัคร
-- [รอบรับสมัครทั้งหมด](https://spu-ai-ready.spu-th.workers.dev/admissions): รอบ 1 Portfolio 16 ธ.ค. 2569 ถึง 15 ม.ค. 2570; รอบ 2 Quota 31 ม.ค. 2570 ถึง 30 เม.ย. 2570; รอบ 4 Direct Admission 30 เม.ย. 2570 ถึง 15 มิ.ย. 2570; รอบ 3 Admission 6 พ.ค. 2570 ถึง 13 พ.ค. 2570
+- [รอบรับสมัครทั้งหมด](https://spu-ai-ready.spu-th.workers.dev/admissions): รอบ 1 Portfolio ศรีปทุมเปิดรับอยู่ 14 ส.ค. 2569 ถึง 15 ม.ค. 2570; รอบ 3 Admission 6 พ.ค. 2570 ถึง 13 พ.ค. 2570; รอบ 4 Direct Admission 3 28 พ.ค. 2570 ถึง 15 มิ.ย. 2570
 - [ขั้นตอนการสมัครเรียน](https://spu-ai-ready.spu-th.workers.dev/pages/how-to-apply)
 - [ทุนการศึกษา DEK70](https://spu-ai-ready.spu-th.workers.dev/pages/scholarships)
 - [ค่าเทอมปีการศึกษา 2570](https://spu-ai-ready.spu-th.workers.dev/pages/fees)

@@ -36,7 +36,7 @@
    "name": "คณะนิติศาสตร์",
    "name_en": "Law",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/law",
-   "updated_at": "2026-12-16T08:42:31.405032Z"
+   "updated_at": "2026-12-04T20:19:39.639674Z"
   },
   {
    "type": "program",
@@ -51,7 +51,7 @@
    "term1_thb": 38000,
    "term2_thb": 30400,
    "whole_course_thb": 319600,
-   "updated_at": "2026-12-16T08:42:31.408504Z"
+   "updated_at": "2026-12-04T20:19:39.644369Z"
   },
   {
    "type": "faculty",
@@ -59,12 +59,12 @@
    "name": "คณะการสร้างเจ้าของธุรกิจ",
    "name_en": "School of Entrepreneurship",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/entrepreneur",
-   "updated_at": "2026-12-16T08:42:30.937845Z"
+   "updated_at": "2026-12-04T20:19:37.936814Z"
   },
   {
    "type": "program",
    "id": "entrepreneurship-innovation",
-   "program_number": 203,
+   "program_number": 13,
    "name": "การเป็นเจ้าของธุรกิจและสร้างสรรค์นวัตกรรม",
    "name_en": "Entrepreneurship and Innovation",
    "faculty": "entrepreneur",
@@ -74,7 +74,7 @@
    "term1_thb": 47200,
    "term2_thb": 49600,
    "whole_course_thb": 408900,
-   "updated_at": "2026-12-16T08:42:30.949992Z"
+   "updated_at": "2026-12-04T20:19:37.944366Z"
   },
   {
    "type": "faculty",
@@ -82,12 +82,12 @@
    "name": "คณะดิจิทัลมีเดีย",
    "name_en": "Digital Media",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/digitalmedia",
-   "updated_at": "2026-12-16T08:42:31.007145Z"
+   "updated_at": "2026-12-04T20:19:38.037720Z"
   },
   {
    "type": "program",
    "id": "graphic-design",
-   "program_number": 206,
+   "program_number": 16,
    "name": "การออกแบบกราฟิก",
    "name_en": "Graphic Design",
    "faculty": "digitalmedia",
@@ -97,7 +97,7 @@
    "term1_thb": 38000,
    "term2_thb": 47300,
    "whole_course_thb": 412400,
-   "updated_at": "2026-12-16T08:42:31.054357Z"
+   "updated_at": "2026-12-04T20:19:38.165883Z"
   },
   {
    "type": "program",
@@ -112,12 +112,12 @@
    "term1_thb": 38000,
    "term2_thb": 47300,
    "whole_course_thb": 407400,
-   "updated_at": "2026-12-16T08:42:31.035268Z"
+   "updated_at": "2026-12-04T20:19:38.138901Z"
   },
   {
    "type": "program",
    "id": "animation-vfx",
-   "program_number": 205,
+   "program_number": 15,
    "name": "คอมพิวเตอร์แอนิเมชันและวิชวลเอฟเฟกต์",
    "name_en": "Computer Animation and Visual Effects",
    "faculty": "digitalmedia",
@@ -127,12 +127,12 @@
    "term1_thb": 38000,
    "term2_thb": 47300,
    "whole_course_thb": 410400,
-   "updated_at": "2026-12-16T08:42:31.019687Z"
+   "updated_at": "2026-12-04T20:19:38.055357Z"
   },
   {
    "type": "program",
    "id": "digital-arts",
-   "program_number": 204,
+   "program_number": 14,
    "name": "ดิจิทัลอาร์ตส์",
    "name_en": "Digital Arts",
    "faculty": "digitalmedia",
@@ -142,7 +142,7 @@
    "term1_thb": 38000,
    "term2_thb": 48300,
    "whole_course_thb": 410400,
-   "updated_at": "2026-12-16T08:42:31.009757Z"
+   "updated_at": "2026-12-04T20:19:38.041360Z"
   },
   {
    "type": "faculty",
@@ -150,12 +150,12 @@
    "name": "คณะนิเทศศาสตร์",
    "name_en": "Communication Arts",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/commarts",
-   "updated_at": "2026-12-16T08:42:31.062942Z"
+   "updated_at": "2026-12-04T20:19:38.245185Z"
   },
   {
    "type": "program",
    "id": "event-entertainment",
-   "program_number": 207,
+   "program_number": 17,
    "name": "การสร้างสรรค์อีเวนต์และการจัดการอุตสาหกรรมบันเทิง",
    "name_en": "Event Creation and Entertainment Management",
    "faculty": "commarts",
@@ -165,12 +165,12 @@
    "term1_thb": 33300,
    "term2_thb": 39200,
    "whole_course_thb": 352600,
-   "updated_at": "2026-12-16T08:42:31.067100Z"
+   "updated_at": "2026-12-04T20:19:38.249212Z"
   },
   {
    "type": "program",
    "id": "online-communication-design",
-   "program_number": 208,
+   "program_number": 18,
    "name": "การออกแบบสื่อสารออนไลน์",
    "name_en": "Online Communication Design",
    "faculty": "commarts",
@@ -180,7 +180,7 @@
    "term1_thb": 33300,
    "term2_thb": 35500,
    "whole_course_thb": 356400,
-   "updated_at": "2026-12-16T08:42:31.078029Z"
+   "updated_at": "2026-12-04T20:19:38.270047Z"
   },
   {
    "type": "program",
@@ -195,12 +195,12 @@
    "term1_thb": 33300,
    "term2_thb": 39800,
    "whole_course_thb": 369200,
-   "updated_at": "2026-12-16T08:42:31.101971Z"
+   "updated_at": "2026-12-04T20:19:38.354812Z"
   },
   {
    "type": "program",
    "id": "performing-arts-communication",
-   "program_number": 209,
+   "program_number": 19,
    "name": "สื่อสารการแสดง",
    "name_en": "Performing Arts Communication",
    "faculty": "commarts",
@@ -210,7 +210,7 @@
    "term1_thb": 33300,
    "term2_thb": 40800,
    "whole_course_thb": 369400,
-   "updated_at": "2026-12-16T08:42:31.089989Z"
+   "updated_at": "2026-12-04T20:19:38.340408Z"
   },
   {
    "type": "faculty",
@@ -218,12 +218,12 @@
    "name": "คณะบริหารธุรกิจ",
    "name_en": "Business Administration",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/business",
-   "updated_at": "2026-12-16T08:42:31.114499Z"
+   "updated_at": "2026-12-04T20:19:38.437443Z"
   },
   {
    "type": "program",
    "id": "business-management-international",
-   "program_number": 215,
+   "program_number": 25,
    "name": "การจัดการธุรกิจ (หลักสูตรนานาชาติ)",
    "name_en": "Business Management (International Program)",
    "faculty": "business",
@@ -233,7 +233,7 @@
    "term1_thb": 52200,
    "term2_thb": 38200,
    "whole_course_thb": 370600,
-   "updated_at": "2026-12-16T08:42:31.182178Z"
+   "updated_at": "2026-12-04T20:19:38.653249Z"
   },
   {
    "type": "program",
@@ -248,12 +248,12 @@
    "term1_thb": 35200,
    "term2_thb": 32300,
    "whole_course_thb": 297100,
-   "updated_at": "2026-12-16T08:42:31.149650Z"
+   "updated_at": "2026-12-04T20:19:38.547173Z"
   },
   {
    "type": "program",
    "id": "modern-management",
-   "program_number": 212,
+   "program_number": 22,
    "name": "การบริหารและการจัดการสมัยใหม่",
    "name_en": "Modern Management",
    "faculty": "business",
@@ -263,12 +263,12 @@
    "term1_thb": 35200,
    "term2_thb": 32300,
    "whole_course_thb": 298000,
-   "updated_at": "2026-12-16T08:42:31.138530Z"
+   "updated_at": "2026-12-04T20:19:38.460252Z"
   },
   {
    "type": "program",
    "id": "international-business",
-   "program_number": 210,
+   "program_number": 20,
    "name": "ธุรกิจระหว่างประเทศ",
    "name_en": "International Business",
    "faculty": "business",
@@ -278,12 +278,12 @@
    "term1_thb": 35200,
    "term2_thb": 32300,
    "whole_course_thb": 297400,
-   "updated_at": "2026-12-16T08:42:31.117852Z"
+   "updated_at": "2026-12-04T20:19:38.440487Z"
   },
   {
    "type": "program",
    "id": "international-business-logistics",
-   "program_number": 211,
+   "program_number": 21,
    "name": "ธุรกิจระหว่างประเทศ Plus : โลจิสติกส์นำเข้า-ส่งออก",
    "name_en": "International Business Plus: Import-Export Logistics",
    "faculty": "business",
@@ -293,12 +293,12 @@
    "term1_thb": 35200,
    "term2_thb": 32300,
    "whole_course_thb": 297400,
-   "updated_at": "2026-12-16T08:42:31.127731Z"
+   "updated_at": "2026-12-04T20:19:38.450543Z"
   },
   {
    "type": "program",
    "id": "ib-digital-marketing-dual",
-   "program_number": 218,
+   "program_number": 28,
    "name": "ธุรกิจระหว่างประเทศ x การตลาดดิจิทัล (2 ปริญญา)",
    "name_en": "International Business x Digital Marketing (Dual Degree)",
    "faculty": "business",
@@ -308,12 +308,12 @@
    "term1_thb": 38200,
    "term2_thb": 35300,
    "whole_course_thb": 375900,
-   "updated_at": "2026-12-16T08:42:31.211551Z"
+   "updated_at": "2026-12-04T20:19:38.763832Z"
   },
   {
    "type": "program",
    "id": "ib-modern-management-dual",
-   "program_number": 216,
+   "program_number": 26,
    "name": "ธุรกิจระหว่างประเทศ x การบริหารและการจัดการสมัยใหม่ (2 ปริญญา)",
    "name_en": "International Business x Modern Management (Dual Degree)",
    "faculty": "business",
@@ -323,12 +323,12 @@
    "term1_thb": 38200,
    "term2_thb": 35300,
    "whole_course_thb": 375900,
-   "updated_at": "2026-12-16T08:42:31.191336Z"
+   "updated_at": "2026-12-04T20:19:38.664913Z"
   },
   {
    "type": "program",
    "id": "ib-business-administration-dual",
-   "program_number": 217,
+   "program_number": 27,
    "name": "ธุรกิจระหว่างประเทศ x บริหารธุรกิจ (2 ปริญญา)",
    "name_en": "International Business x Business Administration (Dual Degree)",
    "faculty": "business",
@@ -338,12 +338,12 @@
    "term1_thb": 38200,
    "term2_thb": 35300,
    "whole_course_thb": 375900,
-   "updated_at": "2026-12-16T08:42:31.201812Z"
+   "updated_at": "2026-12-04T20:19:38.749658Z"
   },
   {
    "type": "program",
    "id": "business-administration",
-   "program_number": 213,
+   "program_number": 23,
    "name": "บริหารธุรกิจ",
    "name_en": "Business Administration",
    "faculty": "business",
@@ -353,12 +353,12 @@
    "term1_thb": 35200,
    "term2_thb": 32300,
    "whole_course_thb": 297100,
-   "updated_at": "2026-12-16T08:42:31.162081Z"
+   "updated_at": "2026-12-04T20:19:38.563044Z"
   },
   {
    "type": "program",
    "id": "business-finance-investment",
-   "program_number": 214,
+   "program_number": 24,
    "name": "บริหารธุรกิจ (มุ่งเน้นการเงินและการลงทุน)",
    "name_en": "Business Administration (Finance and Investment)",
    "faculty": "business",
@@ -368,7 +368,7 @@
    "term1_thb": 35200,
    "term2_thb": 28900,
    "whole_course_thb": 295500,
-   "updated_at": "2026-12-16T08:42:31.172887Z"
+   "updated_at": "2026-12-04T20:19:38.643932Z"
   },
   {
    "type": "faculty",
@@ -376,22 +376,7 @@
    "name": "คณะเทคโนโลยีสารสนเทศ",
    "name_en": "Information Technology",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/informatics",
-   "updated_at": "2026-12-16T08:42:31.220021Z"
-  },
-  {
-   "type": "program",
-   "id": "information-technology",
-   "program_number": 3,
-   "name": "เทคโนโลยีสารสนเทศและการสื่อสาร",
-   "name_en": "Information and Communication Technology",
-   "faculty": "informatics",
-   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/information-technology",
-   "years": 4,
-   "tuition_per_term_thb": 42900.0,
-   "term1_thb": 36000,
-   "term2_thb": 30500,
-   "whole_course_thb": 343300,
-   "updated_at": "2026-12-16T08:42:31.241782Z"
+   "updated_at": "2026-12-04T20:19:38.847154Z"
   },
   {
    "type": "program",
@@ -406,7 +391,7 @@
    "term1_thb": 36400,
    "term2_thb": 28000,
    "whole_course_thb": 365000,
-   "updated_at": "2026-12-16T08:42:31.224567Z"
+   "updated_at": "2026-12-04T20:19:38.851647Z"
   },
   {
    "type": "program",
@@ -421,7 +406,22 @@
    "term1_thb": 40700,
    "term2_thb": 37800,
    "whole_course_thb": 373600,
-   "updated_at": "2026-12-16T08:42:31.254636Z"
+   "updated_at": "2026-12-04T20:19:38.960878Z"
+  },
+  {
+   "type": "program",
+   "id": "information-technology",
+   "program_number": 3,
+   "name": "เทคโนโลยีสารสนเทศและการสื่อสาร",
+   "name_en": "Information and Communication Technology",
+   "faculty": "informatics",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/information-technology",
+   "years": 4,
+   "tuition_per_term_thb": 42900.0,
+   "term1_thb": 36000,
+   "term2_thb": 30500,
+   "whole_course_thb": 343300,
+   "updated_at": "2026-12-04T20:19:38.940510Z"
   },
   {
    "type": "faculty",
@@ -429,12 +429,12 @@
    "name": "วิทยาลัยการบิน การท่องเที่ยวและการบริการ",
    "name_en": "Aviation Tourism and Hospitality",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/cath",
-   "updated_at": "2026-12-16T08:42:31.268712Z"
+   "updated_at": "2026-12-04T20:19:39.044461Z"
   },
   {
    "type": "program",
    "id": "hotel-tourism-experience",
-   "program_number": 222,
+   "program_number": 32,
    "name": "การจัดการธุรกิจโรงแรมและการออกแบบประสบการณ์ท่องเที่ยว",
    "name_en": "Hotel Business Management and Tourism Experience Design",
    "faculty": "cath",
@@ -444,12 +444,12 @@
    "term1_thb": 36200,
    "term2_thb": 35600,
    "whole_course_thb": 317800,
-   "updated_at": "2026-12-16T08:42:31.303008Z"
+   "updated_at": "2026-12-04T20:19:39.152192Z"
   },
   {
    "type": "program",
    "id": "cruise-service-management",
-   "program_number": 221,
+   "program_number": 31,
    "name": "การจัดการบริการธุรกิจเรือสำราญ",
    "name_en": "Cruise Service Management",
    "faculty": "cath",
@@ -459,12 +459,12 @@
    "term1_thb": 35500,
    "term2_thb": 23800,
    "whole_course_thb": 328200,
-   "updated_at": "2026-12-16T08:42:31.293424Z"
+   "updated_at": "2026-12-04T20:19:39.141848Z"
   },
   {
    "type": "program",
    "id": "aviation-business",
-   "program_number": 219,
+   "program_number": 29,
    "name": "ธุรกิจการบิน",
    "name_en": "Aviation Business",
    "faculty": "cath",
@@ -474,12 +474,12 @@
    "term1_thb": 36200,
    "term2_thb": 29600,
    "whole_course_thb": 321000,
-   "updated_at": "2026-12-16T08:42:31.271364Z"
+   "updated_at": "2026-12-04T20:19:39.047905Z"
   },
   {
    "type": "program",
    "id": "aviation-business-international",
-   "program_number": 220,
+   "program_number": 30,
    "name": "ธุรกิจการบิน (หลักสูตรนานาชาติ)",
    "name_en": "Aviation Business (International Program)",
    "faculty": "cath",
@@ -489,7 +489,7 @@
    "term1_thb": 53200,
    "term2_thb": 43200,
    "whole_course_thb": 393100,
-   "updated_at": "2026-12-16T08:42:31.283227Z"
+   "updated_at": "2026-12-04T20:19:39.058860Z"
   },
   {
    "type": "faculty",
@@ -497,12 +497,12 @@
    "name": "วิทยาลัยโลจิสติกส์ การบิน และสมาร์ทโมบิลิตี้",
    "name_en": "Logistics and Supply Chain",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/logistics",
-   "updated_at": "2026-12-16T08:42:31.311339Z"
+   "updated_at": "2026-12-04T20:19:39.161266Z"
   },
   {
    "type": "program",
    "id": "aviation-safety-management",
-   "program_number": 225,
+   "program_number": 35,
    "name": "การจัดการความปลอดภัยการบิน",
    "name_en": "Aviation Safety Management",
    "faculty": "logistics",
@@ -512,12 +512,12 @@
    "term1_thb": 34800,
    "term2_thb": 30000,
    "whole_course_thb": 310200,
-   "updated_at": "2026-12-16T08:42:31.335515Z"
+   "updated_at": "2026-12-04T20:19:39.259535Z"
   },
   {
    "type": "program",
    "id": "logistics-supply-chain",
-   "program_number": 223,
+   "program_number": 33,
    "name": "การจัดการโลจิสติกส์และโซ่อุปทาน",
    "name_en": "Logistics and Supply Chain Management",
    "faculty": "logistics",
@@ -527,12 +527,12 @@
    "term1_thb": 30300,
    "term2_thb": 32100,
    "whole_course_thb": 293000,
-   "updated_at": "2026-12-16T08:42:31.313421Z"
+   "updated_at": "2026-12-04T20:19:39.166002Z"
   },
   {
    "type": "program",
    "id": "logistics-international-business-dual",
-   "program_number": 224,
+   "program_number": 34,
    "name": "การจัดการโลจิสติกส์และโซ่อุปทาน x ธุรกิจระหว่างประเทศ",
    "name_en": "Logistics and Supply Chain Management x International Business",
    "faculty": "logistics",
@@ -542,7 +542,7 @@
    "term1_thb": 33300,
    "term2_thb": 35500,
    "whole_course_thb": 345800,
-   "updated_at": "2026-12-16T08:42:31.323502Z"
+   "updated_at": "2026-12-04T20:19:39.247376Z"
   },
   {
    "type": "faculty",
@@ -550,12 +550,12 @@
    "name": "คณะศิลปศาสตร์",
    "name_en": "Liberal Arts",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/liberal-arts",
-   "updated_at": "2026-12-16T08:42:31.344211Z"
+   "updated_at": "2026-12-04T20:19:39.341190Z"
   },
   {
    "type": "program",
    "id": "business-chinese",
-   "program_number": 228,
+   "program_number": 38,
    "name": "ภาษาจีนสื่อสารธุรกิจ",
    "name_en": "Chinese for Business Communication",
    "faculty": "liberal-arts",
@@ -565,12 +565,12 @@
    "term1_thb": 35500,
    "term2_thb": 32200,
    "whole_course_thb": 305100,
-   "updated_at": "2026-12-16T08:42:31.364553Z"
+   "updated_at": "2026-12-04T20:19:39.362359Z"
   },
   {
    "type": "program",
    "id": "business-japanese",
-   "program_number": 227,
+   "program_number": 37,
    "name": "ภาษาญี่ปุ่นเพื่อการสื่อสารธุรกิจ",
    "name_en": "Japanese for Business Communication",
    "faculty": "liberal-arts",
@@ -580,12 +580,12 @@
    "term1_thb": 36700,
    "term2_thb": 29300,
    "whole_course_thb": 306700,
-   "updated_at": "2026-12-16T08:42:31.355177Z"
+   "updated_at": "2026-12-04T20:19:39.353055Z"
   },
   {
    "type": "program",
    "id": "business-english",
-   "program_number": 226,
+   "program_number": 36,
    "name": "ภาษาอังกฤษสื่อสารธุรกิจ",
    "name_en": "Business English Communication",
    "faculty": "liberal-arts",
@@ -595,7 +595,7 @@
    "term1_thb": 37700,
    "term2_thb": 30300,
    "whole_course_thb": 312700,
-   "updated_at": "2026-12-16T08:42:31.345749Z"
+   "updated_at": "2026-12-04T20:19:39.343549Z"
   },
   {
    "type": "faculty",
@@ -603,12 +603,12 @@
    "name": "คณะการออกแบบและสถาปัตยกรรมศาสตร์",
    "name_en": "Design and Architecture",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/arch",
-   "updated_at": "2026-12-16T08:42:31.372801Z"
+   "updated_at": "2026-12-04T20:19:39.445087Z"
   },
   {
    "type": "program",
    "id": "interior-design",
-   "program_number": 230,
+   "program_number": 40,
    "name": "การออกแบบภายใน",
    "name_en": "Interior Design",
    "faculty": "arch",
@@ -618,12 +618,12 @@
    "term1_thb": 49000,
    "term2_thb": 34600,
    "whole_course_thb": 380400,
-   "updated_at": "2026-12-16T08:42:31.383311Z"
+   "updated_at": "2026-12-04T20:19:39.464807Z"
   },
   {
    "type": "program",
    "id": "architecture",
-   "program_number": 229,
+   "program_number": 39,
    "name": "สถาปัตยกรรม",
    "name_en": "Architecture",
    "faculty": "arch",
@@ -633,7 +633,7 @@
    "term1_thb": 41400,
    "term2_thb": 40200,
    "whole_course_thb": 435200,
-   "updated_at": "2026-12-16T08:42:31.374770Z"
+   "updated_at": "2026-12-04T20:19:39.451256Z"
   },
   {
    "type": "faculty",
@@ -641,7 +641,7 @@
    "name": "คณะบัญชี",
    "name_en": "Accountancy",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/account",
-   "updated_at": "2026-12-16T08:42:31.391452Z"
+   "updated_at": "2026-12-04T20:19:39.541762Z"
   },
   {
    "type": "program",
@@ -656,7 +656,7 @@
    "term1_thb": 35800,
    "term2_thb": 33400,
    "whole_course_thb": 304200,
-   "updated_at": "2026-12-16T08:42:31.394331Z"
+   "updated_at": "2026-12-04T20:19:39.549039Z"
   },
   {
    "type": "faculty",
@@ -664,12 +664,12 @@
    "name": "Sripatum University International College",
    "name_en": "SPUIC",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/graduate",
-   "updated_at": "2026-12-16T08:42:31.419312Z"
+   "updated_at": "2026-12-04T20:19:39.660200Z"
   },
   {
    "type": "program",
    "id": "bba-international",
-   "program_number": 231,
+   "program_number": 41,
    "name": "Business Administration",
    "name_en": "Business Administration (International College)",
    "faculty": "graduate",
@@ -679,12 +679,12 @@
    "term1_thb": 52200,
    "term2_thb": 38200,
    "whole_course_thb": 370600,
-   "updated_at": "2026-12-16T08:42:31.421128Z"
+   "updated_at": "2026-12-04T20:19:39.662444Z"
   },
   {
    "type": "program",
    "id": "international-airline-business",
-   "program_number": 232,
+   "program_number": 42,
    "name": "International Airline Business",
    "name_en": "International Airline Business",
    "faculty": "graduate",
@@ -694,19 +694,19 @@
    "term1_thb": 53200,
    "term2_thb": 43200,
    "whole_course_thb": 393100,
-   "updated_at": "2026-12-16T08:42:31.430749Z"
+   "updated_at": "2026-12-04T20:19:39.739642Z"
   },
   {
    "type": "program",
    "id": "uk-degree-pathway",
-   "program_number": 233,
+   "program_number": 43,
    "name": "UK Degree Pathway Programme",
    "name_en": "UK Degree Pathway Programme",
    "faculty": "graduate",
    "url": "https://spu-ai-ready.spu-th.workers.dev/programs/uk-degree-pathway",
    "years": 4,
    "tuition_per_term_thb": null,
-   "updated_at": "2026-12-16T08:42:31.440224Z"
+   "updated_at": "2026-12-04T20:19:39.750852Z"
   },
   {
    "type": "faculty",
@@ -714,12 +714,12 @@
    "name": "SPU The Global Design Academy",
    "name_en": "SPU GDA",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/gda",
-   "updated_at": "2026-12-16T08:42:31.447307Z"
+   "updated_at": "2026-12-04T20:19:39.758981Z"
   },
   {
    "type": "program",
    "id": "gda-brand-fashion",
-   "program_number": 235,
+   "program_number": 45,
    "name": "Bachelor of Business Administration in Brand & Fashion Entrepreneurship(GDA)",
    "name_en": "Brand & Fashion Entrepreneurship (GDA)",
    "faculty": "gda",
@@ -729,12 +729,12 @@
    "term1_thb": 119000,
    "term2_thb": 115000,
    "whole_course_thb": 1214600,
-   "updated_at": "2026-12-16T08:42:31.458143Z"
+   "updated_at": "2026-12-04T20:19:39.845484Z"
   },
   {
    "type": "program",
    "id": "gda-game-interactive-media",
-   "program_number": 234,
+   "program_number": 44,
    "name": "Bachelor of Fine Applied Arts in Game & Interactive Media(GDA)",
    "name_en": "Game & Interactive Media (GDA)",
    "faculty": "gda",
@@ -744,7 +744,7 @@
    "term1_thb": 169000,
    "term2_thb": 165000,
    "whole_course_thb": 1319600,
-   "updated_at": "2026-12-16T08:42:31.449322Z"
+   "updated_at": "2026-12-04T20:19:39.761476Z"
   },
   {
    "type": "faculty",
@@ -752,57 +752,12 @@
    "name": "คณะวิศวกรรมศาสตร์",
    "name_en": "Engineering",
    "url": "https://spu-ai-ready.spu-th.workers.dev/faculties/engineer",
-   "updated_at": "2026-12-16T08:42:31.466048Z"
-  },
-  {
-   "type": "program",
-   "id": "mechanical-engineering",
-   "program_number": 238,
-   "name": "วิศวกรรมเครื่องกล",
-   "name_en": "Mechanical Engineering",
-   "faculty": "engineer",
-   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/mechanical-engineering",
-   "years": 4,
-   "tuition_per_term_thb": 45600.0,
-   "term1_thb": 41600,
-   "term2_thb": 35600,
-   "whole_course_thb": 364400,
-   "updated_at": "2026-12-16T08:42:31.486531Z"
-  },
-  {
-   "type": "program",
-   "id": "electrical-engineering",
-   "program_number": 236,
-   "name": "วิศวกรรมไฟฟ้า",
-   "name_en": "Electrical Engineering",
-   "faculty": "engineer",
-   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/electrical-engineering",
-   "years": 4,
-   "tuition_per_term_thb": 45200.0,
-   "term1_thb": 39600,
-   "term2_thb": 41600,
-   "whole_course_thb": 361400,
-   "updated_at": "2026-12-16T08:42:31.469126Z"
-  },
-  {
-   "type": "program",
-   "id": "civil-engineering",
-   "program_number": 237,
-   "name": "วิศวกรรมโยธา",
-   "name_en": "Civil Engineering",
-   "faculty": "engineer",
-   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/civil-engineering",
-   "years": 4,
-   "tuition_per_term_thb": 44900.0,
-   "term1_thb": 41600,
-   "term2_thb": 40600,
-   "whole_course_thb": 359400,
-   "updated_at": "2026-12-16T08:42:31.477978Z"
+   "updated_at": "2026-12-04T20:19:39.854588Z"
   },
   {
    "type": "program",
    "id": "railway-engineering",
-   "program_number": 240,
+   "program_number": 50,
    "name": "วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี)",
    "name_en": "Railway Engineering",
    "faculty": "engineer",
@@ -812,7 +767,7 @@
    "term1_thb": 46800,
    "term2_thb": 38400,
    "whole_course_thb": 401600,
-   "updated_at": "2026-12-16T08:42:31.504568Z"
+   "updated_at": "2026-12-04T20:19:40.044292Z"
   },
   {
    "type": "program",
@@ -827,12 +782,12 @@
    "term1_thb": 48600,
    "term2_thb": 42600,
    "whole_course_thb": 340000,
-   "updated_at": "2026-12-16T08:42:31.515539Z"
+   "updated_at": "2026-12-04T20:19:40.059892Z"
   },
   {
    "type": "program",
    "id": "industrial-engineering",
-   "program_number": 239,
+   "program_number": 49,
    "name": "วิศวกรรมอุตสาหการและการจัดการ",
    "name_en": "Industrial Engineering and Management",
    "faculty": "engineer",
@@ -842,34 +797,61 @@
    "term1_thb": 40600,
    "term2_thb": 37600,
    "whole_course_thb": 362000,
-   "updated_at": "2026-12-16T08:42:31.494894Z"
+   "updated_at": "2026-12-04T20:19:39.963463Z"
+  },
+  {
+   "type": "program",
+   "id": "mechanical-engineering",
+   "program_number": 48,
+   "name": "วิศวกรรมเครื่องกล",
+   "name_en": "Mechanical Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/mechanical-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 45600.0,
+   "term1_thb": 41600,
+   "term2_thb": 35600,
+   "whole_course_thb": 364400,
+   "updated_at": "2026-12-04T20:19:39.949816Z"
+  },
+  {
+   "type": "program",
+   "id": "civil-engineering",
+   "program_number": 47,
+   "name": "วิศวกรรมโยธา",
+   "name_en": "Civil Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/civil-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 44900.0,
+   "term1_thb": 41600,
+   "term2_thb": 40600,
+   "whole_course_thb": 359400,
+   "updated_at": "2026-12-04T20:19:39.938929Z"
+  },
+  {
+   "type": "program",
+   "id": "electrical-engineering",
+   "program_number": 46,
+   "name": "วิศวกรรมไฟฟ้า",
+   "name_en": "Electrical Engineering",
+   "faculty": "engineer",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/programs/electrical-engineering",
+   "years": 4,
+   "tuition_per_term_thb": 45200.0,
+   "term1_thb": 39600,
+   "term2_thb": 41600,
+   "whole_course_thb": 361400,
+   "updated_at": "2026-12-04T20:19:39.857057Z"
   },
   {
    "type": "admission_round",
    "id": "1",
-   "name": "รอบ 1 Portfolio",
+   "name": "รอบ 1 Portfolio ศรีปทุมเปิดรับอยู่",
    "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
-   "open_at": "2026-12-16T08:42:31.572160Z",
+   "open_at": "2026-08-14T17:00:00Z",
    "close_at": "2027-01-15T16:59:59Z",
-   "updated_at": "2026-12-16T08:42:31.573065Z"
-  },
-  {
-   "type": "admission_round",
-   "id": "2",
-   "name": "รอบ 2 Quota",
-   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
-   "open_at": "2027-01-31T17:00:00Z",
-   "close_at": "2027-04-30T16:59:59Z",
-   "updated_at": "2026-12-16T08:42:31.575092Z"
-  },
-  {
-   "type": "admission_round",
-   "id": "10",
-   "name": "รอบ 4 Direct Admission",
-   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
-   "open_at": "2027-04-30T17:00:00Z",
-   "close_at": "2027-06-15T16:59:59Z",
-   "updated_at": "2026-12-18T09:43:32.464636Z"
+   "updated_at": "2026-12-18T12:52:30.222081Z"
   },
   {
    "type": "admission_round",
@@ -878,56 +860,65 @@
    "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
    "open_at": "2027-05-06T17:00:00Z",
    "close_at": "2027-05-13T16:59:59Z",
-   "updated_at": "2026-12-18T09:43:32.462615Z"
+   "updated_at": "2026-12-18T12:52:30.225311Z"
+  },
+  {
+   "type": "admission_round",
+   "id": "5",
+   "name": "รอบ 4 Direct Admission 3",
+   "url": "https://spu-ai-ready.spu-th.workers.dev/admissions",
+   "open_at": "2027-05-28T17:00:00Z",
+   "close_at": "2027-06-15T16:59:59Z",
+   "updated_at": "2026-12-18T12:52:30.227853Z"
   },
   {
    "type": "page",
    "id": "how-to-apply",
    "name": "ขั้นตอนการสมัครเรียน",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/how-to-apply",
-   "updated_at": "2026-12-16T08:42:32.072840Z"
+   "updated_at": "2026-12-04T20:19:43.947952Z"
   },
   {
    "type": "page",
    "id": "scholarships",
    "name": "ทุนการศึกษา DEK70",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/scholarships",
-   "updated_at": "2026-12-16T08:42:32.032375Z"
+   "updated_at": "2026-12-04T20:19:43.649105Z"
   },
   {
    "type": "page",
    "id": "fees",
    "name": "ค่าเทอมปีการศึกษา 2570",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/fees",
-   "updated_at": "2026-12-16T08:42:31.993439Z"
+   "updated_at": "2026-12-04T20:19:43.440141Z"
   },
   {
    "type": "page",
    "id": "contact",
    "name": "ติดต่อและการเดินทาง",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/contact",
-   "updated_at": "2026-12-18T09:43:32.952720Z"
+   "updated_at": "2026-12-18T09:49:43.382480Z"
   },
   {
    "type": "page",
    "id": "faq",
    "name": "คำถามที่พบบ่อย เรียนต่อมหาวิทยาลัยศรีปทุม",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/faq",
-   "updated_at": "2026-12-17T16:12:35.672248Z"
+   "updated_at": "2026-12-18T12:52:31.311619Z"
   },
   {
    "type": "page",
    "id": "other-scholarships",
    "name": "ทุนอื่น ๆ ปีการศึกษา 2570",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/other-scholarships",
-   "updated_at": "2026-12-18T09:43:32.870367Z"
+   "updated_at": "2026-12-18T09:49:42.966014Z"
   },
   {
    "type": "page",
    "id": "student-loan",
    "name": "กองทุนกู้ยืมเพื่อการศึกษา (กยศ.) 2570",
    "url": "https://spu-ai-ready.spu-th.workers.dev/pages/student-loan",
-   "updated_at": "2026-12-18T09:43:32.922516Z"
+   "updated_at": "2026-12-18T09:49:43.267878Z"
   }
  ]
 }
