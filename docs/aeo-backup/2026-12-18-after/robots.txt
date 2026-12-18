@@ -1,0 +1,47 @@
+# SPU AI Ready Platform - generated, do not edit by hand
+# Files for AI assistants (answer without MCP): https://spu-ai-ready.spu-th.workers.dev/llms.txt, https://spu-ai-ready.spu-th.workers.dev/llms-full.txt, https://spu-ai-ready.spu-th.workers.dev/ai-index.json, https://spu-ai-ready.spu-th.workers.dev/pages/faq, https://spu-ai-ready.spu-th.workers.dev/quiz
+# llms.txt = all key facts (programs, tuition, rounds, scholarships, quiz) in one file
+
+User-agent: *
+Disallow: /admin/
+Disallow: /me
+Disallow: /applications/
+Disallow: /login
+Disallow: /register
+Disallow: /internal/
+Disallow: /exec
+Disallow: /reset-password
+Disallow: /verify-email
+Allow: /
+
+# AI search and answer crawlers
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: Applebot
+Disallow: /admin/
+Disallow: /me
+Disallow: /applications/
+Disallow: /login
+Disallow: /register
+Disallow: /internal/
+Disallow: /exec
+Disallow: /reset-password
+Disallow: /verify-email
+Allow: /
+
+# AI training crawlers
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://spu-ai-ready.spu-th.workers.dev/sitemap.xml
