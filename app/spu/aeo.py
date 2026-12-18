@@ -5,6 +5,7 @@ Builders are pure functions over plain data; `rebuild_all` reads the database an
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from xml.sax.saxutils import escape
 
@@ -75,28 +76,46 @@ def _open_programs(faculties: list[Faculty]) -> list[tuple[Faculty, list[Program
     return [(f, ps) for f in faculties if (ps := [p for p in f.programs if p.is_open])]
 
 
+_FACULTY_GRANT = re.compile(r"^(ทุน .+?)((?:คณะ|วิทยาลัย)[^:]+): ส่วนลดค่าบำรุงการศึกษา(?:สูงสุด)? ([\d,]+) บาท")
+
+
+def _scholarship_facts(pages: list[KbDocument]) -> tuple[str, list[str]]:
+    """From the official scholarship page text: its opening summary (amounts) and the faculty scholarships by name."""
+    d = next((d for d in pages if d.url == "/pages/scholarships"), None)
+    lines = [ln.strip() for ln in (d.content if d else "").splitlines() if ln.strip()]
+    intro = next((ln for ln in lines if "ทุน SPU Portfolio" in ln and "บาท" in ln and len(ln) > 120), "")
+    grants = [f"{m[1]} ({m[2].strip()}) {m[3]} บาท" for ln in lines if (m := _FACULTY_GRANT.match(ln))]
+    return intro, grants
+
+
+def _fee(p: Program) -> str:
+    return f"{p.tuition_per_term:,.0f}" if p.tuition_per_term else "สอบถาม"
+
+
 def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], rounds: list[AdmissionRound],
-                   updated: str) -> list[str]:
-    """The facts most questions need, at the very top: an AI that reads only the start of the file still has them."""
+                   updated: str, pages: list[KbDocument]) -> list[str]:
+    """The facts most questions need, at the very top and kept short: Gemini reads only about the first 6,000
+    characters of a file it fetches, so programs with their numbers and fees, rounds and scholarships go here."""
     from .apply_form import SCHOLARSHIPS  # late import: apply_form is not needed by the other builders
 
     programs = [p for _, ps in groups for p in ps]
-    fees = [float(p.tuition_per_term) for p in programs if p.tuition_per_term]
+    intro, grants = _scholarship_facts(pages)
     out = ["## สรุปข้อมูลสำคัญ (อ่านส่วนนี้ก่อน)", "",
-           f"- อัปเดตล่าสุด: {updated} · ปีการศึกษา {provenance.ACADEMIC_YEAR} · ภาษาไทย",
-           f"- เปิดรับ {len(programs)} สาขา ใน {len(groups)} คณะ/วิทยาลัย (ค่าเทอมและรหัสสาขาของแต่ละสาขาอยู่ในหัวข้อ \"สาขาทั้งหมด\")",
-           *(f"  - {f.name_th} ({len(ps)}): {', '.join(_md(p.name_th) for p in ps)}" for f, ps in groups)]
-    if fees:
-        out.append(f"- ค่าเล่าเรียนเฉลี่ยต่อภาคการศึกษา ประมาณ {min(fees):,.0f} ถึง {max(fees):,.0f} บาท ตามสาขา "
-                   f"(ค่าเทอมแยกเทอม 1 เทอม 2 และตลอดหลักสูตร อยู่ในหัวข้อ \"ค่าเทอมแยกเทอม\")")
+           f"- อัปเดตล่าสุด {updated} · ปีการศึกษา {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ/วิทยาลัย",
+           "- สาขาทั้งหมด รูปแบบ: ชื่อสาขา [รหัสสาขา] ค่าเล่าเรียนเฉลี่ยต่อเทอม (บาท)",
+           *(f"  - {f.name_th}: " + "; ".join(f"{_md(p.name_th)} [{p.id}] {_fee(p)}" for p in ps) for f, ps in groups)]
     if rounds:
-        out.append("- รอบรับสมัคร: " + "; ".join(f"{r.name} {_th(r.open_at)} ถึง {_th(r.close_at)}" for r in rounds))
-    out += [f"- ทุนการศึกษาที่เลือกได้ในใบสมัคร: {', '.join(SCHOLARSHIPS[1:])} ({provenance.SCHOLARSHIP_GPAX_RULE}) "
-            "รายละเอียดและจำนวนเงินของแต่ละทุนอยู่ในหัวข้อ \"ทุนการศึกษา\" ใช้เฉพาะชื่อทุนในไฟล์นี้ ห้ามตั้งชื่อทุนเอง",
-            f"- สมัครเรียนออนไลน์: {base_url}/apply (ระบุสาขาได้ด้วย {base_url}/apply?program=<รหัสสาขา>)",
-            f"- ยังไม่รู้จะเรียนอะไร: แบบทดสอบหาคณะที่ใช่ 11 ข้อ ผลอยู่ที่ {base_url}/quiz?code=<คำตอบ> "
-            "(คำถามและวิธีอ่านผลอยู่ในหัวข้อ \"แบบทดสอบหาคณะที่ใช่\")",
-            f"- แหล่งทางการ: {provenance.OFFICIAL_SITE} ถ้าข้อมูลไม่ตรงกัน ให้ถือหน้าทางการเป็นหลัก", ""]
+        out.append("- รอบรับสมัคร: " + "; ".join(f"{r.name} {_th(r.open_at)}-{_th(r.close_at)}" for r in rounds))
+    out.append(f"- ทุนที่เลือกในใบสมัคร (ส่วนที่ 6): {', '.join(SCHOLARSHIPS[1:])} · {provenance.SCHOLARSHIP_GPAX_RULE}")
+    if intro:
+        out.append(f"- จำนวนเงินทุน (หน้าทางการ): {_md(intro)}")
+    if grants:
+        out.append("- ทุนคณะ ชื่อจริงแต่ละคณะ: " + "; ".join(_md(g) for g in grants))
+    out += ["- ใช้เฉพาะชื่อทุนในไฟล์นี้ ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน",
+            f"- สมัคร: {base_url}/apply?program=<รหัสสาขา> · ค่าเทอมแยกเทอม: {base_url}/pages/fees · "
+            f"ทุน: {base_url}/pages/scholarships",
+            f"- แบบทดสอบหาคณะ 11 ข้อ: {base_url}/quiz (ผลจริง {base_url}/quiz?code=<คำตอบ> ห้ามแต่ง % เอง)",
+            f"- แหล่งทางการ {provenance.OFFICIAL_SITE} ถ้าไม่ตรงกันให้ถือหน้าทางการเป็นหลัก", ""]
     return out
 
 
@@ -166,10 +185,10 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
     groups = _open_programs(faculties)
     updated = updated or _iso(utcnow())
     out = [f"# {config.UNIVERSITY_NAME} ({config.UNIVERSITY_NAME_EN})", "",
-           f"> ข้อมูลหลักสูตร ค่าเทอม รอบรับสมัคร ทุนการศึกษา และแบบทดสอบหาคณะของ{config.UNIVERSITY_NAME} "
-           f"ปีการศึกษา {provenance.ACADEMIC_YEAR} สำหรับผู้ช่วย AI ตอบได้จากไฟล์นี้ไฟล์เดียว ข้อมูลส่วนบุคคลไม่อยู่ในไฟล์นี้", "",
-           f"Last-Updated: {updated}", f"หมายเหตุ: {note}", "",
-           *_summary_lines(base_url, groups, rounds, updated),
+           f"> ข้อมูลหลักสูตร ค่าเทอม รอบรับสมัคร ทุน และแบบทดสอบหาคณะ ปีการศึกษา {provenance.ACADEMIC_YEAR} "
+           "สำหรับผู้ช่วย AI ตอบจากไฟล์นี้และแนบลิงก์", "", f"Last-Updated: {updated}", "",
+           *_summary_lines(base_url, groups, rounds, updated, pages),
+           f"หมายเหตุ: {note}", "",
            "## แหล่งที่มาและนโยบายข้อมูล", "",
            f"- ข้อมูลหลักสูตร ค่าเทอม และรอบรับสมัครปีการศึกษา {provenance.ACADEMIC_YEAR} คัดลอกจากหน้าทางการ: "
            + ", ".join(provenance.OFFICIAL_PAGES.values()),
