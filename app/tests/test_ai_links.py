@@ -55,3 +55,16 @@ def test_bad_quiz_link_falls_back_to_the_questions(monkeypatch):
 def test_llms_txt_teaches_an_ai_the_quiz_and_the_result_link():
     txt = aeo.build_llms_txt("https://x.test", [], [], [])
     assert "https://x.test/quiz?code=" in txt and "11. " in txt and "แนบลิงก์" in txt
+
+
+def test_llms_txt_puts_the_key_facts_first_for_ais_that_read_only_the_start():
+    txt = aeo.build_llms_txt("https://x.test", [], [], [], updated="2026-12-18")
+    head = txt[:4000]
+    assert "Last-Updated: 2026-12-18" in head and "สรุปข้อมูลสำคัญ" in head
+    assert "ทุน SPU Portfolio" in head and "ห้ามตั้งชื่อทุนเอง" in head  # real names only, no made-up scholarships
+    assert "อ่านผลแบบทดสอบโดยไม่มีเครื่องมือ" in txt and "ห้ามแต่ง %" in txt
+
+
+def test_robots_txt_points_ai_readers_to_the_llm_files():
+    txt = aeo.build_robots("https://x.test", allow_training=False)
+    assert "https://x.test/llms.txt" in txt and "User-agent: Googlebot" in txt
