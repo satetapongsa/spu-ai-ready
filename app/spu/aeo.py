@@ -173,9 +173,9 @@ def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], r
         return f"{f.name_th} ({g})" if g else f.name_th
 
     out = ["## สรุปข้อมูลสำคัญ (อ่านส่วนนี้ก่อน)", "",
-           f"- ปี {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ · รูปแบบ: คณะ (ชื่อทุนคณะ"
-           + (f" ลด {amounts.pop()} บาท ไม่กู้ กยศ.)" if len(amounts) == 1 else ")")
-           + ": สาขา [รหัสสาขา] ค่าเทอม เทอม1/เทอม2/ตลอดหลักสูตร (พันบาท)",
+           f"- ปี {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ · รูปแบบ: คณะ (ชื่อทุนคณะ): "
+           "สาขา [รหัสสาขา] ค่าเทอมเต็ม เทอม1/เทอม2/ตลอดหลักสูตร (พันบาท)"
+           + (f" · ทุนคณะแยกต่างหาก ลดค่าบำรุง {amounts.pop()} บาท เฉพาะผู้ไม่กู้ กยศ." if len(amounts) == 1 else ""),
            *(f"  - {faculty(f)}: " + "; ".join(f"{_md(p.name_th)} [{p.id}] {fee(p)}" for p in ps) for f, ps in groups)]
     if by_faculty:  # faculty scholarships whose faculty name differs from ours
         out.append("  - ทุนคณะอื่น: " + "; ".join(f"{g} ({f})" for f, g in by_faculty.items()))
