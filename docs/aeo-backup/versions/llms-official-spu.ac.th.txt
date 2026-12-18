@@ -1,0 +1,97 @@
+# มหาวิทยาลัยศรีปทุม
+
+> มหาวิทยาลัยศรีปทุม (Sripatum University, SPU) มหาวิทยาลัยเอกชนในกรุงเทพฯ (บางเขน) ใกล้ BTS สถานีบางบัว เปิดสอนปริญญาตรี โท เอก และหลักสูตรนานาชาติ — ข้อมูลสมัครเรียน ค่าเทอม ทุนการศึกษา กยศ. และคณะ/สาขา
+
+## Sitemaps
+- [XML Sitemap](https://www.spu.ac.th/sitemap_index.xml): Includes all crawlable and indexable pages.
+
+## หน้า
+- [สมัครเรียน](https://www.spu.ac.th/register-landing/): หมายเหตุ :
+- [วิธีสมัครเรียน](https://www.spu.ac.th/bachelorlearn70/): วิธีการสมัครหลักฐานการสมัครคุณสมบัติผู้สมัครเงื่อนไข
+- [คณะ/สาขาที่เปิดรับ 2570](https://www.spu.ac.th/bachelor/): เลือกรูปแบบการลงทะเบียน
+- [ค่าเทอม มหาวิทยาลัยศรีปทุม ปี2570](https://www.spu.ac.th/term/): #DEK70 ส่องค่าเทอมทุกคณะที่นี่
+- [ทุนการศึกษา มหาวิทยาลัยศรีปทุม (กทม.)](https://www.spu.ac.th/scholarships/): นอกจากนี้ มหาวิทยาลัยศรีปทุมยังมีทุนการศึกษาอื่นๆ เพื่อมอบโอกาสสำหรับนักศึกษา ดังนี้1. ทุนการศึกษามหาวิทยาลัยศรีปทุมเพื่อนักเรียนมูลนิธิราชประชานุเคราะห์ ในพระบรมราชูปถัมภ์มหาวิทยาลัยให้การสนับสนุนทุนการศึกษา 100% ค่าหน่วยกิตและค่าบำรุงการศึกษา ตลอดหลักสูตรปริญญาตรี 2. ทุนการศึกษามหาวิทยาลัยศรีปทุมเพื่อ “โครงการทุนอุดมศึกษาเพื่อการพัฒนาจังหวัดชายแดนภาคใต้”มหาวิทยาลัยให้การสนับสนุนทุนการศึกษา 100% ค่าหน่วยกิตและค่าบำรุงการศึกษา ตลอดหลักสูตรปริญญาตรี 3. โครงการสนับสนุนเงินอุดหนุนทางการศึกษาสำหรับนิสิต นักศึกษาพิการในระดับปริญญาตรีมหาวิทยาลัยศรีปทุมส่งเสริมการจัดการศึกษาสำหรับคนพิการตามแนวทางและเงื่อนไขการขอรับเงินอุดหนุนทางการศึกษา โดยดำเนินการตรวจสอบคุณสมบัติของนักศึกษาพิการทุกคนที่ขอรับการสนับสนุนเงินอุดหนุนฯ ว่าเป็นผู้มีคุณสมบัติครบถ้วนตามประกาศคณะกรรมการส่งเสริมการจัดการศึกษา สำหรับคนพิการ เรื่องกำหนดหลักเกณฑ์ อัตรา และรายการที่ให้การอุดหนุนทางการศึกษาสำหรับคนพิการในระดับอุดมศึกษา รายละเอียดติดต่อ สำนักงานทุนการศึกษา โทร. 0 2558 6888 ต่อ 2130
+- [กองทุนกู้ยืมเพื่อการศึกษา](https://www.spu.ac.th/studentloan/): #DEK70 กู้ยืม กยศ. เรียนที่ SPU
+- [เส้นทางง๊ายง่ายมามหาวิทยาลัยศรีปทุม](https://www.spu.ac.th/map/): หลายคนอาจจะสงสัย มหาวิทยาลัยศรีปทุมนี่เดินทางยังไง ขึ้นรถ ลงเรือ ขึ้นรถตู้ ยากไหมวันนี้เรามาไขข้อข้องใจกับการเดินทางจาก 7 จุดใหญ่ในกรุงเทพมหานคร และรวมการเดินทางด้วยรถไฟฟ้าที่แสนสะดวก รับรองว่าไม่มีหลงแน่นอน!
+- [landing](https://www.spu.ac.th/landing/)
+- [Home](https://www.spu.ac.th/): มหาวิทยาลัยศรีปทุม (SPU) คือมหาวิทยาลัยเอกชนในกรุงเทพฯ (บางเขน) เดินทางสะดวกด้วยรถไฟฟ้า BTS สถานีบางบัว เปิดสอนปริญญาตรี โท เอก และหลักสูตรนานาชาติ เน้นเรียนกับตัวจริง ประสบการณ์จริง ทักษะแห่งอนาคต และแนวคิดผู้ประกอบการ น้องๆ ที่สนใจสมัครเรียนปีการศึกษา 2570 ดูวิธีสมัคร ทุนการศึกษา ค่าเทอม และกู้ยืม กยศ. ได้ในคำถามด้านล่าง
+- [สมัครเรียนปริญญาตรี เทอม 2/2569](https://www.spu.ac.th/bachelor2-2569/): สมัครเรียน ม.ศรีปทุม เทอม 2/2569 เปิดรับแล้ววันนี้!
+- [สมัครเรียนปริญญาตรี 2570 หลักสูตร ปวส.](https://www.spu.ac.th/vocational-courses70-1/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 15,000 บาท*
+- [สมัครเรียนปริญญาตรี 2570 หลักสูตร ปวส.](https://www.spu.ac.th/vocational-courses70/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 15,000 บาท*
+- [สมัครเรียนปริญญาตรี 2570](https://www.spu.ac.th/quota70-3/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 20,000 บาท*
+- [สมัครเรียนปริญญาตรี 2570](https://www.spu.ac.th/quota70-2/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 20,000 บาท*
+- [สมัครเรียนปริญญาตรี 2570](https://www.spu.ac.th/quota70-1/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 20,000 บาท*
+- [สมัครเรียนปริญญาตรี 2570](https://www.spu.ac.th/quota70/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 20,000 บาท*
+- [E-card วันตรุษจีน](https://www.spu.ac.th/media/ecard-chinese-new-year/): สื่อประชาสัมพันธ์ Download ปีการศึกษา E-card วันตรุษจีน E-card วันตรุษจีน Download Download Download Download Download Download Download Download Download Download Download Download Download
+- [E-card วันวาเลนไทน์](https://www.spu.ac.th/media/ecard-valentine/): สื่อประชาสัมพันธ์ Download ปีการศึกษา E-card วันวาเลนไทน์ E-card วันวาเลนไทน์ Download Download Download Download Download Download Download Download Download Download
+- [สมัครเรียนปริญญาตรี 2569](https://www.spu.ac.th/quota69-4/): พร้อมรับทุน SPU โควตา รับทุนสูงสุด 10,000 บาท*
+- [E-card วันปีใหม่](https://www.spu.ac.th/media/ecard-happy-new-year/): สื่อประชาสัมพันธ์ Download ปีการศึกษา E-card วันปีใหม่ E-card วันปีใหม่ Download Download Download Download Download Download Download Download Download Download Download Download Download Download Download Download Download
+- [contact](https://www.spu.ac.th/contact/)
+- [คณะ/สาขาที่เปิดรับ 2568](https://www.spu.ac.th/bachelor2-68/): คณะ / สาขา ผู้จบ ม.6 / ปวช. / กศน. / GED
+- [FIRST TERM FIRST FEEL](https://www.spu.ac.th/first-term-first-feel/): https://youtu.be/VlbYovhIDLk?si=oQPHKgxMcQw1HHbj
+- [Privacy Notice สำหรับบริษัทคู่ค้า](https://www.spu.ac.th/privacy-notice-%e0%b8%aa%e0%b8%b3%e0%b8%ab%e0%b8%a3%e0%b8%b1%e0%b8%9a%e0%b8%9a%e0%b8%a3%e0%b8%b4%e0%b8%a9%e0%b8%b1%e0%b8%97%e0%b8%84%e0%b8%b9%e0%b9%88%e0%b8%84%e0%b9%89%e0%b8%b2/): ประกาศความเป็นส่วนตัว (Privacy Notice)
+- [Privacy Notice สำหรับวิทยากร](https://www.spu.ac.th/privacy-notice-%e0%b8%aa%e0%b8%b3%e0%b8%ab%e0%b8%a3%e0%b8%b1%e0%b8%9a%e0%b8%a7%e0%b8%b4%e0%b8%97%e0%b8%a2%e0%b8%b2%e0%b8%81%e0%b8%a3/): ประกาศความเป็นส่วนตัว (Privacy Notice)
+- [Privacy Notice สำหรับผู้ที่สนใจสมัครอบรมและ/หรือผู้เข้ารับการอบรมหลักสูตรอบรมระยะสั้น](https://www.spu.ac.th/privacy-notice-%e0%b8%aa%e0%b8%b3%e0%b8%ab%e0%b8%a3%e0%b8%b1%e0%b8%9a%e0%b8%9c%e0%b8%b9%e0%b9%89%e0%b8%97%e0%b8%b5%e0%b9%88%e0%b8%aa%e0%b8%99%e0%b9%83%e0%b8%88%e0%b8%aa%e0%b8%a1%e0%b8%b1%e0%b8%84/): ประกาศความเป็นส่วนตัว (Privacy Notice)
+- [Privacy Notice ประกาศความเป็นส่วนตัว สำหรับผู้ปฏิบัติงานของมหาวิทยาลัย](https://www.spu.ac.th/%e0%b8%aa%e0%b8%b3%e0%b8%ab%e0%b8%a3%e0%b8%b1%e0%b8%9a%e0%b8%9c%e0%b8%b9%e0%b9%89%e0%b8%9b%e0%b8%8f%e0%b8%b4%e0%b8%9a%e0%b8%b1%e0%b8%95%e0%b8%b4%e0%b8%87%e0%b8%b2%e0%b8%99%e0%b8%82%e0%b8%ad%e0%b8%87/):  
+
+## เรื่อง
+- [ทุน Hello SPU 30,000](https://www.spu.ac.th/hello-spu-30000/): 31 มีนาคม 2570                   ลงทะเบียนรับสิทธิ์ "ทุน Hello SPU 30,000"
+- [ทุน Hello SPU 40,000](https://www.spu.ac.th/hello-spu-40000/): 28 กุมภาพันธ์ 2570    ลงทะเบียนรับสิทธิ์ "ทุน Hello SPU 40,000"
+- [ทุน The Professional](https://www.spu.ac.th/scholarship-portlas/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน The Professional4.จัดส่ง Portfolio
+- [ทุน Language Leader](https://www.spu.ac.th/scholarship-portsla/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน Language Leader4.จัดส่ง Portfolio
+- [ทุน Engineer Spark](https://www.spu.ac.th/scholarship-portsoe/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน Engineer Spark4.จัดส่ง Portfolio
+- [ทุน ACC SPU Future Talent](https://www.spu.ac.th/scholarship-portacc/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน ACC SPU Future Talent4.จัดส่ง Portfolio
+- [ทุน Future Business Talent](https://www.spu.ac.th/scholarship-portbus/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน Future Business Talent4.จัดส่ง Portfolio
+- [ทุน SoDA Sketch to Space Challenge](https://www.spu.ac.th/scholarship-portsoda/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SoDA Sketch to Space Challenge4.จัดส่ง Portfolio
+- [ทุน SPU Law Future Leader](https://www.spu.ac.th/scholarship-portlaw/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SPU Law Future Leader4.จัดส่ง Portfolio
+- [ทุน SDM Next-Gen Creator Talent](https://www.spu.ac.th/scholarship-portsdm/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SDM Next-Gen Creator Talent4.จัดส่ง Portfolio
+- [ทุน SPU Tech Talent](https://www.spu.ac.th/scholarship-portsit/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SPU Tech Talent4.จัดส่ง Portfolio
+- [ทุน SPUCA DNA: Pitch to Production](https://www.spu.ac.th/scholarship-portca/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SPUCA DNA: Pitch to Production4.จัดส่ง Portfolio
+- [ทุน Passion to Profession](https://www.spu.ac.th/scholarship-portcath/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน Passion to Profession4.จัดส่ง Portfolio
+- [ทุน SPUIC Portfolio Talent Scholarship](https://www.spu.ac.th/scholarship-portspuic/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือก ทุน SPUIC Portfolio Talent Scholarship4.จัดส่ง Portfolio
+- [ทุน Zero to One (WISE)](https://www.spu.ac.th/scholarship-port-sewise/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน Zero to One (WISE)4.จัดส่ง Portfolio
+- [ทุน Innovator X (WIM)](https://www.spu.ac.th/scholarship-port-sewim/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน Innovator X (WIM)4.จัดส่ง Portfolio
+- [ทุน SPU โควตา](https://www.spu.ac.th/scholarship-quota70/): คุณสมบัติผู้รับทุนการศึกษา : ทุน SPU โควตา
+- [ทุน SPU Portfolio](https://www.spu.ac.th/scholarship-port70/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SPU Portfolio4.จัดส่ง Portfolio
+- [ทุน SPU Portfolio 3ดี](https://www.spu.ac.th/scholarship-port69/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SPU Portfolio 3ดี4.จัดส่ง Portfolio
+- [ทุน SPU โควตา 2569](https://www.spu.ac.th/scholarship-quota69/): คุณสมบัติผู้รับทุนการศึกษา : ทุน SPU โควตา
+- [ทุน THE LAW EXCELLENCE SCHOLARSHIP(ทุนเฉพาะคณะนิติศาสตร์)](https://www.spu.ac.th/law-excellence-scholarship/): ทุนการศึกษาที่ได้รับ : 
+- [ทุนบุคลากรและครอบครัวสำนักงานตำรวจแห่งชาติ](https://www.spu.ac.th/police-family-scholarship/): ทุนการศึกษาที่ได้รับ : 
+- [ทุน MOU SCHOLARSHIP (ทุนหน่วยงานต่างๆ)](https://www.spu.ac.th/mou-scholarship/): ทุนการศึกษาที่ได้รับ : 
+- [ทุน ALUMNI SPU SCHOLARSHIP (ทุนศิษย์เก่า)](https://www.spu.ac.th/alumni-spu-scholarship/): ทุนการศึกษาที่ได้รับ : 
+- [ทุน SPU SPARK SCHOLARSHIP](https://www.spu.ac.th/spu-spark-scholarship/): ทุนการศึกษาที่ได้รับ : 
+- [ทุนทายาทนักธุรกิจ](https://www.spu.ac.th/nextgen/): ทุนการศึกษาที่ได้รับ : 
+- [ทุน SPU โควตา 2568](https://www.spu.ac.th/scholarship-quota68/): ทุนการศึกษาที่ได้รับ : 
+- [ทุน SPU Portfolio 3ดี](https://www.spu.ac.th/scholarship-port68/): 1.สมัครผ่านออนไลน์ หรือ สมัครผ่านศูนย์รับสมัคร หรือสมัครผ่านอาจารย์แนะแนว 2.กรอกสมัคร www.spu.ac.th 3.คลิกเลือกทุน SPU Portfolio 3ดี4.จัดส่ง Portfolio
+- [ทุน SPU โควตา 2567](https://www.spu.ac.th/scholarship-quota67/): ทุนการศึกษาที่ได้รับ : 
+- [ทุนสานฝันปั้นนักธุรกิจ](https://www.spu.ac.th/siti66/): ทุนการศึกษาที่ได้รับ : 
+- [ทุนสานฝันผู้ประกอบการรุ่นเยาว์ “My Dream to Business Owner”](https://www.spu.ac.th/mydreamsbs/): ทุนการศึกษาที่ได้รับ : 
+- [Chaleena – Chalinrat Sinnjuthawong](https://www.spu.ac.th/chaleena-chalinrat-sinnjuthawong/): Chaleena - Chalinrat SinnjuthawongChoose to Study : International College, Business ManagementHigh School : GED ( General Education Development )IG : @clrxln
+- [พี่ธาม – ธาม ทัพพะรังสี](https://www.spu.ac.th/%e0%b8%9e%e0%b8%b5%e0%b9%88%e0%b8%98%e0%b8%b2%e0%b8%a1-%e0%b8%98%e0%b8%b2%e0%b8%a1-%e0%b8%97%e0%b8%b1%e0%b8%9e%e0%b8%9e%e0%b8%b0%e0%b8%a3%e0%b8%b1%e0%b8%87%e0%b8%aa%e0%b8%b5/): พี่ธาม - ธาม ทัพพะรังสีเลือกเรียน : คณะบริหารธุรกิจ สาขาธุรกิจระหว่างประเทศจบจากโรงเรียน : เพ็ญสมิทธ์ (Pensmith)IG : Ttimexyz
+- [พี่แหมว – ชรินธร เย็นทรวง](https://www.spu.ac.th/%e0%b8%9e%e0%b8%b5%e0%b9%88%e0%b9%81%e0%b8%ab%e0%b8%a1%e0%b8%a7-%e0%b8%8a%e0%b8%a3%e0%b8%b4%e0%b8%99%e0%b8%98%e0%b8%a3-%e0%b9%80%e0%b8%a2%e0%b9%87%e0%b8%99%e0%b8%97%e0%b8%a3%e0%b8%a7%e0%b8%87/): พี่แหมว - ชรินธร เย็นทรวงเลือกเรียน : คณะศิลปศาสตร์ สาขาภาษาอังกฤษสื่อสารธุรกิจ (English Business Communication)จบจากโรงเรียน : วัดสระแก้ว (รุ่งโรจน์ธนกุลอุปถัมภ์)IG : M_eawwwwwwww
+- [Global Intelligence Scholarship (GIS)](https://www.spu.ac.th/gis-en/): Scholarship details : 
+- [ทุน SPU โควตา 2566](https://www.spu.ac.th/scholarship-quota66/): ทุนการศึกษาที่ได้รับ : 
+- [Global Intelligence Scholarship (GIS)](https://www.spu.ac.th/gis/): ทุนการศึกษาที่ได้รับ : 
+- [NFT](https://www.spu.ac.th/nft/): NFT
+- [สอน Japanese แบบรู้จริง เก่งภาษาญี่ปุ่นไม่ยากกับ อ.โมริ](https://www.spu.ac.th/%e0%b8%aa%e0%b8%ad%e0%b8%99-japanese-%e0%b9%81%e0%b8%9a%e0%b8%9a%e0%b8%a3%e0%b8%b9%e0%b9%89%e0%b8%88%e0%b8%a3%e0%b8%b4%e0%b8%87-%e0%b9%80%e0%b8%81%e0%b9%88%e0%b8%87%e0%b8%a0%e0%b8%b2%e0%b8%a9%e0%b8%b2/): สอน Japanese แบบรู้จริง เก่งภาษาญี่ปุ่นไม่ยากกับ อ.โมริ
+- [น้องแบมแบม แบรนด์แอมบาสเดอร์คนเก่ง](https://www.spu.ac.th/%e0%b8%99%e0%b9%89%e0%b8%ad%e0%b8%87%e0%b9%81%e0%b8%9a%e0%b8%a1%e0%b9%81%e0%b8%9a%e0%b8%a1-%e0%b9%81%e0%b8%9a%e0%b8%a3%e0%b8%99%e0%b8%94%e0%b9%8c%e0%b9%81%e0%b8%ad%e0%b8%a1%e0%b8%9a%e0%b8%b2%e0%b8%aa/): น้องแบมแบม แบรนด์แอมบาสเดอร์คนเก่ง
+- [น้องดรีม การันตีเรียนไอที](https://www.spu.ac.th/%e0%b8%99%e0%b9%89%e0%b8%ad%e0%b8%87%e0%b8%94%e0%b8%a3%e0%b8%b5%e0%b8%a1-%e0%b8%81%e0%b8%b2%e0%b8%a3%e0%b8%b1%e0%b8%99%e0%b8%95%e0%b8%b5%e0%b9%80%e0%b8%a3%e0%b8%b5%e0%b8%a2%e0%b8%99%e0%b9%84%e0%b8%ad/): น้องดรีม การันตีเรียนไอที
+- [ทุนวิทยาลัยเทคนิคสองแคว](https://www.spu.ac.th/technical-institute-song-khwae/): คุณสมบัติผู้รับทุนการศึกษา : ทุนวิทยาลัยเทคนิคสองแคว1. เป็นนักเรียนที่สำเร็จการศึกษาจากวิทยาลัยเทคนิคสองแคว2. ลงทะเบียนศึกษาต่อระดับปริญญาตรี ที่ ม.ศรีปทุม ตามช่วงเวลาที่กำหนด
+- [ทุนโรงเรียนในเครือสารสาสน์](https://www.spu.ac.th/sarasas/): คุณสมบัติผู้รับทุนการศึกษา : ทุนโรงเรียนในเครือสารสาสน์1. เป็นนักเรียนที่สำเร็จการศึกษาจากโรงเรียนในเครือสารสาสน์2. ลงทะเบียนภายในระยะเวลาที่มหาวิทยาลัยกำหนด
+- [ทุนโรงเรียนวชิรธรรมสาธิต](https://www.spu.ac.th/wachirathamsatit/): คุณสมบัติผู้รับทุนการศึกษา : ทุนโรงเรียนวชิรธรรมสาธิต1. เป็นนักเรียนที่สำเร็จการศึกษาจากโรงเรียนวชิรธรรมสาธิต2. ลงทะเบียนศึกษาต่อระดับปริญญาตรี ที่ ม.ศรีปทุม ตามช่วงเวลาที่กำหนด
+- [video](https://www.spu.ac.th/video/)
+- [ทุนวิศวกรรมระบบราง](https://www.spu.ac.th/railway/): คุณสมบัติผู้รับทุนการศึกษา : ทุนวิศวกรรมระบบราง
+- [ทุน SPU โควตา 65](https://www.spu.ac.th/scholarship-quota65/): ทุน SPU โควตา 65 : คุณสมบัติผู้รับทุนการศึกษา1. เป็นผู้สำเร็จการศึกษาระดับชั้นมัธยมศึกษาปีที่ 6 หรือเทียบเท่า และผู้สำเร็จการศึกษาระดับปวส.2 หรือเทียบเท่า2. สมัครและลงทะเบียน ทุน SPU โควตา ในวันเวลาที่มหาวิทยาลัยกำหนด
+- [ทุน SPU ตัวจริง](https://www.spu.ac.th/scholarship-real/): วันสอบสัมภาษณ์     รอประกาศผ่าน www.spu.ac.th   12 กุมภาพันธ์ 2570    ประกาศผลรายชื่อผู้ที่ได้รับทุน26 กุมภาพันธ์ 2570    ลงทะเบียนรับสิทธิ์ "ทุน SPU ตัวจริง"
+- [ทุนการศึกษา SPU PORTFOLIO 3ดี](https://www.spu.ac.th/scholarship-port66/): ทุนการศึกษาที่ได้รับ :
+- [ทุน SITI ตัวจริง](https://www.spu.ac.th/scholarship-siti/): ทุนการศึกษาที่ได้รับ : 
+
+## ข้อมูลสำคัญสำหรับผู้สมัคร
+- [สมัครเรียนปริญญาตรี](https://www.spu.ac.th/register-landing/): สมัครเรียนออนไลน์ ปริญญาตรี ปีการศึกษา 2570
+- [วิธีสมัครเรียน](https://www.spu.ac.th/bachelorlearn70/): ขั้นตอนสมัครเรียน เอกสาร และการชำระค่าลงทะเบียน
+- [คณะ/สาขาที่เปิดรับ](https://www.spu.ac.th/bachelor/): คณะและสาขาวิชาระดับปริญญาตรีทั้งหมด
+- [ค่าเทอม](https://www.spu.ac.th/term/): ค่าเทอมทุกคณะ/สาขา ปีการศึกษา 2570
+- [ทุนการศึกษา](https://www.spu.ac.th/scholarships/): ทุนการศึกษา DEK70 ทุกประเภทและเงื่อนไข
+- [กองทุนกู้ยืมเพื่อการศึกษา (กยศ.)](https://www.spu.ac.th/studentloan/): สาขาที่กู้ กยศ. ได้ วงเงิน และขั้นตอนกู้ยืม
+- [การเดินทาง](https://www.spu.ac.th/map/): ที่ตั้งมหาวิทยาลัย (บางเขน) และการเดินทางด้วย BTS/รถเมล์
+- [ติดต่อรับสมัคร](mailto:admissions@spu.ac.th): โทร 02 558 6888 · LINE Official spu01
