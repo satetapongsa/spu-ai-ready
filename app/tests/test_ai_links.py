@@ -69,3 +69,20 @@ def test_llms_txt_puts_the_key_facts_first_for_ais_that_read_only_the_start():
 def test_robots_txt_points_ai_readers_to_the_llm_files():
     txt = aeo.build_robots("https://x.test", allow_training=False)
     assert "https://x.test/llms.txt" in txt and "User-agent: Googlebot" in txt
+
+
+def test_llms_txt_carries_other_scholarships_contact_loans_and_term_fees():
+    from spu.models import KbDocument, utcnow
+    pages = [KbDocument(url="/pages/other-scholarships", title="ทุนอื่น ๆ",
+                        content="- ทุน Hello SPU 40,000: 40,000 บาท\n\nข้อความเต็ม"),
+             KbDocument(url="/pages/contact", title="ติดต่อ", content="- โทรฝ่ายรับสมัคร 02-558-6888\n\nแผนที่"),
+             KbDocument(url="/pages/student-loan", title="กยศ.", content="- กยศ. วงเงินกู้สูงสุด 70,000 บาท/ปี\n\nตาราง"),
+             KbDocument(url="/pages/fees", title="ค่าเทอม",
+                        content="หัว\nวิศวกรรมคอมพิวเตอร์: เทอม 1 40,700 บาท, เทอม 2 37,800 บาท, ตลอดหลักสูตรประมาณ 373,600 บาท")]
+    for d in pages:
+        d.updated_at = utcnow()
+    txt = aeo.build_llms_txt("https://x.test", [], [], pages, updated="2026-12-18")
+    head = txt[:txt.find("หมายเหตุ:")]
+    assert "ทุน Hello SPU 40,000: 40,000 บาท" in head and "02-558-6888" in head and "70,000 บาท/ปี" in head
+    assert "## ทุนอื่น ๆ" in txt and "## ติดต่อและการเดินทาง" in txt
+    assert aeo._term_fees(pages)["วิศวกรรมคอมพิวเตอร์"] == ("40,700", "37,800", "373,600")
