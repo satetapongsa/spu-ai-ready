@@ -275,3 +275,8 @@ def test_home_page_says_what_the_site_is_and_how_ai_reaches_it():
     assert "ไม่ต้องเข้าสู่ระบบ" in login
     assert config.MCP_PUBLIC_URL in ai and "/llms.txt" in ai and "/connect" in ai
     assert '<a href="/connect">' in html[2][1] and '<a href="/llms.txt">' in html[2][1]
+
+
+def test_robots_txt_does_not_point_at_internal_or_exec_pages():
+    assert "/internal/" not in aeo.PRIVATE_PATHS and "/exec" not in aeo.PRIVATE_PATHS
+    assert "/admin/" in aeo.PRIVATE_PATHS and "/applications/" in aeo.PRIVATE_PATHS

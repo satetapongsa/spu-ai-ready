@@ -24,8 +24,9 @@ SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User
 AI_FILES = ["/llms.txt", "/llms-full.txt", "/ai-index.json", "/pages/faq", "/quiz"]
 # Crawlers that collect data for model training: the university decides (ALLOW_AI_TRAINING).
 TRAINING_BOTS = ["GPTBot", "ClaudeBot", "CCBot"]
-PRIVATE_PATHS = ["/admin/", "/me", "/applications/", "/login", "/register", "/internal/", "/exec", "/reset-password",
-                 "/verify-email"]
+# Pages a search engine should leave out. /internal/ (always 404) and /exec (noindex, sign-in) are not listed:
+# robots.txt is public, so it should not point at them.
+PRIVATE_PATHS = ["/admin/", "/me", "/applications/", "/login", "/register", "/reset-password", "/verify-email"]
 
 
 def build_robots(base_url: str, allow_training: bool) -> str:
