@@ -125,6 +125,24 @@ def test_program_page_title_uses_the_official_term_fees_not_the_average():
     assert "37,800 บาท" in r["body_html"] and "373,600 บาท" in r["body_html"]
 
 
+def test_home_page_puts_key_facts_and_full_fees_before_the_long_lists():
+    from spu.models import KbDocument
+    store, *_ = _data()
+    store[KbDocument] = [
+        KbDocument(url="/pages/fees", title="ค่าเทอม", is_public=True,
+                   content="วิทยาการคอมพิวเตอร์: เทอม 1 40,700 บาท, เทอม 2 37,800 บาท, ตลอดหลักสูตรประมาณ 373,600 บาท"),
+        KbDocument(url="/pages/contact", title="ติดต่อ", is_public=True, content="- โทรฝ่ายรับสมัคร 02-558-6888\n\nแผนที่"),
+        KbDocument(url="/pages/student-loan", title="กยศ.", is_public=True,
+                   content="- กยศ. วงเงินกู้สูงสุด 70,000 บาท/ปี\n\nตาราง")]
+    body = seo.page_seo(FakeSession(store), "/")["body_html"]
+    facts, programs = body.find("ข้อมูลสำคัญปีการศึกษา"), body.find("หลักสูตรที่เปิดรับ")
+    assert -1 < facts < programs
+    head = body[:programs]
+    assert "2 สาขา 1 คณะ" in head and "02-558-6888" in head and "70,000 บาท/ปี" in head
+    assert 'href="/sitemap.xml"' in head and 'href="/pages/fees"' in head and "รอบ 1 Portfolio" in head
+    assert "เทอม 1 40,700 บาท, เทอม 2 37,800 บาท, ตลอดหลักสูตร 373,600 บาท" in body  # whole, not cut with "…"
+
+
 def test_page_says_sample_when_never_synced():
     store, *_ = _data(synced_hours_ago=None)
     r = seo.page_seo(FakeSession(store), "/programs/computer-science")
