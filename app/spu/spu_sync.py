@@ -123,6 +123,8 @@ class SrcFee:
     term2: int
     total: int
     term1_before: int = 0  # price before the 5,000 baht discount, when shown
+    term2_before: int = 0
+    summer: int = 0
 
 
 def _baht(s: str) -> int:
@@ -139,11 +141,12 @@ def parse_fees(page: str) -> tuple[dict[str, SrcFee], dict[str, tuple[str, str]]
         if not name or not full:
             continue
         cells = {k: v for k, v in re.findall(r'data-col="([^"]+)">(.*?)</div>', full.group(1), re.S)}
-        t1 = cells.get("เทอม 1", "")
+        t1, t2 = cells.get("เทอม 1", ""), cells.get("เทอม 2", "")
         price = re.search(r'tu-price">(.*?)</b>', t1, re.S)
-        before = re.search(r"<s>(.*?)</s>", t1, re.S)
-        fee = SrcFee(_baht(_text(price.group(1)) if price else _text(t1)), _baht(_text(cells.get("เทอม 2", ""))),
-                     _baht(_text(cells.get("ตลอดหลักสูตร", ""))), _baht(before.group(1)) if before else 0)
+        before = lambda cell: _baht(m.group(1)) if (m := re.search(r"<s>(.*?)</s>", cell, re.S)) else 0  # noqa: E731
+        fee = SrcFee(_baht(_text(price.group(1)) if price else _text(t1)), _baht(_text(t2)),
+                     _baht(_text(cells.get("ตลอดหลักสูตร", ""))), before(t1), before(t2),
+                     _baht(_text(cells.get("Summer", ""))))
         if fee.term1:
             fees.setdefault(_text(name.group(1)), fee)
     faculties = {}
@@ -248,8 +251,10 @@ def _slug_for(name: str) -> str:
 def _fee_text(name: str, fee: SrcFee | None) -> str:
     if not fee:
         return ""
-    t1 = f"{fee.term1:,} บาท" + (f" (ปกติ {fee.term1_before:,} บาท)" if fee.term1_before else "")
-    return (f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR} ชำระเต็มจำนวน: ปี 1 เทอม 1 {t1}, เทอม 2 {fee.term2:,} บาท"
+    t1 = f"{fee.term1:,} บาท" + (f" (จากราคาปกติ {fee.term1_before:,} บาท)" if fee.term1_before else "")
+    t2 = f"{fee.term2:,} บาท" + (f" (จากราคาปกติ {fee.term2_before:,} บาท)" if fee.term2_before else "")
+    return (f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR} ยอดชำระเมื่อไม่กู้ กยศ.: ปี 1 เทอม 1 {t1}, เทอม 2 {t2}"
+            + (f", Summer {fee.summer:,} บาท" if fee.summer else "")
             + (f", ตลอดหลักสูตรประมาณ {fee.total:,} บาท" if fee.total else ""))
 
 
@@ -457,11 +462,15 @@ def apply_pages(s: Session, pages: dict[str, SourcePage], programs: list[SrcProg
     for p in programs:
         fee = fee_for(p.name, fees)
         if fee:
+            normal = ", ".join(x for x in (f"เทอม 1 {fee.term1_before:,} บาท" if fee.term1_before else "",
+                                           f"เทอม 2 {fee.term2_before:,} บาท" if fee.term2_before else "") if x)
             rows.append(f"{p.name}: เทอม 1 {fee.term1:,} บาท, เทอม 2 {fee.term2:,} บาท"
-                        + (f", ตลอดหลักสูตรประมาณ {fee.total:,} บาท" if fee.total else ""))
+                        + (f", ตลอดหลักสูตรประมาณ {fee.total:,} บาท" if fee.total else "")
+                        + (f" (ราคาปกติ {normal})" if normal else "")
+                        + (f" Summer {fee.summer:,} บาท" if fee.summer else ""))
     if rows:
         _page_doc(s, "/pages/fees", f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR}",
-                  "ค่าเทอมแบบชำระเต็มจำนวน ปี 1 หักทุน 5,000 บาทในเทอม 1 แล้ว "
+                  "ยอดชำระต่อเทอมของผู้ไม่กู้ กยศ. ปี 1 (ส่วนใหญ่ลดจากราคาปกติเทอมละ 5,000 บาทแล้ว ตามตารางของมหาวิทยาลัย) "
                   "(เลือกกู้ กยศ. ชำระขั้นต่ำ 4,000 บาท หรือชำระบางส่วน 15,000 บาทได้)\n"
                   + "\n".join(rows) + f"\nที่มา: {SOURCE}/term/", report)
     if "scholarships" in pages:
