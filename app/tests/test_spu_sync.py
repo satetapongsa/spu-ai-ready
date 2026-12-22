@@ -22,7 +22,7 @@ FEES_HTML = """
 <article class="tu-major"><h4 class="tu-mname">การออกแบบอินเทอร์แอคทีฟและเกม</h4><div class="tu-row tu-full">
 <div class="tu-label"><span>เต็มจำนวน</span></div><div class="tu-cell" data-col="เทอม 1"><b class="tu-price">38,000.-</b>
 <span class="tu-from">จาก <s>43,000.-</s></span></div><div class="tu-cell" data-col="เทอม 2"><b class="tu-price">47,300.-</b>
-</div><div class="tu-cell" data-col="Summer"><b>22,300</b></div><div class="tu-cell" data-col="ตลอดหลักสูตร"><b>407,400.-</b></div></div>
+<span class="tu-from">จาก <s>52,300.-</s></span></div><div class="tu-cell" data-col="Summer"><b>22,300</b></div><div class="tu-cell" data-col="ตลอดหลักสูตร"><b>407,400.-</b></div></div>
 <div class="tu-row tu-loan"><div class="tu-cell" data-col="เทอม 1"><b>7,000.-</b></div></div></article>
 <article class="tu-major"><h4 class="tu-mname">วิศวกรรมระบบราง</h4><div class="tu-row tu-full">
 <div class="tu-cell" data-col="เทอม 1"><b class="tu-price">39,800.-</b></div><div class="tu-cell" data-col="เทอม 2"><b>45,400.-</b></div>
@@ -48,6 +48,11 @@ def test_parse_fees_and_fuzzy_name_match():
     fees, facs = spu_sync.parse_fees(FEES_HTML)
     game = fees["การออกแบบอินเทอร์แอคทีฟและเกม"]
     assert (game.term1, game.term1_before, game.term2, game.total) == (38000, 43000, 47300, 407400)
+    assert (game.term2_before, game.summer) == (52300, 22300)
+    # the paid amount is after the discount: say so, with the regular price beside it
+    text = spu_sync._fee_text("x", game)
+    assert "ยอดชำระเมื่อไม่กู้ กยศ." in text and "จากราคาปกติ 43,000" in text and "จากราคาปกติ 52,300" in text
+    assert "Summer 22,300" in text and "เต็มจำนวน" not in text
     assert facs["คณะดิจิทัลมีเดีย"] == ("Digital Media", "We are creative")
     # the program table adds a note in brackets that the fee table leaves out
     assert spu_sync.fee_for("วิศวกรรมระบบราง (ทุนแลกเปลี่ยนเรียนที่จีน 1 ปี)", fees).total == 323500
