@@ -7,6 +7,7 @@
  */
 
 import { SITE_HEADER, siteSwap, validBackend } from "./proxy";
+import { snapshotPage } from "./snapshot";
 
 export interface PageSeo {
   path: string; status: number; title: string; description: string; canonical: string; robots: string;
@@ -20,6 +21,7 @@ interface Assets { fetch: (request: Request) => Promise<Response> }
 interface Ctx { waitUntil(promise: Promise<unknown>): void }
 
 const SEO_TIMEOUT_MS = 2500;
+const WAKE_TIMEOUT_MS = 25_000; // background refresh while Render wakes up
 const CACHE_S = 600;
 const CACHE_VERSION = "v4"; // bump when PageSeo changes, so entries cached in the old shape are not reused
 
@@ -52,13 +54,13 @@ export const quizCode = (path: string, url: URL): string | null => {
   return code && QUIZ_CODE.test(code) ? code : null;
 };
 
-async function fetchSeo(request: Request, path: string, backend: string, code: string | null = null)
-  : Promise<PageSeo | null> {
+async function fetchSeo(request: Request, path: string, backend: string, code: string | null = null,
+  timeout = SEO_TIMEOUT_MS): Promise<PageSeo | null> {
   try {
     const query = `path=${encodeURIComponent(path)}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
     const res = await fetch(`${backend}/api/v1/seo?${query}`, {
       headers: { "X-Forwarded-For": request.headers.get("cf-connecting-ip") ?? "", Accept: "application/json" },
-      signal: AbortSignal.timeout(SEO_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeout),
     });
     if (!res.ok) return null;
     const seo = { ...((await res.json()) as PageSeo), site_url: res.headers.get(SITE_HEADER) };
@@ -71,7 +73,8 @@ async function fetchSeo(request: Request, path: string, backend: string, code: s
   }
 }
 
-async function loadSeo(request: Request, path: string, backend: string, ctx: Ctx): Promise<PageSeo | null> {
+async function loadSeo(request: Request, path: string, backend: string, ctx: Ctx, assets?: Assets)
+  : Promise<PageSeo | null> {
   const origin = new URL(request.url).origin;
   const key = new Request(`${origin}/__seo/${CACHE_VERSION}${path}`);
   const cache = (caches as unknown as { default: Cache }).default;
@@ -80,15 +83,19 @@ async function loadSeo(request: Request, path: string, backend: string, ctx: Ctx
   const kept = memory.get(path);
   if (kept && Date.now() - kept.at < CACHE_S * 1000) return kept.seo;
   if (kept) { // stale: answer now with the old copy and refresh in the background
-    ctx.waitUntil(fetchSeo(request, path, backend));
+    ctx.waitUntil(fetchSeo(request, path, backend, null, WAKE_TIMEOUT_MS));
     return kept.seo;
   }
   const seo = await fetchSeo(request, path, backend);
-  if (seo) {
-    ctx.waitUntil(cache.put(key, new Response(JSON.stringify(seo), {
-      headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_S}` },
-    })));
+  if (!seo) {
+    // Render asleep: answer with the copy shipped with the site, so crawlers still see the full page, and keep
+    // waking the backend so the next visitor gets a fresh one
+    ctx.waitUntil(fetchSeo(request, path, backend, null, WAKE_TIMEOUT_MS));
+    return snapshotPage<PageSeo>(assets, origin, path);
   }
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(seo), {
+    headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_S}` },
+  })));
   return seo;
 }
 
@@ -128,7 +135,7 @@ export async function renderPage(request: Request, assets: Assets, backendUrl: s
     assets.fetch(new Request(new URL("/", url), { headers: request.headers })),
     !validBackend(backend) ? Promise.resolve(null)
       : quizCode(path, url) ? fetchSeo(request, path, backend, quizCode(path, url))
-      : loadSeo(request, path, backend, ctx),
+      : loadSeo(request, path, backend, ctx, assets),
   ]);
   // links, canonical, og:image and JSON-LD follow the domain this page was opened on
   const seo: PageSeo | null = raw ? JSON.parse(siteSwap(raw.site_url, url.origin)(JSON.stringify(raw))) : null;

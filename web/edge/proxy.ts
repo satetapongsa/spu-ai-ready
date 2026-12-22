@@ -3,6 +3,8 @@
  * Used by the Cloudflare Worker (worker.ts) and the Pages Function (functions/[[path]].ts).
  * Same-origin forwarding keeps the session cookie first-party, so the backend needs no CORS.
  */
+import { snapshotFile } from "./snapshot";
+
 export const PROXIED = ["/api/", "/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml", "/ai-index.json"];
 
 export const isProxied = (path: string) => PROXIED.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
@@ -73,23 +75,28 @@ export async function proxy(request: Request, backendUrl: string | undefined, ed
 export const SEO_FILES = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/ai-index.json"];
 
 const FILE_FRESH_MS = 10 * 60 * 1000;
-const FILE_TIMEOUT_MS = 25_000; // long enough for Render to wake up
+const FILE_FIRST_TRY_MS = 6_000; // a crawler is answered from the snapshot rather than kept waiting longer
+const FILE_TIMEOUT_MS = 25_000; // long enough for Render to wake up (background refresh)
 const files = new Map<string, { at: number; body: string; type: string; site: string | null }>();
 
+interface Assets { fetch: (request: Request) => Promise<Response> }
+
 /**
- * GET and HEAD for the SEO files: the last good copy in this worker answers at once, a stale copy is refreshed
- * in the background, and with no copy at all the crawler gets 503 + Retry-After instead of a timeout.
- * HEAD is sent to the backend as GET (FastAPI answers HEAD with 405) and returns no body.
+ * GET and HEAD for the SEO files: the last good copy in this worker answers at once and a stale copy is refreshed
+ * in the background. With no copy in memory the backend gets a few seconds; if Render is asleep the snapshot
+ * shipped with the site (snapshot.ts) answers instead while the backend wakes up, and 503 + Retry-After is left
+ * only for a site deployed without snapshots. HEAD is sent to the backend as GET (FastAPI answers HEAD with 405).
  */
 export async function seoFile(request: Request, backendUrl: string | undefined,
-  ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
-  const path = new URL(request.url).pathname;
+  ctx: { waitUntil(p: Promise<unknown>): void }, assets?: Assets): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
   if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const backend = (backendUrl || "").replace(/\/+$/, "");
-  const load = async () => {
+  const load = async (timeout: number) => {
     if (!validBackend(backend)) return null;
     try {
-      const res = await fetch(backend + path, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
+      const res = await fetch(backend + path, { signal: AbortSignal.timeout(timeout) });
       if (!res.ok) return null;
       const kept = { at: Date.now(), body: await res.text(), type: res.headers.get("Content-Type") ?? "text/plain",
         site: res.headers.get(SITE_HEADER) };
@@ -99,14 +106,21 @@ export async function seoFile(request: Request, backendUrl: string | undefined,
       return null;
     }
   };
-  let file = files.get(path) ?? null;
-  if (file && Date.now() - file.at > FILE_FRESH_MS) ctx.waitUntil(load());
-  if (!file) file = await load();
+  let file: { body: string; type: string; site: string | null } | null = files.get(path) ?? null;
+  if (file && Date.now() - files.get(path)!.at > FILE_FRESH_MS) ctx.waitUntil(load(FILE_TIMEOUT_MS));
+  if (!file) {
+    const first = load(FILE_TIMEOUT_MS);
+    file = await Promise.race([first, new Promise<null>((r) => setTimeout(() => r(null), FILE_FIRST_TRY_MS))]);
+    if (!file) {
+      ctx.waitUntil(first); // keeps waking the backend, so the next request gets a fresh copy
+      file = await snapshotFile(assets, url.origin, path);
+    }
+  }
   if (!file) {
     return new Response(request.method === "HEAD" ? null : "Temporarily unavailable, try again shortly.",
       { status: 503, headers: { "Retry-After": "120", "Content-Type": "text/plain; charset=utf-8" } });
   }
-  const body = siteSwap(file.site, new URL(request.url).origin)(file.body);
+  const body = siteSwap(file.site, url.origin)(file.body);
   return new Response(request.method === "HEAD" ? null : body, {
     headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=600", "X-Content-Type-Options": "nosniff" },
   });

@@ -5,6 +5,7 @@
 import { geoBeacon } from "./geo";
 import { isProxied, proxy, SEO_FILES, seoFile } from "./proxy";
 import { isPage, renderPage } from "./seo";
+import { SNAPSHOT_PREFIX } from "./snapshot";
 import { wake, type WakeEnv } from "./wake";
 
 interface Env extends WakeEnv {
@@ -18,9 +19,11 @@ interface Env extends WakeEnv {
 export default {
   async fetch(request: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // snapshots are read only by the worker itself (snapshot.ts), never served as pages
+    if (path.startsWith(SNAPSHOT_PREFIX)) return new Response("Not found", { status: 404 });
     if (SEO_FILES.includes(path)) {
       geoBeacon(request, path, env.BACKEND_URL, env.EDGE_KEY, ctx);
-      return seoFile(request, env.BACKEND_URL, ctx);
+      return seoFile(request, env.BACKEND_URL, ctx, env.ASSETS);
     }
     if (isProxied(path)) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
     // IndexNow proves the site owns the key by serving it at /<key>.txt
