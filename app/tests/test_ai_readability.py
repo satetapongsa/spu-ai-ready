@@ -114,6 +114,17 @@ def test_program_page_is_readable_without_javascript_and_matches_the_data():
     assert {"EducationalOccupationalProgram", "FAQPage", "BreadcrumbList"} <= types
 
 
+def test_program_page_title_uses_the_official_term_fees_not_the_average():
+    from spu.models import KbDocument
+    store, *_ = _data()
+    assert "ค่าเทอมเฉลี่ย 45,600" in seo.page_seo(FakeSession(store), "/programs/computer-science")["title"]
+    store[KbDocument] = [KbDocument(url="/pages/fees", title="ค่าเทอม",
+                                    content="วิทยาการคอมพิวเตอร์: เทอม 1 40,700 บาท, เทอม 2 37,800 บาท, ตลอดหลักสูตรประมาณ 373,600 บาท")]
+    r = seo.page_seo(FakeSession(store), "/programs/computer-science")
+    assert "ค่าเทอม 1 40,700 บาท" in r["title"] and "45,600" not in r["title"]
+    assert "37,800 บาท" in r["body_html"] and "373,600 บาท" in r["body_html"]
+
+
 def test_page_says_sample_when_never_synced():
     store, *_ = _data(synced_hours_ago=None)
     r = seo.page_seo(FakeSession(store), "/programs/computer-science")
