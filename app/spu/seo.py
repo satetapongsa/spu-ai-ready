@@ -104,9 +104,47 @@ def verification() -> dict[str, str]:
     return {k: v for k, v in codes.items() if re.fullmatch(r"[A-Za-z0-9_-]{8,100}", v or "")}
 
 
-def _program_links(programs: list[Program]) -> str:
-    return "<ul>" + "".join(f'<li><a href="/programs/{escape(p.slug)}">{escape(p.name_th)}</a> '
-                            f"({escape(p.name_en)}): {escape(_clip(p.summary, 120))}</li>" for p in programs) + "</ul>"
+_FEE_TAIL = re.compile(r"\s*ค่าเทอมปีการศึกษา.*$", re.S)  # the fee sentence the sync appends to each summary
+
+
+def _program_links(programs: list[Program], terms: dict | None = None) -> str:
+    """One line per program. With the official fee table, the fees in full instead of a summary cut mid-sentence."""
+    def line(p: Program) -> str:
+        t = (terms or {}).get(p.name_th)
+        fee = (f" · เทอม 1 {t[0]} บาท, เทอม 2 {t[1]} บาท" + (f", ตลอดหลักสูตร {t[2]} บาท" if t[2] else "")) if t else ""
+        about = _clip(_FEE_TAIL.sub("", p.summary or ""), 90 if t else 120)
+        return (f'<li><a href="/programs/{escape(p.slug)}">{escape(p.name_th)}</a> '
+                f"({escape(p.name_en)}): {escape(about)}{escape(fee)}</li>")
+    return "<ul>" + "".join(line(p) for p in programs) + "</ul>"
+
+
+def _home_facts(programs: list[Program], n_faculties: int, rounds: list[AdmissionRound],
+                pages: list[KbDocument]) -> str:
+    """The answers most asked, right under the heading: search engines and AI readers may stop after about
+    6,000 characters, so counts, open rounds, scholarships, loans, contact and the links come before the long lists."""
+    general, _ = aeo._scholarship_facts(pages)
+    amounts = {a for *_, a in aeo._faculty_grants(pages)}
+    items = [f"{len(programs)} สาขา {n_faculties} คณะ ปีการศึกษา {provenance.ACADEMIC_YEAR}"]
+    if live := [r for r in rounds if round_dict(r)["state"] == "open"]:
+        items.append("เปิดรับสมัครอยู่: " + "; ".join(f"{r.name} {aeo._th(r.open_at)} ถึง {aeo._th(r.close_at)}"
+                                                    for r in live))
+    if general:
+        items.append("ทุน: " + "; ".join(general))
+    if len(amounts) == 1:
+        items.append(f"ทุนคณะ ลดค่าบำรุง {amounts.pop()} บาท เฉพาะผู้ไม่กู้ กยศ.")
+    if other := aeo._lead(pages, "/pages/other-scholarships"):
+        items.append("ทุนอื่น: " + "; ".join(
+            x.replace("ทุกคณะ/สาขาวิชา (ยกเว้น SPU The Global Design Academy (SPUGDA))", "ทุกสาขา ยกเว้น SPUGDA")
+            for x in other))
+    if loan := aeo._lead(pages, "/pages/student-loan"):
+        items.append(loan[0])
+    if contact := aeo._lead(pages, "/pages/contact"):
+        items.append("ติดต่อ: " + " · ".join(contact))
+    links = [("ค่าเทอมทุกสาขา", "/pages/fees"), ("ทุนการศึกษา", "/pages/scholarships"), ("แบบทดสอบหาคณะ 11 ข้อ", "/quiz"),
+             ("สมัครเรียน", "/apply"), ("Sitemap", "/sitemap.xml"), ("llms.txt", "/llms.txt")]
+    return (f"<h2>ข้อมูลสำคัญปีการศึกษา {provenance.ACADEMIC_YEAR}</h2><ul>"
+            + "".join(f"<li>{escape(x)}</li>" for x in items)
+            + "<li>" + " · ".join(f'<a href="{u}">{escape(n)}</a>' for n, u in links) + "</li></ul>")
 
 
 def _rounds_html(rounds: list[AdmissionRound]) -> str:
@@ -372,16 +410,18 @@ def _page_seo(s: Session, path: str) -> dict:
                 f"ข้อมูลหลักสูตร {len(programs)} สาขาและรอบรับสมัครของ{uni}")
         about = _home_about(uni)
         about_html = "".join(f"<h2>{escape(q)}</h2><p>{a}</p>" for q, a, _ in about)
+        pages = list(s.scalars(select(KbDocument).where(KbDocument.is_public.is_(True))))
+        n_faculties = sum(1 for f in faculties if any(p.is_open for p in f.programs))
         body = (f"<h1>เรียนต่อ{escape(uni)} ถามได้ทุกเรื่อง</h1>"
                 f"<p>{SITE_NAME} ({SITE_NAME} Platform, {escape(config.UNIVERSITY_NAME_EN)}) {escape(desc)}</p>"
-                f"{about_html}"
+                f"{_home_facts(programs, n_faculties, rounds, pages)}{about_html}"
                 "<h2>หาคณะที่ใช่ใน 4 ขั้น</h2><ol>"
                 '<li>ทำ<a href="/quiz">แบบทดสอบหาคณะที่ใช่ 11 ข้อ</a> (ไม่ต้องสมัครสมาชิก ไม่เก็บคำตอบ)</li>'
                 "<li>ได้ 3 สาขาที่เข้ากับคุณ พร้อม % เข้ากัน ค่าเล่าเรียน และทุนที่ขอได้</li>"
                 '<li>กด "เริ่มสมัครเรียนที่สาขานี้เลย" ใบสมัครเลือกสาขาอันดับ 1 ไว้ให้ เปลี่ยนได้ '
                 '(<a href="/apply">หน้าสมัครเรียน</a>)</li>'
                 '<li>ดู<a href="/pages/scholarships">ทุนการศึกษาอื่น ๆ</a> หรือทำแบบทดสอบใหม่ได้ตลอด</li></ol>'
-                f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs)}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}"
+                f"<h2>หลักสูตรที่เปิดรับ</h2>{_program_links(programs, aeo._term_fees(pages))}<h2>รอบรับสมัคร</h2>{_rounds_html(rounds)}"
                 '<h2>คำถามที่พบบ่อย</h2><p>คณะ หลักสูตร ค่าเทอม ทุน และวิธีสมัคร ตอบไว้ที่ '
                 '<a href="/pages/faq">คำถามที่พบบ่อย</a></p>'
                 + _sources_html(provenance.current(s), list(provenance.OFFICIAL_PAGES.values())))
