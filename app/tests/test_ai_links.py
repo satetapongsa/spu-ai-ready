@@ -66,6 +66,12 @@ def test_llms_txt_puts_the_key_facts_first_for_ais_that_read_only_the_start():
     assert "อ่านผลแบบทดสอบโดยไม่มีเครื่องมือ" in txt and "ห้ามแต่ง %" in txt
 
 
+def test_llms_txt_links_the_sitemap_and_main_pages_near_the_top():
+    head = aeo.build_llms_txt("https://x.test", [], [], [], updated="2026-12-18")[:800]
+    for path in ("/sitemap.xml", "/pages/fees", "/pages/scholarships", "/quiz", "/apply", "/llms-full.txt"):
+        assert f"https://x.test{path}" in head
+
+
 def test_robots_txt_points_ai_readers_to_the_llm_files():
     txt = aeo.build_robots("https://x.test", allow_training=False)
     assert "https://x.test/llms.txt" in txt and "User-agent: Googlebot" in txt
@@ -85,6 +91,9 @@ def test_llms_txt_carries_other_scholarships_contact_loans_and_term_fees():
     head = txt[:txt.find("หมายเหตุ:")]
     assert "ทุน Hello SPU 40,000: 40,000 บาท" in head and "02-558-6888" in head and "70,000 บาท/ปี" in head
     assert "## ทุนอื่น ๆ" in txt and "## ติดต่อและการเดินทาง" in txt
+    # short facts first, the long quiz last: a reader that stops at 6,000 characters still gets them
+    quiz = txt.find("  1. ")
+    assert -1 < max(txt.find("Hello SPU"), txt.find("02-558-6888"), txt.find("70,000 บาท/ปี")) < quiz
     assert aeo._term_fees(pages)["วิศวกรรมคอมพิวเตอร์"] == ("40,700", "37,800", "373,600")
 
 
