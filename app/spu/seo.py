@@ -419,7 +419,11 @@ def _page_seo(s: Session, path: str) -> dict:
         rounds = list(s.scalars(select(AdmissionRound).order_by(AdmissionRound.open_at)))
         rnd = aeo.current_round(rounds)
         faq = program_faq(p, rnd)
-        title = (f"{p.name_th} {SHORT_UNI} ค่าเทอม {p.tuition_per_term:,.0f} บาท/เทอม" if p.tuition_per_term
+        fees_doc = s.scalar(select(KbDocument).where(KbDocument.url == "/pages/fees"))
+        term = aeo._term_fees([fees_doc] if fees_doc else []).get(p.name_th)
+        # the official fee table (term 1 / term 2 / whole course) wins over the stored per-term average
+        title = (f"{p.name_th} {SHORT_UNI} ค่าเทอม 1 {term[0]} บาท" if term
+                 else f"{p.name_th} {SHORT_UNI} ค่าเทอมเฉลี่ย {p.tuition_per_term:,.0f} บาท/เทอม" if p.tuition_per_term
                  else f"{p.name_th} {SHORT_UNI} ({p.name_en})")
         desc = (f"{p.name_th} ({p.name_en}) {p.faculty.name_th} {uni} เรียน {p.years} ปี {tuition_th(p)} "
                 + (f"สมัคร{rnd.name} ถึง {_date(rnd.close_at)} " if rnd else "") + p.summary)
@@ -430,6 +434,8 @@ def _page_seo(s: Session, path: str) -> dict:
         fee = f"{p.tuition_per_term:,.0f} บาท" if p.tuition_per_term else "ยังไม่ประกาศ สอบถามมหาวิทยาลัย"
         facts = [("คณะ", f'<a href="/faculties/{escape(p.faculty.slug)}">{escape(p.faculty.name_th)}</a>'),
                  ("ปริญญา", escape(p.degree)), ("ระยะเวลาเรียน", f"{p.years} ปี"),
+                 *([("ค่าเทอม 1", f"{escape(term[0])} บาท"), ("ค่าเทอม 2", f"{escape(term[1])} บาท")]
+                   + ([("ตลอดหลักสูตร", f"{escape(term[2])} บาท")] if term[2] else []) if term else []),
                  ("ค่าเล่าเรียนเฉลี่ยต่อภาคการศึกษา", fee), ("ปีการศึกษา", escape(st["academic_year"])),
                  ("สถานะ", "เปิดรับสมัคร" if p.is_open else "ปิดรับ")]
         body = (f"<article><h1>{escape(p.name_th)}</h1><p>{escape(p.name_en)} · {escape(p.faculty.name_th)}</p>"
