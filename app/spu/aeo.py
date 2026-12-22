@@ -152,7 +152,7 @@ def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], r
                    updated: str, pages: list[KbDocument]) -> list[str]:
     """What most chats need, at the very top and in order of importance: Gemini reads only about the first 6,000
     characters (about 13 KB) of a file it fetches. Programs with numbers and fees, rounds, scholarships with amounts,
-    then the 11 quiz questions; then other scholarships, contact, student loans and faculty scholarship names."""
+    other scholarships, contact and student loans; the 11 quiz questions last, as they are the longest part."""
     from .apply_form import SCHOLARSHIPS  # late import: apply_form is not needed by the other builders
 
     programs = [p for _, ps in groups for p in ps]
@@ -188,10 +188,7 @@ def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], r
     else:
         out.append(f"- ทุน (เลือกในใบสมัครส่วนที่ 6): {', '.join(SCHOLARSHIPS[1:])}")
     out += ["- GPAX: โควตาไม่จำกัด ตัวจริง/Portfolio/เรียนดี 2.75–3.50 ขึ้นไป · ห้ามตั้งชื่อทุนเอง ห้ามรับปากว่าจะได้ทุน",
-            f"- สมัคร {base_url}/apply?program=<รหัสสาขา>",
-            "- ยังไม่รู้จะเรียนอะไร: ถาม 11 ข้อนี้ในข้อความเดียว ให้ตอบ เช่น 1A 2B ... 11C "
-            f"แล้วให้ลิงก์ผล {base_url}/quiz?code=1A2B3C4D5A6C7B8A9D10B11C (ใส่คำตอบ ไม่เว้นวรรค) ห้ามแต่ง %",
-            *_quiz_compact()]
+            f"- สมัคร {base_url}/apply?program=<รหัสสาขา>"]
     if other := _lead(pages, "/pages/other-scholarships"):
         out.append("- ทุนอื่นที่เปิดรับ: " + "; ".join(
             _md(x.replace("ทุกคณะ/สาขาวิชา (ยกเว้น SPU The Global Design Academy (SPUGDA))", "ทุกสาขา ยกเว้น SPUGDA"))
@@ -200,7 +197,10 @@ def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], r
         out.append("- ติดต่อและเดินทาง: " + " · ".join(_md(x) for x in contact))
     if loan := _lead(pages, "/pages/student-loan"):
         out.append(f"- {_md(loan[0])}")
-    out.append("")
+    # the quiz is long: last, so every fact above stays inside the first 6,000 characters
+    out += ["- ยังไม่รู้จะเรียนอะไร: แบบทดสอบหาคณะที่ใช่ 11 ข้อ ถามทั้งหมดในข้อความเดียว ให้ตอบ เช่น 1A 2B ... 11C "
+            f"แล้วให้ลิงก์ผล {base_url}/quiz?code=1A2B3C4D5A6C7B8A9D10B11C (ใส่คำตอบ ไม่เว้นวรรค) ห้ามแต่ง %",
+            *_quiz_compact(), ""]
     return out
 
 
@@ -278,6 +278,14 @@ def _quiz_guide(base_url: str, groups: list[tuple[Faculty, list[Program]]]) -> l
     return out
 
 
+def _link_lines(base_url: str) -> list[str]:
+    """Every page and file in one short block near the top, so a reader that stops early still finds them."""
+    pages = [("Sitemap", "/sitemap.xml"), ("ค่าเทอม", "/pages/fees"), ("ทุน", "/pages/scholarships"),
+             ("รอบรับสมัคร", "/admissions"), ("แบบทดสอบ", "/quiz"), ("สมัคร", "/apply"), ("ฉบับเต็ม", "/llms-full.txt"),
+             ("JSON", "/ai-index.json")]
+    return ["## ลิงก์หลัก", "", " · ".join(f"[{n}]({base_url}{u})" for n, u in pages), ""]
+
+
 def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[AdmissionRound],
                    pages: list[KbDocument], note: str = config.SAMPLE_DATA_NOTE, updated: str | None = None) -> str:
     groups = _open_programs(faculties)
@@ -285,6 +293,7 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
     out = [f"# {config.UNIVERSITY_NAME} ({config.UNIVERSITY_NAME_EN})", "",
            f"> ข้อมูลหลักสูตร ค่าเทอม รอบรับสมัคร ทุน และแบบทดสอบหาคณะ ปีการศึกษา {provenance.ACADEMIC_YEAR} "
            "สำหรับผู้ช่วย AI ตอบจากไฟล์นี้และแนบลิงก์", "", f"Last-Updated: {updated}", "",
+           *_link_lines(base_url),
            *_summary_lines(base_url, groups, rounds, updated, pages),
            f"หมายเหตุ: {note}", "",
            "## แหล่งที่มาและนโยบายข้อมูล", "",
