@@ -420,6 +420,8 @@ docker compose exec web python -m spu.manage import-catalog /path/catalog.json
 | ทั้งระบบบน server ของตัวเอง | Docker + Cloudflare Tunnel | [docs/deploy-cloudflare-tunnel.md](docs/deploy-cloudflare-tunnel.md) |
 | เชื่อมระบบรับสมัครจริง | สัญญา API | [docs/integration.md](docs/integration.md) |
 
+สำเนาสำรองสำหรับ search engine: Render แบบฟรีหลับตอนกลางคืน ถ้า Googlebot หรือ AI crawler มาตอนนั้น worker จะตอบด้วยสำเนาใน `web/public/_snapshot` (sitemap, robots, llms.txt และเนื้อหาทุกหน้าใน sitemap) แทนหน้าเปล่าหรือ 503 แล้วปลุก backend ต่อเบื้องหลัง หลังข้อมูลเปลี่ยนให้รัน `node scripts/snapshot-seo.mjs` แล้ว commit กับ deploy ใหม่
+
 ## MCP tools
 
 | tool | สิทธิ์ | หน้าที่ |
