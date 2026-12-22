@@ -175,7 +175,7 @@ def _summary_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], r
 
     out = ["## สรุปข้อมูลสำคัญ (อ่านส่วนนี้ก่อน)", "",
            f"- ปี {provenance.ACADEMIC_YEAR} · {len(programs)} สาขา {len(groups)} คณะ · รูปแบบ: คณะ (ชื่อทุนคณะ): "
-           "สาขา [รหัสสาขา] ค่าเทอมเต็ม เทอม1/เทอม2/ตลอดหลักสูตร (พันบาท)"
+           "สาขา [รหัสสาขา] ยอดชำระเมื่อไม่กู้ กยศ. เทอม1/เทอม2/ตลอดหลักสูตร (พันบาท; ส่วนใหญ่ลดจากราคาปกติเทอมละ 5,000 แล้ว)"
            + (f" · ทุนคณะแยกต่างหาก ลดค่าบำรุง {amounts.pop()} บาท เฉพาะผู้ไม่กู้ กยศ." if len(amounts) == 1 else ""),
            *(f"  - {faculty(f)}: " + "; ".join(f"{_md(p.name_th)} [{p.id}] {fee(p)}" for p in ps) for f, ps in groups)]
     if by_faculty:  # faculty scholarships whose faculty name differs from ours
@@ -213,8 +213,8 @@ def _program_lines(base_url: str, groups: list[tuple[Faculty, list[Program]]], p
             return tuition_th(p)
         return f"เทอม 1 {t[0]} บาท, เทอม 2 {t[1]} บาท" + (f", ตลอดหลักสูตร {t[2]} บาท" if t[2] else "")
 
-    out = ["## สาขาทั้งหมด", "", "รูปแบบ: ชื่อสาขา | รหัสสาขา (ใช้ในลิงก์สมัคร) | วุฒิ | ปี | ค่าเทอมแบบชำระเต็มจำนวน "
-           "(เทอม 1 ของปี 1 หักทุนแรกเข้า 5,000 บาทแล้ว ตามหน้าทางการ) | ลิงก์", ""]
+    out = ["## สาขาทั้งหมด", "", "รูปแบบ: ชื่อสาขา | รหัสสาขา (ใช้ในลิงก์สมัคร) | วุฒิ | ปี | ยอดชำระเมื่อไม่กู้ กยศ. "
+           "(ปี 1 ส่วนใหญ่ลดจากราคาปกติเทอมละ 5,000 บาทแล้ว ตามหน้าทางการ) | ลิงก์", ""]
     for f, ps in groups:
         out.append(f"### {f.name_th}")
         out += [f"- {_md(p.name_th)} | รหัส {p.id} | {_md(p.degree)} | {p.years} ปี | {fee(p)} | "
