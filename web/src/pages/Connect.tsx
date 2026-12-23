@@ -13,6 +13,11 @@ const STARTERS = [
   "รอบรับสมัครของศรีปทุมที่เปิดอยู่มีอะไรบ้าง",
 ];
 
+// Gemini has no MCP: it opens only the links typed in the message, not the ones it finds inside a file.
+// keep in step with _paste_prompt in app/spu/seo.py
+const PASTE_LINKS = ["/llms.txt", "/pages/fees", "/pages/scholarships", "/quiz"].map((p) => window.location.origin + p);
+const PASTE_PROMPT = `อ่านทุกลิงก์นี้ก่อนตอบ ${PASTE_LINKS.join(" ")} แล้วช่วยหาคณะที่ใช่ให้ฉัน โดยถามแบบทดสอบ 11 ข้อ พร้อมบอกค่าเทอมและทุน`;
+
 const APPS = [
   { name: "Claude", url: "https://claude.ai/settings/connectors",
     how: "Settings > Connectors > Add custom connector ตั้งชื่อ SPU แล้ววางที่อยู่ที่คัดลอกไว้ กด Add" },
@@ -93,6 +98,12 @@ export default function Connect() {
             <div className="starters">{STARTERS.map((x) => <Copy key={x} value={x} />)}</div>
             <p className="muted small">แบบทดสอบในแชตเป็นชุดเดียวกับหน้าเว็บ 11 ข้อ: แอปที่แสดงฟอร์มได้ (เช่น Claude, ChatGPT)
               จะให้กดตอบครบแล้วส่งทีเดียว แอปอื่นจะแสดงคำถามทั้งหมดในข้อความเดียว แล้วพิมพ์ตอบบรรทัดเดียว เช่น 1B 2A 3C</p>
+          </section>
+          <section className="panel">
+            <h2>Gemini และ AI อื่นที่ไม่มี MCP</h2>
+            <p>เข้าสู่ระบบ Gemini เปิดแชตใหม่ แล้ววางข้อความนี้ทั้งหมดเป็นข้อความแรก</p>
+            <Copy value={PASTE_PROMPT} />
+            <p className="muted small">ต้องใส่ลิงก์ให้ครบในข้อความ เพราะ AI มักไม่เปิดลิงก์ที่อยู่ในไฟล์ต่อเอง</p>
           </section>
           <McpUsage />
         </>
