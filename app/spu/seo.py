@@ -22,6 +22,7 @@ from .services import program_infos, round_dict
 
 SITE_NAME = "SPU AI Ready"
 DESC_CHARS = 160
+READ_CHARS = 6000  # how much of a page some AI readers take in before they stop
 NOINDEX = ("/me", "/login", "/register", "/applications/", "/admin/", "/quiz/result/", "/exec", "/forgot-password",
            "/reset-password", "/verify-email")
 THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
@@ -108,14 +109,16 @@ _FEE_TAIL = re.compile(r"\s*ค่าเทอมปีการศึกษา.
 
 
 def _program_links(programs: list[Program], terms: dict | None = None) -> str:
-    """One line per program. With the official fee table, the fees in full instead of a summary cut mid-sentence."""
+    """One line per program. With the official fee table, only the name and the fees: the whole list then fits in the
+    first 6,000 characters of the home page, and the summary is on the program page."""
     def line(p: Program) -> str:
-        t = (terms or {}).get(p.name_th)
-        fee = (f" · เทอม 1 {t[0]} บาท, เทอม 2 {t[1]} บาท" + (f", ตลอดหลักสูตร {t[2]} บาท" if t[2] else "")) if t else ""
-        about = _clip(_FEE_TAIL.sub("", p.summary or ""), 90 if t else 120)
-        return (f'<li><a href="/programs/{escape(p.slug)}">{escape(p.name_th)}</a> '
-                f"({escape(p.name_en)}): {escape(about)}{escape(fee)}</li>")
-    return "<ul>" + "".join(line(p) for p in programs) + "</ul>"
+        link = f'<li><a href="/programs/{escape(p.slug)}">{escape(p.name_th)}</a>'
+        if t := (terms or {}).get(p.name_th):
+            return f"{link} {escape(' / '.join(x for x in t if x))}</li>"
+        about = _clip(_FEE_TAIL.sub("", p.summary or ""), 120)
+        return f"{link} ({escape(p.name_en)}): {escape(about)}</li>"
+    note = "<p>ค่าเทอม (บาท): เทอม 1 / เทอม 2 / ตลอดหลักสูตร</p>" if terms else ""
+    return note + "<ul>" + "".join(line(p) for p in programs) + "</ul>"
 
 
 def _home_facts(programs: list[Program], n_faculties: int, rounds: list[AdmissionRound],
@@ -201,7 +204,9 @@ def _faq_html(faq: list[tuple[str, str]]) -> str:
     return "<h2>คำถามที่พบบ่อย</h2>" + "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in faq)
 
 
-_FEE_LINE = re.compile(r"^(.+?): เทอม 1 ([\d,]+) บาท, เทอม 2 ([\d,]+) บาท(?:, ตลอดหลักสูตรประมาณ ([\d,]+) บาท)?$")
+_FEE_LINE = re.compile(r"^(.+?): เทอม 1 ([\d,]+) บาท, เทอม 2 ([\d,]+) บาท(?:, ตลอดหลักสูตรประมาณ ([\d,]+) บาท)?"
+                       r"(?: \(ราคาปกติ (?:เทอม 1 ([\d,]+) บาท)?(?:, )?(?:เทอม 2 ([\d,]+) บาท)?\))?"
+                       r"(?: Summer ([\d,]+) บาท)?$")
 _URL = re.compile(r"(https?://[^\s<]+)")
 
 
@@ -210,24 +215,39 @@ def _linked(text: str) -> str:
     return _URL.sub(lambda m: f'<a href="{m.group(1)}">{m.group(1)}</a>', escape(text))
 
 
+def _short_answers_first(lines: list[str], limit: int = 400) -> list[str]:
+    """Move the short questions and answers of a long page up, right after its key facts ("- ..."), so that a reader
+    that stops early still gets them. Long answers (lists of programs) stay where they are."""
+    if sum(map(len, lines)) <= READ_CHARS:
+        return lines
+    lead = next((i for i, ln in enumerate(lines) if not ln.startswith("- ")), len(lines))
+    marks = [i for i, ln in enumerate(lines) if i >= lead and ln.endswith("?")]
+    moved: list[int] = []
+    for i, end in zip(marks, marks[1:] + [len(lines)]):
+        end = next((k for k in range(i, end) if lines[k].startswith("ที่มา:")), end)
+        if end > i + 1 and sum(len(x) for x in lines[i:end]) <= limit:
+            moved += range(i, end)
+    return lines[:lead] + [lines[i] for i in moved] + [x for i, x in enumerate(lines) if i >= lead and i not in moved]
+
+
 def _page_body(content: str, faq: list[tuple[str, str]]) -> str:
     """Info page text as HTML: a question and answer per section for the FAQ, a table for the tuition lines."""
     if faq:
         return "".join(f"<section><h2>{escape(q)}</h2><p>{_linked(a)}</p></section>" for q, a in faq)
     out, fees = [], []
-    for line in content.splitlines():
-        if not line.strip():
-            continue
-        m = _FEE_LINE.match(line.strip())
+    for line in _short_answers_first([ln.strip() for ln in content.splitlines() if ln.strip()]):
+        m = _FEE_LINE.match(line)
         if m:
             fees.append(m.groups())
             continue
         out.append(f"<p>{_linked(line)}</p>")
     if fees:
-        rows = "".join(f'<tr><th scope="row">{escape(n)}</th><td>{a}</td><td>{b}</td><td>{c or "–"}</td></tr>'
-                       for n, a, b, c in fees)
+        rows = "".join(f'<tr><th scope="row">{escape(n)}</th><td>{a}</td><td>{b}</td><td>{c or "–"}</td>'
+                       f'<td>{" / ".join(x for x in (na, nb) if x) or "–"}</td><td>{sm or "–"}</td></tr>'
+                       for n, a, b, c, na, nb, sm in fees)
         out.append('<table><thead><tr><th scope="col">หลักสูตร</th><th scope="col">ปี 1 เทอม 1 (บาท)</th>'
-                   '<th scope="col">ปี 1 เทอม 2 (บาท)</th><th scope="col">ตลอดหลักสูตรประมาณ (บาท)</th></tr></thead>'
+                   '<th scope="col">ปี 1 เทอม 2 (บาท)</th><th scope="col">ตลอดหลักสูตรประมาณ (บาท)</th>'
+                   '<th scope="col">ราคาปกติ เทอม 1 / 2</th><th scope="col">Summer</th></tr></thead>'
                    f"<tbody>{rows}</tbody></table>")
     return "".join(out)
 
