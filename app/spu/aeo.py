@@ -319,10 +319,15 @@ def build_llms_guide(base_url: str, faculties: list[Faculty], pages: list[KbDocu
 
 def build_llms_full(docs: list[KbDocument], base_url: str, note: str = config.SAMPLE_DATA_NOTE,
                     guide: list[str] | None = None) -> str:
-    parts = [f"# {config.UNIVERSITY_NAME} ข้อมูลฉบับเต็ม", "", f"หมายเหตุ: {note}", "", *(guide or [])]
+    """Everything in one file, for programs and AI that read long files. The raw copies of the university's own pages
+    (http addresses, kept for the chatbot) are left out: the same facts are in the pages written from them."""
+    parts = [f"# {config.UNIVERSITY_NAME} ข้อมูลฉบับเต็ม", "",
+             f"> ไฟล์นี้ยาว สำหรับโปรแกรมหรือ AI ที่อ่านไฟล์ยาวได้ ถ้าอ่านได้จำกัดให้ใช้สารบัญสั้น {base_url}/llms.txt "
+             "แล้วเปิดเฉพาะหน้าที่ต้องการ", "", f"หมายเหตุ: {note}", "", *(guide or [])]
     for d in docs:
-        src = d.url if d.url.startswith("http") else base_url + d.url
-        parts += [f"## {d.title}", f"ที่มา: {src}", f"อัปเดต: {_iso(d.updated_at)}", "", d.content.strip(), ""]
+        if d.url.startswith("http"):
+            continue
+        parts += [f"## {d.title}", f"ที่มา: {base_url}{d.url}", f"อัปเดต: {_iso(d.updated_at)}", "", d.content.strip(), ""]
     return "\n".join(parts)
 
 

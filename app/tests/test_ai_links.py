@@ -104,3 +104,15 @@ def test_llms_txt_fits_what_an_ai_reads_and_shortens_fees_before_links():
     more = aeo.build_llms_txt("https://x.test", catalog(118), [], [fees], updated="2026-12-18")
     assert len(more) <= aeo.LLMS_MAX_CHARS and "373.6" not in more
     assert all(f"/faculties/f{k})" in more for k in range(14)) and "/ai-index.json" in more
+
+
+def test_llms_full_leaves_out_raw_copies_and_points_to_the_short_index():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace as NS
+
+    day = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    docs = [NS(url="/pages/fees", title="ค่าเทอม", content="A", updated_at=day),
+            NS(url="https://www.spu.ac.th/term/", title="สำเนา", content="B", updated_at=day)]
+    txt = aeo.build_llms_full(docs, "https://x.test")
+    assert "https://x.test/pages/fees" in txt and "สำเนา" not in txt
+    assert "https://x.test/llms.txt" in txt[:400]
