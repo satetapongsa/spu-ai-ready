@@ -4,6 +4,7 @@ No database: pages are built from plain model objects through a small stand-in s
 without MCP reads them (plain HTML, no JavaScript) and compared with the same data the MCP tools return.
 """
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -140,7 +141,7 @@ def test_home_page_puts_key_facts_and_full_fees_before_the_long_lists():
     head = body[:programs]
     assert "2 สาขา 1 คณะ" in head and "02-558-6888" in head and "70,000 บาท/ปี" in head
     assert 'href="/sitemap.xml"' in head and 'href="/pages/fees"' in head and "รอบ 1 Portfolio" in head
-    assert "เทอม 1 40,700 บาท, เทอม 2 37,800 บาท, ตลอดหลักสูตร 373,600 บาท" in body  # whole, not cut with "…"
+    assert "40,700 / 37,800 / 373,600" in body  # whole, not cut with "…"
 
 
 def test_page_says_sample_when_never_synced():
@@ -202,6 +203,23 @@ def test_faq_page_is_questions_with_faqpage_schema():
 def test_fee_lines_become_a_table():
     body = seo._page_body("ค่าเทอมแบบชำระเต็มจำนวน\nวิทยาการคอมพิวเตอร์: เทอม 1 36,400 บาท, เทอม 2 28,000 บาท", [])
     assert "<table>" in body and "36,400" in body and "<script" not in body
+
+
+def test_fee_lines_with_regular_price_and_summer_are_table_rows_too():
+    lines = [f"หลักสูตรที่มีชื่อค่อนข้างยาวสำหรับทดสอบ {i}: เทอม 1 40,600 บาท, เทอม 2 37,600 บาท, ตลอดหลักสูตรประมาณ 362,000 บาท "
+             "(ราคาปกติ เทอม 1 45,600 บาท, เทอม 2 42,600 บาท) Summer 14,500 บาท" for i in range(47)]
+    body = seo._page_body("\n".join(lines), [])
+    assert body.count("<tr>") == 48 and "<p>" not in body
+    assert "<td>45,600 / 42,600</td><td>14,500</td>" in body
+    assert len(re.sub(r"<[^>]+>", " ", body)) < seo.READ_CHARS + 1500  # every program near the top, not cut halfway
+
+
+def test_long_page_shows_short_answers_before_the_long_list():
+    text = "\n".join(["- วงเงินสูงสุด 70,000 บาท/ปี", *["สาขาหนึ่ง 50,000"] * 500, "กู้ได้ที่ไหน?", "ยื่นผ่านระบบ DSL",
+                      "สาขาไหนได้บ้าง?", "ก" * 900, "ที่มา: https://www.spu.ac.th/studentloan/"])
+    body = seo._page_body(text, [])
+    assert body.find("70,000") < body.find("ยื่นผ่านระบบ DSL") < body.find("สาขาหนึ่ง") < body.find("สาขาไหนได้บ้าง")
+    assert body.count("ยื่นผ่านระบบ DSL") == 1 and body.count("สาขาหนึ่ง") == 500
 
 
 # --- AI discovery files ---------------------------------------------------------------------
