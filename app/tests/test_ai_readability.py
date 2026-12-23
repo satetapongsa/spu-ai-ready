@@ -232,9 +232,9 @@ def test_ai_index_lists_open_entities_with_urls_and_dates():
     assert data["academic_year"] == "2570" and data["datasets"]["sitemap"].endswith("/sitemap.xml")
 
 
-def test_llms_txt_states_the_source_policy():
-    _store, f, _cs, open_round, _old = _data()
-    text = aeo.build_llms_txt("https://example.test", [f], [open_round], [], "หมายเหตุทดสอบ")
+def test_llms_full_states_the_source_policy():
+    _store, f, _cs, _open, _old = _data()
+    text = "\n".join(aeo.build_llms_guide("https://example.test", [f], []))
     assert "แหล่งที่มาและนโยบายข้อมูล" in text and "/ai-index.json" in text and provenance.OFFICIAL_PAGES["tuition"] in text
 
 

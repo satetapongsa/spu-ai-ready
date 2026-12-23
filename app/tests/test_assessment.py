@@ -194,7 +194,7 @@ def test_quiz_result_next_steps_use_the_real_program_names(monkeypatch):
 
 def test_guide_next_step_offers_fixed_choices_toward_applying():
     from spu import mcp_server as m
-    from spu.aeo import build_llms_txt
+    from spu.aeo import build_llms_guide
     q = m.next_step_choices("after_quiz", "วิทยาการคอมพิวเตอร์", "เกม", program_id="computer-science")
     assert [c["label"] for c in q["choices"]] == ["เริ่มสมัครเรียนที่สาขานี้เลย", "ดูทุนที่ขอได้ของสาขานี้", "เทียบกับอันดับ 2"]
     assert q["choices"][0]["say"] == "เริ่มสมัครเรียนที่สาขาวิทยาการคอมพิวเตอร์เลย (slug: computer-science)"
@@ -210,7 +210,7 @@ def test_guide_next_step_offers_fixed_choices_toward_applying():
     assert m.NEXT_UI in {str(r.uri) for r in asyncio.run(m.mcp.list_resources())}
     assert "get_faculty_quiz at once" in m._INSTRUCTIONS and "guide_next_step" in m._INSTRUCTIONS
     assert "get_faculty_quiz" in asyncio.run(m.mcp.get_prompt("start")).messages[0].content.text
-    assert "ลงทะเบียนข้อมูลไว้ก่อน" in build_llms_txt("https://x.test", [], [], [])
+    assert any("ลงทะเบียนข้อมูลไว้ก่อน" in ln for ln in build_llms_guide("https://x.test", [], []))
 
 
 def test_scholarship_questions_and_other_choices_are_buttons():
