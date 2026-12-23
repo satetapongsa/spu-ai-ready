@@ -66,8 +66,10 @@ def main() -> int:
         ok(r.status_code == 200 and len(r.text) > 500, f"{name} is served ({len(r.text)} characters; used by "
                                                        "ChatGPT/Claude/Perplexity, Google ignores it)")
         if name == "llms.txt":
-            size = len(r.content)
-            ok(size <= 85_000, f"llms.txt is {size:,} bytes (Gemini would not open it at 110 KB; keep it under 85 KB)")
+            ok(len(r.text) <= 6000, f"llms.txt is {len(r.text):,} characters (some AI readers stop at about 6,000)")
+            links = sorted({u for u in re.findall(r"\]\((https?://[^)]+)\)", r.text) if u.startswith(SITE)})
+            dead = [u for u in links if c.get(u).status_code != 200]
+            ok(len(links) > 10 and not dead, f"all {len(links)} links in llms.txt open {dead or ''}")
 
     home = c.get(SITE + "/").text
     ok('name="google-site-verification"' in home, "Google Search Console verification tag on the home page")
