@@ -45,8 +45,8 @@ services:
         value: "8300"
       - key: EMBEDDED_WORKER            # free plans have no background worker; it runs inside the web process
         value: "true"
-      - key: SPU_SYNC_HOURS             # pull programs, tuition and TCAS rounds from www.spu.ac.th every 6 hours
-        value: "6"
+      - key: SPU_SYNC_HOURS             # pull programs, tuition and TCAS rounds from www.spu.ac.th every hour
+        value: "1"
       - key: SMTP_HOST                  # email for verification and password reset, e.g. smtp.gmail.com
         sync: false
       - key: SMTP_PORT
