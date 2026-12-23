@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import html as htmllib
+import json
 import logging
 import re
 import threading
@@ -31,7 +32,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import aeo, answers, config, provenance
 from .ingest import html_to_text
 from .knowledge import sync_program, upsert_document
-from .models import AdmissionRound, AeoFile, Application, Faculty, KbDocument, Program, ProgramSkill, utcnow
+from .models import ICT, AdmissionRound, AeoFile, Application, Faculty, KbDocument, Program, ProgramSkill, utcnow
 from .spu_catalog import CATALOG, FACULTY_EN
 
 log = logging.getLogger("spu.sync")
@@ -40,7 +41,6 @@ SOURCE = "https://www.spu.ac.th"
 API = f"{SOURCE}/wp-json/wp/v2/pages"
 MAX_BYTES = 6_000_000
 LOCK_ID = 42017  # Postgres advisory lock: one sync at a time across all processes
-ICT = timezone(timedelta(hours=7))
 MONTHS = {"ม.ค.": 1, "ก.พ.": 2, "มี.ค.": 3, "เม.ย.": 4, "พ.ค.": 5, "มิ.ย.": 6, "ก.ค.": 7, "ส.ค.": 8,
           "ก.ย.": 9, "ต.ค.": 10, "พ.ย.": 11, "ธ.ค.": 12}
 ROUND_KEYS = {1: ("Portfolio",), 2: ("Quota", "โควตา"), 3: ("Admission",), 4: ("Direct", "รับตรง")}
@@ -132,9 +132,29 @@ def _baht(s: str) -> int:
     return int(m.group(0).replace(",", "")) if m else 0
 
 
+def _json_fees(page: str) -> dict[str, SrcFee]:
+    """Rows of "D": [name, faculty, tags, [term 1, regular price, term 2, regular price, summer, whole course], ...]."""
+    m = re.search(r'<script[^>]*id="spu-term-data"[^>]*>(.*?)</script>', page, re.S)
+    if not m:
+        return {}
+    try:
+        data = json.loads(m[1])
+        if str(data["year"]) != provenance.ACADEMIC_YEAR:
+            raise SyncError(f"/term/ now shows academic year {data['year']}: tuition left as it was")
+        out = {}
+        for name, _fac, _tags, pay, *_ in data["D"]:
+            t1, t1_before, t2, t2_before, summer, total = (int(v or 0) for v in pay)
+            if t1:
+                out.setdefault(_text(name), SrcFee(t1, t2, total, t1_before, t2_before, summer))
+        return out
+    except (ValueError, KeyError, TypeError) as e:
+        raise SyncError(f"/term/ data has a new shape: {type(e).__name__}") from e
+
+
 def parse_fees(page: str) -> tuple[dict[str, SrcFee], dict[str, tuple[str, str]]]:
-    """Fee cards on /term/: per program the full-payment row; per faculty its English name and tag line."""
-    fees: dict[str, SrcFee] = {}
+    """Tuition on /term/ for a self-paying bachelor student. Since 22 Dec 2569 the page carries its numbers as JSON; the
+    fee cards used before that are still read, with each faculty's English name and tag line."""
+    fees = _json_fees(page)
     for art in re.findall(r'<article class="tu-major">(.*?)</article>', page, re.S):
         name = re.search(r'class="tu-mname">(.*?)</h4>', art, re.S)
         full = re.search(r'tu-row tu-full(.*?)(?=tu-row tu-loan|$)', art, re.S)
@@ -178,6 +198,7 @@ class SrcRound:
     close_at: datetime
     announce: str = ""
     confirm: str = ""
+    open_ended: bool = False  # "13 มี.ค. 70 เป็นต้นไป": no closing date given
 
 
 _DATE = re.compile(r"(\d{1,2})\s*(?:([ก-๙]{1,3}\.[ก-๙]{1,2}\.)\s*(\d{2,4})?)?")
@@ -217,14 +238,25 @@ def parse_period(s: str, today: datetime | None = None) -> tuple[datetime | None
 
 def _numbered(cell: str) -> str:
     """Cells list several dates as '<b>1</b>22 พ.ค. 70<br><b>2</b>27 พ.ค. 70' or '1) 7 มิ.ย. 70'."""
-    parts = [_text(x) for x in re.split(r"<br[^>]*>", cell) if _text(x)]
+    parts = [_text(x) for x in re.split(r"<br[^>]*>|(?=<span class=\"ln\")", cell) if _text(x)]
     return ", ".join(re.sub(r"^([1-9])\)?\s+(?=\d)", r"(\1) ", x) for x in parts)
+
+
+def _open_ended(s: str, announce: str) -> tuple[datetime, datetime] | None:
+    """'13 มี.ค. 70 เป็นต้นไป' has no last day. The round is kept until the day before its results are announced."""
+    day = r"(\d{1,2}\s*[ก-๙]{1,3}\.[ก-๙]{1,2}\.\s*\d{2,4})"
+    start, end = re.search(day + r"\s*เป็นต้นไป", s), re.search(day, announce)
+    if not start or not end:
+        return None
+    a, b = parse_period(f"{start[1]} – {start[1]}"), parse_period(f"{end[1]} – {end[1]}")
+    return (a[0], b[1] - timedelta(days=1)) if a and b and a[0] < b[1] else None
 
 
 def parse_rounds(page: str) -> list[SrcRound]:
     """TCAS calendar table on /tcas/: rows whose first cell is the round number 1-4."""
     out, seen = [], set()
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S):
+        row = re.sub(r"<sup\b.*?</sup>", "", row, flags=re.S)  # footnote numbers
         cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
         if len(cells) < 5:
             continue
@@ -233,12 +265,16 @@ def parse_rounds(page: str) -> list[SrcRound]:
             continue
         lines = [_text(x) for x in re.split(r"<br[^>]*>", cells[2]) if _text(x)]
         period = parse_period(" ".join(lines))
+        open_ended = not period
+        if open_ended:
+            period = _open_ended(" ".join(lines), _text(cells[3]))
         if not period:
             continue
         seen.add(int(no))
         channel = lines[0] if lines and not re.search(r"\d", lines[0]) else ""
-        out.append(SrcRound(int(no), _text(cells[1]), channel, period[0], period[1], _numbered(cells[3]),
-                            _numbered(cells[4])))
+        name = _text(re.sub(r'<span class="sm">.*?</span>', "", cells[1], flags=re.S))  # without the "open now" badge
+        out.append(SrcRound(int(no), name, channel, period[0], period[1], _numbered(cells[3]), _numbered(cells[4]),
+                            open_ended))
     return sorted(out, key=lambda r: r.no)
 
 
@@ -342,7 +378,7 @@ def apply_rounds(s: Session, rounds: list[SrcRound], report: Report) -> None:
     taken = set()
     now = utcnow()
     for r in rounds:
-        name = f"รอบ {r.no} {r.name}"
+        name = f"รอบ {r.no} {r.name}" + (" (ไม่ระบุวันปิดรับ)" if r.open_ended else "")
         keys = ROUND_KEYS.get(r.no, (r.name,))
         row = next((x for x in existing if x.id not in taken and any(k.lower() in x.name.lower() for k in keys)), None)
         if row is None:
@@ -353,7 +389,8 @@ def apply_rounds(s: Session, rounds: list[SrcRound], report: Report) -> None:
         row.name, row.year = name[:120], r.close_at.year
         row.open_at, row.close_at = opened.astimezone(timezone.utc), r.close_at.astimezone(timezone.utc)
         parts = [f"สมัครผ่าน {r.channel}" if r.channel else "", f"ประกาศผล {r.announce}" if r.announce else "",
-                 f"ยืนยันสิทธิ์ {r.confirm}" if r.confirm else ""]
+                 f"ยืนยันสิทธิ์ {r.confirm}" if r.confirm else "",
+                 "มหาวิทยาลัยไม่ได้ระบุวันปิดรับ วันสิ้นสุดที่แสดงคือวันก่อนประกาศผล" if r.open_ended else ""]
         row.requirements = " · ".join(x for x in parts if x)
         s.flush()
         taken.add(row.id)
@@ -471,7 +508,7 @@ def apply_pages(s: Session, pages: dict[str, SourcePage], programs: list[SrcProg
     if rows:
         _page_doc(s, "/pages/fees", f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR}",
                   "ยอดชำระต่อเทอมของผู้ไม่กู้ กยศ. ปี 1 (ส่วนใหญ่ลดจากราคาปกติเทอมละ 5,000 บาทแล้ว ตามตารางของมหาวิทยาลัย) "
-                  "(เลือกกู้ กยศ. ชำระขั้นต่ำ 4,000 บาท หรือชำระบางส่วน 15,000 บาทได้)\n"
+                  "(เลือกกู้ กยศ. ชำระขั้นต่ำ 4,000 หรือ 7,000 บาทตามสาขา หรือชำระบางส่วน 15,000 บาทได้)\n"
                   + "\n".join(rows) + f"\nที่มา: {SOURCE}/term/", report)
     if "scholarships" in pages:
         _t, body = html_to_text(pages["scholarships"].html)
@@ -492,6 +529,8 @@ def sync(s: Session, fetcher=fetch) -> Report:
     programs = parse_programs(pages["bachelor"].html)
     fees, fac_info = parse_fees(pages["term"].html)
     rounds = parse_rounds(pages["tcas"].html)
+    if sum(fee_for(p.name, fees) is not None for p in programs) < len(programs) / 2:
+        raise SyncError(f"only {len(fees)} tuition rows found: page layout changed? database left as it was")
     extras = fetch_extras(fetcher)
     report = Report()
     before = _public_fingerprint(s)

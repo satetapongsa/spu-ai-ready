@@ -1,7 +1,10 @@
 """Parsers for the university website pages (small snippets in the same markup as www.spu.ac.th)."""
-from datetime import datetime
+from datetime import datetime, timezone
 
-from spu import spu_sync
+import pytest
+
+from spu import aeo, answers, seo, spu_sync
+from spu.models import ict
 from spu.spu_catalog import CATALOG
 
 PROGRAMS_HTML = """
@@ -115,3 +118,46 @@ def test_an_optional_page_that_fails_is_skipped():
         return spu_sync.SourcePage(slug, f"{spu_sync.SOURCE}/{slug}/", "", "<p>x</p>")
     got = spu_sync.fetch_extras(fetcher)
     assert "map" not in got and "studentloan" in got and len(got) == len(spu_sync.EXTRA_SOURCES) - 1
+
+
+def test_parse_fees_from_the_json_page():
+    page = ('<script type="application/json" id="spu-term-data">{"year":"2570","D":[["วิศวกรรมคอมพิวเตอร์","informatics",'
+            '"code",[40700,45700,37800,42800,15300,373600],[2,70000,4000,8500,15300,93600],0],["Game (GDA)","gda","",'
+            '[169000,null,165000,null,null,1319600],0,0]]}</script>')
+    fees, _ = spu_sync.parse_fees(page)
+    eng, gda = fees["วิศวกรรมคอมพิวเตอร์"], fees["Game (GDA)"]
+    assert (eng.term1, eng.term1_before, eng.term2, eng.term2_before, eng.summer, eng.total) == (
+        40700, 45700, 37800, 42800, 15300, 373600)
+    assert (gda.term1, gda.term1_before, gda.term2, gda.total, gda.summer) == (169000, 0, 165000, 1319600, 0)
+    for bad in (page.replace("2570", "2571"), page.replace('"D"', '"X"'), page.replace("40700,", "")):
+        with pytest.raises(spu_sync.SyncError):
+            spu_sync.parse_fees(bad)
+
+
+def test_sync_stops_before_writing_when_the_fees_are_gone():
+    pages = {"bachelor": PROGRAMS_HTML, "term": "<p>new layout</p>", "tcas": TCAS_HTML, "scholarships": ""}
+    with pytest.raises(spu_sync.SyncError, match="tuition"):
+        spu_sync.sync(None, lambda slug: spu_sync.SourcePage(slug, "", "", pages[slug]))
+
+
+def test_round_without_a_closing_date_is_kept_and_marked():
+    html = ('<tr><td class="no">1</td><td class="fm">Portfolio<span class="sm">ศรีปทุมเปิดรับอยู่</span></td>'
+            '<td>มหาวิทยาลัยกำหนด<br><b>15 ส.ค. 69 – 15 ม.ค. 70</b></td><td>10 มี.ค. 70</td><td>10–11 มี.ค. 70</td></tr>'
+            '<tr><td>2</td><td>Quota</td><td>มหาวิทยาลัยกำหนด<br><b>13 มี.ค. 70 เป็นต้นไป</b></td><td>3 พ.ค. 70</td>'
+            '<td>3–4 พ.ค. 70</td></tr>'
+            '<tr><td>4</td><td>Direct Admission <sup>3</sup></td><td>ระบบ<br><b>29 พ.ค. – 15 มิ.ย. 70</b></td>'
+            '<td><span class="ln"><span class="nn">1</span>7 มิ.ย. 70</span><span class="ln"><span class="nn">2</span>18 มิ.ย. 70'
+            '</span></td><td>-</td></tr>')
+    one, two, four = spu_sync.parse_rounds(html)
+    assert one.name == "Portfolio" and not one.open_ended
+    assert two.open_ended and two.open_at.date() == datetime(2027, 3, 13).date()
+    assert two.close_at.date() == datetime(2027, 5, 2).date()
+    assert four.name == "Direct Admission" and four.announce == "(1) 7 มิ.ย. 70, (2) 18 มิ.ย. 70"
+
+
+def test_dates_are_shown_in_thai_time():
+    opens = datetime(2026, 8, 14, 17, tzinfo=timezone.utc)  # 15 Aug 00:00 in Thailand
+    assert aeo._th(opens) == answers._th_date(opens) == seo._date(opens) == "15 ส.ค. 2569"
+    assert aeo._th_range(datetime(2027, 5, 6, 17, tzinfo=timezone.utc), datetime(2027, 5, 13, 16, 59, tzinfo=timezone.utc)
+                         ) == "7 พ.ค.-13 พ.ค. 2570"
+    assert ict(opens).isoformat() == "2026-08-15T00:00:00+07:00"

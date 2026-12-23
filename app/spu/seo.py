@@ -17,7 +17,7 @@ from . import aeo, answers, config, provenance
 from . import match as matcher
 from .assessment import AnswerError
 from .knowledge import tuition_th
-from .models import AdmissionRound, Faculty, KbDocument, Program
+from .models import AdmissionRound, Faculty, KbDocument, Program, ict
 from .services import program_infos, round_dict
 
 SITE_NAME = "SPU AI Ready"
@@ -47,6 +47,7 @@ def _clip(text: str, n: int = DESC_CHARS) -> str:
 
 
 def _date(dt) -> str:
+    dt = ict(dt)
     return f"{dt.day} {THAI_MONTHS[dt.month - 1]} {dt.year + 543}"
 
 
@@ -82,7 +83,7 @@ _STATE_TH = {"open": "เปิดรับอยู่", "upcoming": "ยัง
 
 
 def _time(dt) -> str:
-    return f'<time datetime="{dt.isoformat()}">{_date(dt)}</time>'
+    return f'<time datetime="{ict(dt).isoformat()}">{_date(dt)}</time>'
 
 
 def _sources_html(st: dict, urls: list[str], updated=None) -> str:
@@ -566,7 +567,7 @@ def _page_seo(s: Session, path: str) -> dict:
         desc = (f"รอบรับสมัครนักศึกษาใหม่ของ{uni} "
                 + (f"ตอนนี้เปิด{' '.join(now_open)} " if now_open else "") + "พร้อมคุณสมบัติและวันเปิดปิดรับสมัคร")
         events = [{"@context": "https://schema.org", "@type": "Event", "name": f"{r.name} {uni}",
-                   "startDate": r.open_at.isoformat(), "endDate": r.close_at.isoformat(), "description": r.requirements,
+                   "startDate": ict(r.open_at).isoformat(), "endDate": ict(r.close_at).isoformat(), "description": r.requirements,
                    "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
                    "location": {"@type": "VirtualLocation", "url": f"{base}/admissions"},
                    "organizer": {"@type": "CollegeOrUniversity", "name": uni, "url": base}} for r in rounds]

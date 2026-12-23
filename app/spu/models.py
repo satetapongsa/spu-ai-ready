@@ -1,7 +1,7 @@
 """Tables. Group 1 = public university data, group 2 = knowledge base, group 3 = personal data and logs."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
 
@@ -16,6 +16,14 @@ from .embedding import DIM
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+ICT = timezone(timedelta(hours=7))  # Thai time
+
+
+def ict(dt: datetime) -> datetime:
+    """The same moment in Thai time. The database gives UTC, where a round that opens on 15 Aug 00:00 is still 14 Aug."""
+    return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).astimezone(ICT)
 
 
 TS = DateTime(timezone=True)

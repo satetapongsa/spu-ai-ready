@@ -13,7 +13,7 @@ from . import config
 from .integrations.admissions import get_backend
 from . import assessment as quiz
 from .models import (AccessToken, AdmissionRound, Application, ApplicationDocument, Assessment, AuditLog, Consent,
-                     EmailToken, Faculty, OAuthCode, OAuthRefreshToken, OutboxEvent, Program, User, utcnow)
+                     EmailToken, Faculty, OAuthCode, OAuthRefreshToken, OutboxEvent, Program, User, utcnow, ict)
 from . import apply_form
 from .recommend import ProgramProfile, recommend
 from .security import new_token, token_hash
@@ -372,8 +372,8 @@ def program_dict(p: Program) -> dict:
 def round_dict(r: AdmissionRound) -> dict:
     now = utcnow()
     state = "open" if r.open_at <= now <= r.close_at else ("upcoming" if now < r.open_at else "closed")
-    return {"id": r.id, "name": r.name, "year": r.year, "open_at": r.open_at.isoformat().replace("+00:00", "Z"),
-            "close_at": r.close_at.isoformat().replace("+00:00", "Z"), "state": state, "requirements": r.requirements}
+    return {"id": r.id, "name": r.name, "year": r.year, "open_at": ict(r.open_at).isoformat(),
+            "close_at": ict(r.close_at).isoformat(), "state": state, "requirements": r.requirements}
 
 
 # --- application documents (proof files 1-4) ---------------------------------------------

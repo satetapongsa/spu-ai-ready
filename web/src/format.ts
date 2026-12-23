@@ -3,8 +3,8 @@ const MONTHS = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. �
 export const baht = (n: number) => n.toLocaleString("th-TH", { maximumFractionDigits: 0 });
 
 export function thDate(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
+  const d = new Date(new Date(iso).getTime() + 7 * 3600_000); // the Thai calendar day, wherever the browser is
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
 }
 
 export const ROUND_STATE: Record<string, string> = { open: "เปิดรับสมัคร", upcoming: "เร็วๆ นี้", closed: "ปิดรับแล้ว" };

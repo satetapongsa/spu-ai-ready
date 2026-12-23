@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import config
 from .knowledge import upsert_document
-from .models import AdmissionRound, Faculty, KbDocument
+from .models import AdmissionRound, Faculty, KbDocument, ict
 from .provenance import ACADEMIC_YEAR, OFFICIAL_PAGES, SCHOLARSHIP_GPAX_RULE
 
 FAQ_URL = "/pages/faq"
@@ -24,6 +24,7 @@ _Q, _A = "ถาม: ", "ตอบ: "
 
 
 def _th_date(dt: datetime) -> str:
+    dt = ict(dt)
     return f"{dt.day} {_MONTHS[dt.month - 1]} {dt.year + 543}"
 
 
@@ -111,7 +112,7 @@ def build_faq(faculties: list[Faculty], rounds: list[AdmissionRound], pages: set
                     f"{_baht(hi.tuition_per_term)} THB depending on the program. Source: {OFFICIAL_PAGES['tuition']}"))
     if rounds:
         out.append((f"When can I apply to {config.UNIVERSITY_NAME_EN}?",
-                    " ".join(f"{r.name}: {r.open_at:%Y-%m-%d} to {r.close_at:%Y-%m-%d}." for r in rounds)
+                    " ".join(f"{r.name}: {ict(r.open_at):%Y-%m-%d} to {ict(r.close_at):%Y-%m-%d}." for r in rounds)
                     + f" Current status: {site}/admissions. Source: {OFFICIAL_PAGES['admissions']}"))
     return out
 

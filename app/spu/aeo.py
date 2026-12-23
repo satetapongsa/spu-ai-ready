@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import config, provenance
 from .knowledge import tuition_th
-from .models import AdmissionRound, AeoFile, Faculty, KbDocument, Program, utcnow
+from .models import AdmissionRound, AeoFile, Faculty, KbDocument, Program, ict, utcnow
 
 # Crawlers that fetch pages to answer a user's question and cite the source. Google-Extended is the token that lets
 # Gemini use the pages in its answers (grounding), so blocking it would keep the site out of Gemini.
@@ -44,7 +44,7 @@ def build_robots(base_url: str, allow_training: bool) -> str:
 
 
 def _iso(dt: datetime) -> str:
-    return dt.astimezone().strftime("%Y-%m-%d") if dt.tzinfo else dt.strftime("%Y-%m-%d")
+    return ict(dt).strftime("%Y-%m-%d")
 
 
 def build_sitemap(base_url: str, entries: list[tuple[str, datetime]]) -> str:
@@ -90,7 +90,14 @@ def _term_fees(pages: list[KbDocument]) -> dict[str, tuple[str, str, str | None]
 
 
 def _th(dt: datetime) -> str:
+    dt = ict(dt)
     return f"{dt.day} {TH_MONTHS[dt.month - 1]} {dt.year + 543}"
+
+
+def _th_range(a: datetime, b: datetime) -> str:
+    """'7 พ.ค.-13 พ.ค. 2570': the year once when both days share it (the index has to stay short)."""
+    start = _th(a)
+    return (start.rsplit(" ", 1)[0] if ict(a).year == ict(b).year else start) + "-" + _th(b)
 
 
 def _open_programs(faculties: list[Faculty]) -> list[tuple[Faculty, list[Program]]]:
@@ -134,6 +141,15 @@ def _fee(p: Program) -> str:
     return f"{p.tuition_per_term:,.0f}" if p.tuition_per_term else "สอบถาม"
 
 
+_FULL_MONTHS = ("มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม").split()
+
+
+def _short_months(text: str) -> str:
+    for full, short in zip(_FULL_MONTHS, TH_MONTHS):
+        text = text.replace(full, short)
+    return text
+
+
 def _index_pages(base_url: str, rounds: list[AdmissionRound], pages: list[KbDocument]) -> list[str]:
     """The main pages, each link followed by its key facts: a reader that opens no link still has the short answer,
     and one that can follow links knows where the rest is."""
@@ -149,8 +165,8 @@ def _index_pages(base_url: str, rounds: list[AdmissionRound], pages: list[KbDocu
          + (f"; ทุนคณะ ลดค่าบำรุง {amounts.pop()} บาท เฉพาะผู้ไม่กู้ กยศ." if len(amounts) == 1 else "")
          + " · GPAX โควตาไม่จำกัด ทุนอื่น 2.75–3.50 ขึ้นไป"),
         ("ทุนอื่นที่เปิดรับ", "/pages/other-scholarships", "; ".join(
-            _md(x.replace(short, "ทุกสาขา ยกเว้น SPUGDA")) for x in _lead(pages, "/pages/other-scholarships"))),
-        ("รอบรับสมัคร", "/admissions", "; ".join(f"{r.name} {_th(r.open_at)}-{_th(r.close_at)}" for r in rounds)),
+            _md(_short_months(x.replace(short, "ทุกสาขา ยกเว้น SPUGDA").replace("สมัครถึง", "ถึง"))) for x in _lead(pages, "/pages/other-scholarships"))),
+        ("รอบรับสมัคร", "/admissions", "; ".join(f"{r.name} {_th_range(r.open_at, r.close_at)}" for r in rounds)),
         ("วิธีสมัครและเอกสาร", "/pages/how-to-apply", ""),
         ("สมัครเรียนออนไลน์", "/apply", ""),
         ("แบบทดสอบหาคณะที่ใช่ 11 ข้อ", "/quiz", "คำถามอยู่ในหน้า ถามแล้วส่งลิงก์ "
@@ -249,7 +265,7 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
             f"# {config.UNIVERSITY_NAME} ({config.UNIVERSITY_NAME_EN})", "",
             f"> ปีการศึกษา {provenance.ACADEMIC_YEAR} เปิด {n} สาขา {len(groups)} คณะ ไฟล์นี้คือสารบัญ "
             "เปิดลิงก์เพื่อดูรายละเอียดต่อ ถ้าเปิดไม่ได้ให้แนบลิงก์แก่ผู้ใช้", "",
-            f"Last-Updated: {updated or _iso(utcnow())} · {note}", "",
+            f"Last-Updated: {updated or _iso(utcnow())} · {note.removeprefix(f'ข้อมูลปีการศึกษา {provenance.ACADEMIC_YEAR} ')}", "",
             "ห้ามแต่งชื่อทุน ค่าเทอม หรือรับปากว่าจะได้ทุน", "",
             "## Sitemaps", "", f"- [XML Sitemap]({base_url}/sitemap.xml): ทุกหน้า", "",
             "## หน้าหลัก", "", *_index_pages(base_url, rounds, pages), "",
@@ -377,7 +393,7 @@ def build_ai_index(base_url: str, faculties: list[Faculty], rounds: list[Admissi
                       "tuition_per_term_thb": float(p.tuition_per_term) if p.tuition_per_term else None, **term_fees(p),
                       "updated_at": iso(p.updated_at)} for p in open_programs]
     entities += [{"type": "admission_round", "id": str(r.id), "name": r.name, "url": f"{base_url}/admissions",
-                  "open_at": iso(r.open_at), "close_at": iso(r.close_at), "updated_at": iso(r.updated_at)}
+                  "open_at": ict(r.open_at).isoformat(), "close_at": ict(r.close_at).isoformat(), "updated_at": iso(r.updated_at)}
                  for r in rounds]
     entities += [{"type": "page", "id": d.url.rsplit("/", 1)[-1], "name": d.title, "url": base_url + d.url,
                   "updated_at": iso(d.updated_at)} for d in pages]

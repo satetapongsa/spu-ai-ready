@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..accounts import session_stamp
-from ..models import User
+from ..models import User, ict
 from ..security import client_ip_from, limiter
 
 BASE = Path(__file__).parent
@@ -26,12 +26,13 @@ def baht(v) -> str:
 
 
 def thdate(dt) -> str:
+    dt = dt and ict(dt)
     months = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split()
     return f"{dt.day} {months[dt.month - 1]} {dt.year + 543}" if dt else "-"
 
 
 def thdatetime(dt) -> str:
-    return f"{thdate(dt)} {dt:%H:%M} UTC" if dt else "-"
+    return f"{thdate(dt)} {ict(dt):%H:%M} น." if dt else "-"
 
 
 templates.env.filters.update(baht=baht, thdate=thdate, thdatetime=thdatetime)
