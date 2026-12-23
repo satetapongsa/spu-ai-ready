@@ -151,6 +151,18 @@ def _json_fees(page: str) -> dict[str, SrcFee]:
         raise SyncError(f"/term/ data has a new shape: {type(e).__name__}") from e
 
 
+def graduate_fee_lines(page: str) -> list[str]:
+    """Master's and doctoral tuition from the same JSON ("GR"). Extra facts: a changed shape gives none, not an error."""
+    m = re.search(r'<script[^>]*id="spu-term-data"[^>]*>(.*?)</script>', page, re.S)
+    try:
+        return [f"{_text(level)} {_text(name)}" + (f" ({_text(majors)})" if majors else "")
+                + f": ตลอดหลักสูตร {int(total):,} บาท, {int(credits)} หน่วยกิต, เรียน{_text(days)}"
+                for level, _fac, name, majors, days, credits, total in json.loads(m[1])["GR"]] if m else []
+    except (ValueError, KeyError, TypeError):
+        log.warning("graduate tuition skipped: new data shape")
+        return []
+
+
 def parse_fees(page: str) -> tuple[dict[str, SrcFee], dict[str, tuple[str, str]]]:
     """Tuition on /term/ for a self-paying bachelor student. Since 22 Dec 2569 the page carries its numbers as JSON; the
     fee cards used before that are still read, with each faculty's English name and tag line."""
@@ -509,7 +521,7 @@ def apply_pages(s: Session, pages: dict[str, SourcePage], programs: list[SrcProg
         _page_doc(s, "/pages/fees", f"ค่าเทอมปีการศึกษา {provenance.ACADEMIC_YEAR}",
                   "ยอดชำระต่อเทอมของผู้ไม่กู้ กยศ. ปี 1 (ส่วนใหญ่ลดจากราคาปกติเทอมละ 5,000 บาทแล้ว ตามตารางของมหาวิทยาลัย) "
                   "(เลือกกู้ กยศ. ชำระขั้นต่ำ 4,000 หรือ 7,000 บาทตามสาขา หรือชำระบางส่วน 15,000 บาทได้)\n"
-                  + "\n".join(rows) + f"\nที่มา: {SOURCE}/term/", report)
+                  + "\n".join(rows + graduate_fee_lines(pages["term"].html)) + f"\nที่มา: {SOURCE}/term/", report)
     if "scholarships" in pages:
         _t, body = html_to_text(pages["scholarships"].html)
         start = body.find("ทุนการศึกษา มหาวิทยาลัยศรีปทุม ปีการศึกษา")

@@ -134,6 +134,14 @@ def test_parse_fees_from_the_json_page():
             spu_sync.parse_fees(bad)
 
 
+def test_graduate_fees_become_lines_and_never_stop_the_sync():
+    page = ('<script type="application/json" id="spu-term-data">{"GR":[["ปริญญาโท","gm","บริหารธุรกิจมหาบัณฑิต",'
+            '"การตลาดดิจิทัล","เสาร์-อาทิตย์",36,220000]]}</script>')
+    assert spu_sync.graduate_fee_lines(page) == [
+        "ปริญญาโท บริหารธุรกิจมหาบัณฑิต (การตลาดดิจิทัล): ตลอดหลักสูตร 220,000 บาท, 36 หน่วยกิต, เรียนเสาร์-อาทิตย์"]
+    assert spu_sync.graduate_fee_lines(page.replace("36,", "")) == spu_sync.graduate_fee_lines("<p>x</p>") == []
+
+
 def test_sync_stops_before_writing_when_the_fees_are_gone():
     pages = {"bachelor": PROGRAMS_HTML, "term": "<p>new layout</p>", "tcas": TCAS_HTML, "scholarships": ""}
     with pytest.raises(spu_sync.SyncError, match="tuition"):

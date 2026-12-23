@@ -160,7 +160,7 @@ def _index_pages(base_url: str, rounds: list[AdmissionRound], pages: list[KbDocu
     short = "ทุกคณะ/สาขาวิชา (ยกเว้น SPU The Global Design Academy (SPUGDA))"
     grants = "; ".join(_md(g) for g in general) if general else ", ".join(SCHOLARSHIPS[1:])
     items = [
-        ("ค่าเทอมทุกสาขา", "/pages/fees", "ราคาปกติ ส่วนลด และ Summer"),
+        ("ค่าเทอมทุกสาขา", "/pages/fees", "ราคาปกติ Summer และ ป.โท-เอก"),
         ("ทุนการศึกษา", "/pages/scholarships", grants
          + (f"; ทุนคณะ ลดค่าบำรุง {amounts.pop()} บาท เฉพาะผู้ไม่กู้ กยศ." if len(amounts) == 1 else "")
          + " · GPAX โควตาไม่จำกัด ทุนอื่น 2.75–3.50 ขึ้นไป"),
