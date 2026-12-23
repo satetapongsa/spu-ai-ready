@@ -153,7 +153,7 @@ def _index_pages(base_url: str, rounds: list[AdmissionRound], pages: list[KbDocu
         ("รอบรับสมัคร", "/admissions", "; ".join(f"{r.name} {_th(r.open_at)}-{_th(r.close_at)}" for r in rounds)),
         ("วิธีสมัครและเอกสาร", "/pages/how-to-apply", ""),
         ("สมัครเรียนออนไลน์", "/apply", ""),
-        ("แบบทดสอบหาคณะที่ใช่ 11 ข้อ", "/quiz", "คำถามอยู่ในหน้า ถามครบแล้วส่งลิงก์ "
+        ("แบบทดสอบหาคณะที่ใช่ 11 ข้อ", "/quiz", "คำถามอยู่ในหน้า ถามแล้วส่งลิงก์ "
          "/quiz?code=1A2B...11C ห้ามแต่ง % เอง"),
         ("กู้ยืม กยศ.", "/pages/student-loan", "".join(_md(x).removeprefix("กยศ. ") for x in _lead(pages, "/pages/student-loan")[:1])),
         ("ติดต่อและการเดินทาง", "/pages/contact", " · ".join(_md(x) for x in _lead(pages, "/pages/contact"))),
@@ -248,10 +248,10 @@ def build_llms_txt(base_url: str, faculties: list[Faculty], rounds: list[Admissi
         txt = "\n".join([
             f"# {config.UNIVERSITY_NAME} ({config.UNIVERSITY_NAME_EN})", "",
             f"> ปีการศึกษา {provenance.ACADEMIC_YEAR} เปิด {n} สาขา {len(groups)} คณะ ไฟล์นี้คือสารบัญ "
-            "ตอบพร้อมแนบลิงก์ และเปิดลิงก์เพื่อดูรายละเอียด", "",
+            "เปิดลิงก์เพื่อดูรายละเอียดต่อ ถ้าเปิดไม่ได้ให้แนบลิงก์แก่ผู้ใช้", "",
             f"Last-Updated: {updated or _iso(utcnow())} · {note}", "",
             "ห้ามแต่งชื่อทุน ค่าเทอม หรือรับปากว่าจะได้ทุน", "",
-            "## Sitemaps", "", f"- [XML Sitemap]({base_url}/sitemap.xml): ทุกหน้าของเว็บนี้", "",
+            "## Sitemaps", "", f"- [XML Sitemap]({base_url}/sitemap.xml): ทุกหน้า", "",
             "## หน้าหลัก", "", *_index_pages(base_url, rounds, pages), "",
             "## คณะและสาขา", "",
             *([f"ตัวเลข = ค่าเทอมเมื่อไม่กู้ กยศ. หน่วยพันบาท: {fees[detail]}", ""] if detail else []),
