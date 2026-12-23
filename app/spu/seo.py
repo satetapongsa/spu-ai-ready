@@ -329,6 +329,13 @@ def _quiz_html(base: str) -> str:
             + "".join(parts))
 
 
+def _paste_prompt() -> str:
+    """The message to paste into an AI app without MCP. Gemini opens the links the user types in the first message, but
+    not the ones it finds inside a file unless Google has indexed them, so every page it needs is listed here."""
+    links = " ".join(config.SITE_URL + p for p in ("/llms.txt", "/pages/fees", "/pages/scholarships", "/quiz"))
+    return f"อ่านทุกลิงก์นี้ก่อนตอบ {links} แล้วช่วยหาคณะที่ใช่ให้ฉัน โดยถามแบบทดสอบ 11 ข้อ พร้อมบอกค่าเทอมและทุน"
+
+
 def _connect_html() -> str:
     return ("<h2>ChatGPT และ Claude (ต่อ MCP)</h2><ol>"
             "<li>ในแอป AI เลือกเพิ่ม connector หรือ MCP server แบบ URL</li>"
@@ -338,6 +345,7 @@ def _connect_html() -> str:
             "<h2>Gemini และ AI อื่นที่ไม่มี MCP</h2><p>AI จะอ่านหน้าเว็บนี้แทน ข้อมูลหลักสูตร ค่าเล่าเรียน ทุน "
             'และรอบรับสมัครอยู่ในหน้า HTML ทุกหน้า แบบทดสอบทั้ง 11 ข้ออยู่ที่<a href="/quiz">หน้าแบบทดสอบ</a> '
             'สรุปทั้งเว็บสำหรับ AI อยู่ที่ <a href="/llms.txt">llms.txt</a> และ <a href="/ai-index.json">ai-index.json</a></p>'
+            f"<p>วางข้อความนี้ในแชตใหม่: <code>{escape(_paste_prompt())}</code></p>"
             "<h2>ข้อมูลที่ไม่ขอในแชต</h2><p>ไม่ขอเลขบัตรประชาชนหรือรหัสผ่านในแชต ผู้สมัครกดยืนยันส่งใบสมัครเอง</p>")
 
 
@@ -353,10 +361,10 @@ def _home_about(uni: str) -> list[tuple[str, str, str]]:
              "สร้างบัญชีเฉพาะตอนกรอกใบสมัคร")
     ai_plain = (f"ChatGPT และ Claude: เพิ่ม MCP server {config.MCP_PUBLIC_URL} (วิธีอยู่ที่ {config.SITE_URL}/connect) "
                 f"Gemini และ AI อื่น: ส่งลิงก์ {config.SITE_URL}/llms.txt ให้ AI อ่าน "
-                "ในไฟล์มีสาขา ค่าเทอม ทุน รอบรับสมัคร และแบบทดสอบ 11 ข้อ")
+                f"ในไฟล์มีสาขา ค่าเทอม ทุน และรอบรับสมัคร ถ้าจะทำแบบทดสอบ 11 ข้อให้ส่งลิงก์ {config.SITE_URL}/quiz ไปพร้อมกัน")
     ai_html = (f'ChatGPT และ Claude: เพิ่ม MCP server <code>{escape(config.MCP_PUBLIC_URL)}</code> '
                '(ดู<a href="/connect">วิธีเชื่อม AI</a>) · Gemini และ AI อื่น: ส่งลิงก์ <a href="/llms.txt">llms.txt</a> '
-               'ให้ AI อ่าน ในไฟล์มีสาขา ค่าเทอม ทุน รอบรับสมัคร และ<a href="/quiz">แบบทดสอบ 11 ข้อ</a>')
+               'ให้ AI อ่าน ในไฟล์มีสาขา ค่าเทอม ทุน และรอบรับสมัคร ถ้าจะทำแบบทดสอบให้ส่งลิงก์<a href="/quiz">แบบทดสอบ 11 ข้อ</a>ไปพร้อมกัน')
     return [(f"{SITE_NAME} คืออะไร", escape(what).replace(escape(official), f'<a href="{official}">{official}</a>'), what),
             ("ต้องเข้าสู่ระบบไหม", escape(login), login),
             ("ใช้กับ ChatGPT, Claude หรือ Gemini ได้อย่างไร", ai_html, ai_plain)]

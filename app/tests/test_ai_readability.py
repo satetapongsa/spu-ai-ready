@@ -321,6 +321,9 @@ def test_home_page_says_what_the_site_is_and_how_ai_reaches_it():
     assert provenance.OFFICIAL_SITE in what and "ยังไม่ใช่เว็บไซต์ทางการ" in what
     assert "ไม่ต้องเข้าสู่ระบบ" in login
     assert config.MCP_PUBLIC_URL in ai and "/llms.txt" in ai and "/connect" in ai
+    assert "/quiz" in ai
+    prompt = seo._paste_prompt()
+    assert all(config.SITE_URL + p in prompt for p in ("/llms.txt", "/pages/fees", "/pages/scholarships", "/quiz"))
     assert '<a href="/connect">' in html[2][1] and '<a href="/llms.txt">' in html[2][1]
 
 
