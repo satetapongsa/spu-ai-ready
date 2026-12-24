@@ -6,7 +6,7 @@
  * code change; "keep_vars" in wrangler.jsonc stops a deploy from removing them. Every setting is optional:
  *   WAKE_ENABLED   "on" | "off"                            default on
  *   WAKE_URLS      service addresses, comma separated      default BACKEND_URL
- *   WAKE_HOURS     Thai time, "8-20" or "0-24" (all day)   default 8-20
+ *   WAKE_HOURS     Thai time, "8-17" or "0-24" (all day)   default 8-17
  *   WAKE_DAYS      "all" | "weekdays" | "mon,tue,..."      default all
  *   WAKE_EVERY_MIN 5, 10 or 15 (Render sleeps after 15)    default 10
  */
@@ -30,7 +30,7 @@ export function wakePlan(env: WakeEnv): WakePlan {
   const urls = (env.WAKE_URLS?.trim() ? env.WAKE_URLS : env.BACKEND_URL ?? "")
     .split(",").map((u) => u.trim().replace(/\/+$/, "")).filter(validBackend).slice(0, MAX_URLS);
   const h = /^(\d{1,2})\s*-\s*(\d{1,2})$/.exec(env.WAKE_HOURS?.trim() ?? "");
-  const [from, to] = h && +h[1] < +h[2] && +h[2] <= 24 ? [+h[1], +h[2]] : [8, 20];
+  const [from, to] = h && +h[1] < +h[2] && +h[2] <= 24 ? [+h[1], +h[2]] : [8, 17];
   const d = (env.WAKE_DAYS ?? "all").trim().toLowerCase();
   let days = d === "weekdays" ? [1, 2, 3, 4, 5]
     : d === "all" || !d ? [0, 1, 2, 3, 4, 5, 6] : d.split(",").map((x) => DAY_NAMES.indexOf(x.trim().slice(0, 3)));
