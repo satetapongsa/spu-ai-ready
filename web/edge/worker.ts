@@ -2,6 +2,7 @@
  * Cloudflare Worker entry (wrangler.jsonc at the repo root). API calls and AEO files are forwarded to the
  * backend on Render; app pages get their SEO tags written in at the edge (seo.ts); files come from static assets.
  */
+import { fallback, isDown } from "./fallback";
 import { geoBeacon } from "./geo";
 import { isProxied, proxy, SEO_FILES, seoFile } from "./proxy";
 import { isPage, renderPage } from "./seo";
@@ -25,7 +26,15 @@ export default {
       geoBeacon(request, path, env.BACKEND_URL, env.EDGE_KEY, ctx);
       return seoFile(request, env.BACKEND_URL, ctx, env.ASSETS);
     }
-    if (isProxied(path)) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
+    if (isProxied(path)) {
+      if (!path.startsWith("/api/")) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
+      try {
+        const res = await proxy(request, env.BACKEND_URL, env.EDGE_KEY);
+        return isDown(res) ? fallback(request, env.ASSETS) : res;
+      } catch {
+        return fallback(request, env.ASSETS);
+      }
+    }
     // IndexNow proves the site owns the key by serving it at /<key>.txt
     if (env.INDEXNOW_KEY && /^[a-f0-9]{32}$/.test(env.INDEXNOW_KEY) && path === `/${env.INDEXNOW_KEY}.txt`) {
       return new Response(env.INDEXNOW_KEY, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
