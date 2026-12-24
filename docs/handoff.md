@@ -110,7 +110,7 @@
 | ชั้น | เทคโนโลยี | โค้ด | รันที่ |
 |---|---|---|---|
 | หน้าเว็บ | React 19, TypeScript, Vite, React Router | [web/src](../web/src) | Cloudflare Workers (static assets) |
-| Edge | Cloudflare Worker: ใส่ SEO ต่อหน้า, ส่งต่อ `/api/*` และไฟล์ AEO ไปหลังบ้าน, ตัวปลุก (cron) เรียก `spu-web` ช่วง 8:00-17:00 น. | [web/edge](../web/edge) | Cloudflare |
+| Edge | Cloudflare Worker: ใส่ SEO ต่อหน้า, ส่งต่อ `/api/*` และไฟล์ AEO ไปหลังบ้าน, ตัวปลุก (cron) เรียก `spu-web` และ MCP สาธารณะ ช่วง 8:00-17:00 น. | [web/edge](../web/edge) | Cloudflare |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic, Jinja2 | [app/spu/web](../app/spu/web) | Render (Docker, Singapore) |
 | MCP | MCP Python SDK 1.30 (FastMCP), Streamable HTTP, OAuth 2.1 + PKCE, MCP Apps (`ui://`) | [app/spu/mcp_server.py](../app/spu/mcp_server.py) | Render: 3 endpoint จากโค้ดชุดเดียว |
 | ฐานข้อมูล | PostgreSQL 16 + pgvector (ค้นตามความหมาย) + pg_trgm (ค้นคำไทย) | [app/spu/models.py](../app/spu/models.py), [app/migrations](../app/migrations) | Neon (Singapore) |

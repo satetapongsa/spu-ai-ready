@@ -49,7 +49,7 @@ Program pages link to their faculty and to the other programs of the same facult
 
 ## Staying indexed when Render sleeps
 
-- One pinger only: the Worker's cron (`web/edge/wake.ts`) pings the backend every 10 minutes, 08:00-17:00 Thai time
+- One pinger only: the Worker's cron (`web/edge/wake.ts`) pings the backend and the public MCP server every 10 minutes, 08:00-17:00 Thai time
   by default; hours, days, interval and services are `WAKE_*` variables in the Cloudflare dashboard. Do not add an
   outside monitor on the Render services: it uses up the free instance hours and Render suspends them.
 - The Worker keeps the last good SEO answer for each page in memory and serves it when the backend is slow, then
