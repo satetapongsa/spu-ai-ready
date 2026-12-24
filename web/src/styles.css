@@ -697,3 +697,20 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
 .checks li { margin: 8px 0; }
 .tag.closed { background: var(--warn-soft); color: var(--warn); }
 @media (max-width: 720px) { .geo .stats { grid-template-columns: 1fr 1fr; } }
+
+/* long information pages shown as steps and cards */
+.info-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); align-items: start; }
+.info-card { margin: 0; overflow-wrap: anywhere; }
+.info-card.wide { grid-column: 1 / -1; }
+.info-card h3, .info-steps h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.info-card p { margin: 0 0 8px; }
+.info-card ol, .info-card ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.info-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.info-steps li { display: flex; gap: 14px; margin: 0; }
+.info-steps p { margin: 0; }
+.info-num { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+.info-price { margin: 0; display: grid; gap: 6px; }
+.info-price div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.info-price dt { color: var(--muted); } .info-price dd { margin: 0; font-weight: 700; text-align: right; }
+.info-search { display: grid; gap: 4px; font-weight: 700; max-width: 420px; margin: 12px 0; }
+.info-faq { margin-bottom: 10px; } .info-faq summary { cursor: pointer; font-weight: 700; } .info-faq p { margin: 10px 0 0; }
