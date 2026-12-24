@@ -45,6 +45,23 @@ function WakeBanner() {
   );
 }
 
+/** Shown once any answer came from the saved copy because the backend is down. */
+function FallbackBanner() {
+  const [savedAt, setSavedAt] = useState("");
+  useEffect(() => {
+    const on = (e: Event) => setSavedAt((e as CustomEvent<string>).detail);
+    window.addEventListener("api-fallback", on);
+    return () => window.removeEventListener("api-fallback", on);
+  }, []);
+  if (!savedAt) return null;
+  return (
+    <div className="wake" role="status">
+      กำลังแสดงข้อมูลสำรอง ณ วันที่ {new Date(savedAt).toLocaleDateString("th-TH", { dateStyle: "long" })}
+      {" "}ระบบสมัครเรียน แชต AI และการเข้าสู่ระบบหยุดให้บริการชั่วคราว
+    </div>
+  );
+}
+
 export default function Layout() {
   const { user, set, can_manage } = useSession();
   const navigate = useNavigate();
@@ -115,6 +132,7 @@ export default function Layout() {
         </nav>
       </header>
       <WakeBanner />
+      <FallbackBanner />
       <main id="main" className="wrap">
         <Outlet />
       </main>

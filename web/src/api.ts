@@ -60,6 +60,8 @@ async function send<T>(path: string, init: { method?: string; body?: unknown }):
       credentials: "same-origin",
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
+    const savedAt = res.headers.get("x-spu-fallback"); // the edge worker answered from its saved copy
+    if (savedAt) window.dispatchEvent(new CustomEvent("api-fallback", { detail: savedAt }));
     const body = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
     if (!res.ok) throw new ApiError(res.status, messageOf(body, res.status));
     return body as T;
