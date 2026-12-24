@@ -28,11 +28,12 @@ export default {
     }
     if (isProxied(path)) {
       if (!path.startsWith("/api/")) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
+      const copy = request.clone(); // proxy() uses up the body; the fallback may still need it
       try {
         const res = await proxy(request, env.BACKEND_URL, env.EDGE_KEY);
-        return isDown(res) ? fallback(request, env.ASSETS) : res;
+        return isDown(res) ? fallback(copy, env.ASSETS) : res;
       } catch {
-        return fallback(request, env.ASSETS);
+        return fallback(copy, env.ASSETS);
       }
     }
     // IndexNow proves the site owns the key by serving it at /<key>.txt
