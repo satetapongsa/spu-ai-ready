@@ -4,12 +4,13 @@
  */
 import { fallback, isDown } from "./fallback";
 import { geoBeacon } from "./geo";
+import { PENDING_PATH, pendingApplication, type PendingEnv } from "./pending";
 import { isProxied, proxy, SEO_FILES, seoFile } from "./proxy";
 import { isPage, renderPage } from "./seo";
 import { SNAPSHOT_PREFIX } from "./snapshot";
 import { wake, type WakeEnv } from "./wake";
 
-interface Env extends WakeEnv {
+interface Env extends WakeEnv, PendingEnv {
   BACKEND_URL: string;
   EDGE_KEY?: string; // secret shared with the backend (wrangler secret put EDGE_KEY); proves the client IP header
   GOOGLE_SITE_VERIFICATION?: string; // Search Console "HTML tag" code (public value)
@@ -26,6 +27,7 @@ export default {
       geoBeacon(request, path, env.BACKEND_URL, env.EDGE_KEY, ctx);
       return seoFile(request, env.BACKEND_URL, ctx, env.ASSETS);
     }
+    if (path === PENDING_PATH) return pendingApplication(request, env); // handled here, never forwarded
     if (isProxied(path)) {
       if (!path.startsWith("/api/")) return proxy(request, env.BACKEND_URL, env.EDGE_KEY);
       const copy = request.clone(); // proxy() uses up the body; the fallback may still need it
