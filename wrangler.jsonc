@@ -14,6 +14,8 @@
   "vars": {
     // public address of the backend (spu-web on Render); not a secret
     "BACKEND_URL": "https://spu-web-ezwc.onrender.com",
+    // kept awake 8:00-17:00 Thai time (web/edge/wake.ts); a third service would pass Render's 750 free hours
+    "WAKE_URLS": "https://spu-web-ezwc.onrender.com,https://spu-mcp.onrender.com",
     // public values: IndexNow key (same as INDEXNOW_KEY on Render) and the Search Console "HTML tag" code
     "INDEXNOW_KEY": "8cc1db00eb5628817a57b4b7bd713c75",
     "GOOGLE_SITE_VERIFICATION": "-xJrQRzqP3rmX1IY_leQP4xWgkQvwxYh7T-ao4zPKXA"
