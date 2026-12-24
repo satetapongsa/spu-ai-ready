@@ -8,7 +8,6 @@ export default function Apply() {
   return (
     <section className="card apply-page">
       <h1>สมัครเรียน</h1>
-      <p className="muted">กรอกฟอร์มเดียว ได้ทั้งบัญชีผู้สมัครและใบสมัคร แล้วแนบเอกสารต่อได้ทันที</p>
       <ApplyFlow programId={program} roundId={round} />
     </section>
   );

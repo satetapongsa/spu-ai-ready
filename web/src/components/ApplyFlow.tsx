@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import PendingApply from "./PendingApply";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError, type Application, type DocSlot, type Faculty, type FormSchema, type FormValues, type Round,
          type User } from "../api";
@@ -92,6 +93,8 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
       .catch(() => undefined);
   }, [schema, session.ready, session.user, loadedFor, pick.program, pick.round]);
 
+  // backend down: the form definition cannot load, so take contact details and keep them for later
+  if (data && schemaError?.status === 503) return <PendingApply faculties={data.faculties} programId={programId} />;
   if (!session.ready || !data || !schema) return error || schemaError ? <ErrorBox error={(error || schemaError)!} /> : <Loading />;
 
   async function run(fn: () => Promise<void>) {
@@ -187,6 +190,7 @@ export default function ApplyFlow({ programId, roundId }: { programId?: number; 
 
   return (
     <>
+      <p className="muted">กรอกฟอร์มเดียว ได้ทั้งบัญชีผู้สมัครและใบสมัคร แล้วแนบเอกสารต่อได้ทันที</p>
       <Steps now={0} />
       {!session.user && (
         <div className="seg" role="tablist" aria-label="บัญชีผู้สมัคร">
