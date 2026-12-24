@@ -3,10 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError, type User } from "../api";
 import { ErrorBox } from "../components/Status";
 import { useSession } from "../session";
+import { nextPath } from "../nextPath";
 
-function nextPath(raw: string | null): string {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/me";
-}
 
 export function Login() {
   const { set } = useSession();
