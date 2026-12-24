@@ -94,7 +94,9 @@ code { font-size: .9em; background: var(--grey-soft); padding: 1px 6px; border-r
 }
 .wake { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 8px 20px;
   background: var(--warn-soft); color: var(--warn); font-size: .92rem; }
-main { min-height: 60vh; padding-top: 8px; padding-bottom: 56px; }
+/* short pages: the footer stays on the bottom edge of the window */
+#root { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+main { flex: 1 0 auto; width: 100%; box-sizing: border-box; padding-top: 8px; padding-bottom: 24px; }
 .foot { border-top: 1px solid var(--line); background: var(--paper); padding: 8px 0; font-size: .72rem; color: var(--muted); }
 .foot-line { margin: 0 auto; line-height: 1.5; text-align: center; }
 .foot-line a { color: inherit; }
