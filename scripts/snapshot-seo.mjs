@@ -73,4 +73,27 @@ for (const path of paths) {
   await save(`pages/${nameOf(path)}.json`, { ...seo, site_url: res.headers.get("x-spu-site-url") });
   pages++;
 }
-console.log(`snapshot: ${FILES.length} files, ${pages} of ${paths.length} pages -> web/public/_snapshot`);
+// public read-only API answers, shown by the site while the backend is down (web/edge/fallback.ts)
+let savedAt = new Date().toISOString();
+let api = 0;
+async function saveApi(name) {
+  const data = await (await get(`${backend}/api/v1/${name}`)).json();
+  await save(`pages/api/${name}.json`, { saved_at: savedAt, data });
+  api++;
+  return data;
+}
+
+const home = await (await get(`${backend}/api/v1/home`)).json();
+savedAt = home.source?.synced_at ?? savedAt; // the date shown is when the data was read, not when it was copied
+await saveApi("home");
+const info = await saveApi("admissions");
+await saveApi("connect");
+for (const faculty of home.faculties) {
+  if (NAME.test(faculty.slug)) await saveApi(`faculties/${faculty.slug}`);
+  for (const p of faculty.programs) if (NAME.test(p.slug)) await saveApi(`programs/${p.slug}`);
+}
+for (const path of new Set([...paths, ...info.pages.map((p) => p.url)])) {
+  const name = path.replace(/^\//, "");
+  if (name.startsWith("pages/") && NAME.test(name)) await saveApi(name);
+}
+console.log(`snapshot: ${FILES.length} files, ${pages} of ${paths.length} pages, ${api} API answers -> web/public/_snapshot`);
