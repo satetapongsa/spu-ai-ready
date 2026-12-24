@@ -113,6 +113,6 @@ def render(request: Request, name: str, user: User | None = None, status_code: i
 
 def safe_next(path: str | None) -> str:
     """Only allow local redirects after login (no open redirect)."""
-    if path and path.startswith("/") and not path.startswith("//") and "\\" not in path:
+    if path and path.startswith("/") and not path.startswith("//") and "\\" not in path and path.isprintable():
         return path
     return "/me"
