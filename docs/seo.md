@@ -49,9 +49,9 @@ Program pages link to their faculty and to the other programs of the same facult
 
 ## Staying indexed when Render sleeps
 
-- UptimeRobot calls `/healthz` (GET or HEAD) on all three Render services every 5 minutes.
-- Backup: the Worker's cron (`web/edge/wake.ts`) pings the backend every 10 minutes, 08:00-20:00 Thai time by default;
-  hours, days, interval and services are `WAKE_*` variables in the Cloudflare dashboard.
+- One pinger only: the Worker's cron (`web/edge/wake.ts`) pings the backend every 10 minutes, 08:00-17:00 Thai time
+  by default; hours, days, interval and services are `WAKE_*` variables in the Cloudflare dashboard. Do not add an
+  outside monitor on the Render services: it uses up the free instance hours and Render suspends them.
 - The Worker keeps the last good SEO answer for each page in memory and serves it when the backend is slow, then
   refreshes it in the background.
 - The Search Console tag comes from the Worker config (`GOOGLE_SITE_VERIFICATION` in `wrangler.jsonc`), so
