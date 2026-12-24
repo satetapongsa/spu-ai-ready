@@ -56,8 +56,9 @@ function FallbackBanner() {
   if (!savedAt) return null;
   return (
     <div className="wake" role="status">
-      กำลังแสดงข้อมูลสำรอง ณ วันที่ {new Date(savedAt).toLocaleDateString("th-TH", { dateStyle: "long" })}
-      {" "}ระบบสมัครเรียน แชต AI และการเข้าสู่ระบบหยุดให้บริการชั่วคราว
+      อยู่ระหว่างปรับปรุงระบบ: ข้อมูลหลักสูตรและการรับสมัคร ณ วันที่
+      {" "}{new Date(savedAt).toLocaleDateString("th-TH", { dateStyle: "long" })} และแบบทดสอบใช้งานได้ตามปกติ
+      ส่วนการสมัครเรียน แชต AI และการเข้าสู่ระบบจะกลับมาให้บริการโดยเร็ว
     </div>
   );
 }

@@ -29,8 +29,8 @@ function messageOf(body: unknown, status: number): string {
   if (b?.error?.message) return b.error.message;
   if (typeof b?.detail === "string") return b.detail;
   if (status === 422) return "ข้อมูลที่กรอกไม่ถูกต้อง";
-  if (status === 429) return "ส่งคำขอถี่เกินไป กรุณารอสักครู่";
-  return "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง";
+  if (status === 429) return "ขณะนี้มีผู้ใช้งานจำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่";
+  return "ขออภัยในความไม่สะดวก ระบบยังไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง";
 }
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
