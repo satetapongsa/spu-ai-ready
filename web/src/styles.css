@@ -252,6 +252,14 @@ label.check input { width: auto; }
    the keyboard is open (.typing, sizes from visualViewport in Chat.tsx). */
 #root:has(> main.chat-main) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 main.chat-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+/* the menu stays on the chat page, as one low line so the conversation keeps the room */
+#root:has(> main.chat-main) .services-row { padding-top: 6px; padding-bottom: 6px; }
+@media (min-width: 601px) {
+  #root:has(> main.chat-main) .services-row { gap: clamp(4px, 1.5vw, 20px); }
+  #root:has(> main.chat-main) .svc { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; padding: 3px 10px; }
+  #root:has(> main.chat-main) .svc-ico { width: 30px; height: 30px; border-radius: 9px; }
+  #root:has(> main.chat-main) .svc-ico svg { width: 17px; height: 17px; }
+}
 .chat-shell { --column: max(16px, calc((100% - 820px) / 2)); flex: 1; min-height: 0; display: flex;
   flex-direction: column; background: var(--bg); }
 .chat-shell.typing { position: fixed; z-index: 30; left: 0; right: 0; top: var(--vv-top, 0); height: var(--vv-h, 100dvh); }
@@ -520,7 +528,7 @@ label.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
   .top-search { padding: 0 12px; border-radius: 12px; }
   .top-search input { padding: 8px 0; font-size: 16px; } /* 16px stops iOS zooming in */
 
-  .services-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 8px 8px 6px; }
+  .services-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 8px 6px 6px; }
   .svc { min-width: 0; gap: 4px; padding: 4px 0 6px; font-size: .72rem; line-height: 1.25; border-radius: 10px; }
   .svc > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .svc-ico { width: 36px; height: 36px; border-radius: 10px; }

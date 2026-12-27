@@ -1,5 +1,6 @@
 /** Small line icons drawn on a 24px grid (stroke follows the text color). */
 const PATHS: Record<string, string> = {
+  home: "M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10",
   book: "M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19v-5",
   cap: "M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5",

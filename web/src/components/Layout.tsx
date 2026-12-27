@@ -7,9 +7,10 @@ import { useSession } from "../session";
 
 // each menu item has an icon and a tint, like the service row of the university's e-Student site
 const NAV: [string, string, IconName, string][] = [
+  ["/", "หน้าแรก", "home", "teal"],
   ["/quiz", "หาคณะที่ใช่", "star", "purple"],
   ["/programs", "หลักสูตร", "book", "blue"],
-  ["/admissions", "รอบรับสมัคร", "calendar", "pink"],
+  ["/admissions", "รอบสมัคร", "calendar", "pink"],
   ["/chat", "ถาม AI", "chat", "green"],
   ["/apply", "สมัครเรียน", "user", "amber"],
 ];
@@ -67,7 +68,7 @@ export default function Layout() {
   const { user, set, can_manage } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const chat = pathname === "/chat"; // the chat takes the whole window: no menu row, no footer
+  const chat = pathname === "/chat"; // the chat takes the whole window: slimmer menu row, no footer
   const [q, setQ] = useState("");
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -122,18 +123,16 @@ export default function Layout() {
             )}
           </div>
         </div>
-        {!chat && (
-          <nav className="services" aria-label="เมนูหลัก">
-            <div className="wrap services-row">
-              {NAV.map(([to, label, icon, tint]) => (
-                <NavLink key={to} to={to} end={to === "/"} className={`svc tint-${tint}`}>
-                  <span className="svc-ico"><Icon name={icon} /></span>
-                  <span>{label}</span>
-                </NavLink>
-              ))}
-            </div>
-          </nav>
-        )}
+        <nav className="services" aria-label="เมนูหลัก">
+          <div className="wrap services-row">
+            {NAV.map(([to, label, icon, tint]) => (
+              <NavLink key={to} to={to} end={to === "/"} className={`svc tint-${tint}`}>
+                <span className="svc-ico"><Icon name={icon} /></span>
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </div>
+        </nav>
       </header>
       <WakeBanner />
       <FallbackBanner />
