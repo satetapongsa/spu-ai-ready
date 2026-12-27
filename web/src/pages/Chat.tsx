@@ -107,7 +107,7 @@ export default function Chat() {
     setBusy(true);
     try {
       const r = await api<{ answer: string; sources: Source[]; mode: string }>("/api/chat", { body: { message: q, history } });
-      setLlm(r.mode === "llm");
+      setLlm(r.mode !== "search"); // "search" = the model is off or failed
       setMsgs((m) => [...m, { role: "assistant", content: r.answer, sources: r.sources }]);
     } catch (e) {
       setMsgs((m) => [...m, { role: "assistant", content: (e as ApiError).message, error: true }]);
@@ -215,6 +215,7 @@ export default function Chat() {
                   onMouseDown={(e) => e.preventDefault()}><Icon name="send" size={18} /></button>
         </form>
         {llm === false && <p className="chat-note">ตอนนี้ระบบตอบอัตโนมัติไม่พร้อม จึงแสดงข้อมูลที่ค้นเจอแทน</p>}
+        <p className="chat-note">คำถามอาจถูกส่งให้บริการ AI ภายนอกเพื่อเรียบเรียงคำตอบ อย่าพิมพ์ข้อมูลส่วนตัว</p>
       </div>
     </section>
   );
