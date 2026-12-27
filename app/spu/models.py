@@ -123,6 +123,25 @@ class AiVisit(Base):
     count: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class AiAnswer(Base):
+    """GEO: an answer an AI app gave to one of the standard questions, pasted by an admin and scored when saved."""
+    __tablename__ = "ai_answers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    asked_on: Mapped[date] = mapped_column(Date, index=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(40), default="")
+    mode: Mapped[str] = mapped_column(String(10))  # no_mcp | mcp
+    question_id: Mapped[str] = mapped_column(String(8), index=True)
+    answer: Mapped[str] = mapped_column(Text)
+    mentions_spu: Mapped[bool] = mapped_column(Boolean, default=False)
+    cites_official: Mapped[bool] = mapped_column(Boolean, default=False)
+    cites_ours: Mapped[bool] = mapped_column(Boolean, default=False)
+    baht_checked: Mapped[int] = mapped_column(Integer, default=0)
+    baht_correct: Mapped[int] = mapped_column(Integer, default=0)
+    competitors: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
 # --- 3. people, applications, logs ---------------------------------------------
 class User(Base):
     __tablename__ = "users"

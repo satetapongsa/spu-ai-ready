@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import config
-from .models import AiVisit
+from .models import AiVisit, KbDocument, Program
 
 # --- traffic: who is reading -------------------------------------------------------------------
 # user agent token -> (name, kind). kind: ai_search (fetches pages to answer and cite), ai_user (fetches a page a
@@ -148,6 +148,7 @@ class Score:
     baht_checked: int
     baht_correct: int
     competitors: list[str]
+    cites_ours: bool = False  # the link points to this platform, not only to the university site
 
     @property
     def facts_ok(self) -> bool | None:
@@ -167,8 +168,9 @@ def score_answer(answer: str, known_baht: set[int]) -> Score:
     figures = [int(m.replace(",", "")) for m in _BAHT.findall(answer or "")]
     figures = [f for f in figures if f >= 1000]  # fees, not years or counts
     comp = [name for name, keys in COMPETITORS.items() if any(k.lower() in (answer or "").lower() for k in (name, *keys))]
+    ours = urlsplit(config.SITE_URL).netloc.lower()
     return Score(bool(_SPU.search(answer or "")), bool(cited), cited, len(figures),
-                 sum(1 for f in figures if f in known_baht), comp)
+                 sum(1 for f in figures if f in known_baht), comp, any(urlsplit(u).netloc.lower() == ours for u in cited))
 
 
 def known_figures(programs, fee_text: str = "") -> set[int]:
@@ -178,12 +180,63 @@ def known_figures(programs, fee_text: str = "") -> set[int]:
     return out
 
 
+# the apps an answer can be recorded from
+PROVIDERS = ("ChatGPT", "Gemini", "Claude", "Perplexity", "Copilot", "อื่นๆ")
+QUESTION_TOPIC = {qid: topic for qid, _lang, _text, topic in QUESTIONS}
+GAP_SCORE = 0.35  # below this, the best page for a question is too weak to answer it
+
+
+def known_for(question_id: str, tuition: set[int], published: set[int]) -> set[int]:
+    """Fee questions accept tuition figures only; other questions may also quote scholarship or loan amounts."""
+    return tuition if QUESTION_TOPIC.get(question_id) == "tuition" else published
+
+
+def figure_sets(s: Session) -> tuple[set[int], set[int]]:
+    """(tuition figures, every figure on a public page) as published right now."""
+    programs = list(s.scalars(select(Program).where(Program.is_open.is_(True))))
+    docs = dict(s.execute(select(KbDocument.url, KbDocument.content).where(KbDocument.is_public.is_(True))).all())
+    tuition = known_figures(programs, docs.get("/pages/fees", ""))
+    return tuition, tuition | known_figures([], " ".join(docs.values()))
+
+
+def content_gaps(s: Session) -> list[dict]:
+    """Ask the site's own search every question that names the university: a weak best page means a missing page."""
+    from .knowledge import search
+
+    out = []
+    for qid, _lang, text, topic in QUESTIONS:
+        if topic == "discovery":
+            continue  # questions that do not name the university: measured only through AI answers
+        hits = search(s, text, 1)
+        best = hits[0] if hits else None
+        out.append({"id": qid, "question": text, "best_url": best.url if best else None,
+                    "score": best.score if best else 0.0, "gap": not best or best.score < GAP_SCORE})
+    return out
+
+
+def summarize(rows: list[dict]) -> list[dict]:
+    """Counts per app and mode from scored answers. Only counts: the page turns them into percentages."""
+    out: dict[tuple[str, str], dict] = {}
+    for r in rows:
+        key = (r["provider"], r["mode"])
+        acc = out.setdefault(key, {"provider": key[0], "mode": key[1], "answers": 0, "mentions_spu": 0,
+                                   "cites_official": 0, "cites_ours": 0, "baht_checked": 0, "baht_correct": 0,
+                                   "competitors": 0})
+        acc["answers"] += 1
+        for field in ("mentions_spu", "cites_official", "cites_ours"):
+            acc[field] += bool(r[field])
+        acc["baht_checked"] += r["baht_checked"]
+        acc["baht_correct"] += r["baht_correct"]
+        acc["competitors"] += bool(r["competitors"])
+    return [out[k] for k in sorted(out)]
+
+
 def _rate(n: int, d: int) -> str:
     return f"{n}/{d} ({100 * n / d:.0f}%)" if d else "no data"
 
 
 def report(observations: list[dict], known_baht: set[int], gaps: list[dict] | None = None,
-           traffic: dict | None = None) -> str:
+           traffic: dict | None = None, published: set[int] | None = None) -> str:
     """Markdown GEO visibility and content gap report. Only what was observed or measured is counted."""
     lines = ["# GEO visibility report", "",
              "Measured = counted from requests. Observed = answers copied from AI apps for the fixed question set.",
@@ -210,7 +263,9 @@ def report(observations: list[dict], known_baht: set[int], gaps: list[dict] | No
                   "competitor mentioned |", "|---|---|---|---|---|---|---|"]
     for prov, mode in providers:
         rows = [o for o in observations if o.get("provider", "?") == prov and o.get("mode", "no_mcp") == mode]
-        scores = [score_answer(o.get("answer", ""), known_baht) for o in rows]
+        scores = [score_answer(o.get("answer", ""), known_for(o.get("question_id", ""), known_baht,
+                                                              known_baht if published is None else published))
+                  for o in rows]
         for o, sc in zip(rows, scores):
             by_q.setdefault(o.get("question_id", "?"), []).append((o, sc))
         checked = sum(sc.baht_checked for sc in scores)

@@ -1,5 +1,7 @@
 """GEO: who reads the site, and how AI answers about the university are scored. No database."""
-from spu import geo
+import pytest
+
+from spu import aeo_audit, config, geo
 
 
 def test_crawlers_and_ai_referrals_are_told_apart():
@@ -51,3 +53,52 @@ def test_question_set_covers_the_required_questions_in_two_languages():
     ids = [q[0] for q in geo.QUESTIONS]
     assert len(ids) == len(set(ids)) and sum(q[1] == "th" for q in geo.QUESTIONS) >= 12
     assert any(q[1] == "en" for q in geo.QUESTIONS)
+
+
+def test_a_link_to_our_site_is_counted_apart_from_the_official_one(monkeypatch):
+    monkeypatch.setattr(config, "SITE_URL", "https://ours.example")
+    ours = geo.score_answer("ดู https://ours.example/pages/fees", set())
+    official = geo.score_answer("ดู https://www.spu.ac.th/term/", set())
+    assert ours.cites_ours and ours.cites_official
+    assert official.cites_official and not official.cites_ours
+
+
+def test_fee_questions_only_accept_tuition_figures_others_accept_any_published_figure():
+    tuition, published = {45600}, {45600, 40000}
+    assert geo.known_for("q05", tuition, published) == tuition
+    assert geo.known_for("q08", tuition, published) == published  # a scholarship amount is not a wrong fee
+
+
+def test_summary_counts_each_app_and_mode_separately():
+    row = dict(provider="ChatGPT", mode="no_mcp", mentions_spu=True, cites_official=False, cites_ours=False,
+               baht_checked=2, baht_correct=1, competitors="มหาวิทยาลัยรังสิต")
+    out = geo.summarize([row, {**row, "mentions_spu": False, "baht_checked": 0, "baht_correct": 0, "competitors": ""},
+                         {**row, "mode": "mcp", "cites_official": True, "competitors": ""}])
+    assert [(r["provider"], r["mode"], r["answers"]) for r in out] == [("ChatGPT", "mcp", 1), ("ChatGPT", "no_mcp", 2)]
+    assert out[1] | {} == {"provider": "ChatGPT", "mode": "no_mcp", "answers": 2, "mentions_spu": 1,
+                           "cites_official": 0, "cites_ours": 0, "baht_checked": 2, "baht_correct": 1, "competitors": 1}
+
+
+def _page(**over):
+    base = {"path": "/x", "status": 200, "robots": "index, follow", "title": "หัวข้อ | SPU",
+            "description": "คำอธิบายหน้าที่ยาวพอให้คนและ AI รู้ว่าหน้านี้เกี่ยวกับอะไร และมีอะไรให้อ่าน",
+            "jsonld": ["{}"], "body_html": "<main><nav><a href='/'>หน้าแรก</a></nav><h1>หัวข้อ</h1><p>" + "ก" * 300 + "</p></main>"}
+    return base | over
+
+
+def test_a_complete_page_has_nothing_to_fix():
+    assert aeo_audit.check_page(_page()) == []
+
+
+@pytest.mark.parametrize("over,expected", [
+    ({"status": 404}, "404"), ({"robots": "noindex, nofollow"}, "ดัชนี"), ({"description": "สั้น"}, "คำอธิบาย"),
+    ({"jsonld": []}, "JSON-LD"), ({"body_html": "<main><p>" + "ก" * 300 + "</p></main>"}, "h1"),
+    ({"body_html": "<main><h1>x</h1><nav>" + "ก" * 500 + "</nav></main>"}, "เนื้อหาน้อย"),
+    ({"body_html": "<main><h1>x</h1><p>" + "ก" * 7000 + "</p></main>"}, "6,000")])
+def test_each_weakness_of_a_page_is_named(over, expected):
+    assert any(expected in issue for issue in aeo_audit.check_page(_page(**over)))
+
+
+def test_pages_sharing_a_title_or_description_are_flagged():
+    rows = aeo_audit.check_pages([_page(path="/a"), _page(path="/b"), _page(path="/c", title="อื่น", description="ค" * 60)])
+    assert [bool(r["issues"]) for r in sorted(rows, key=lambda r: r["path"])] == [True, True, False]

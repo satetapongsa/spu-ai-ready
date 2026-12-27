@@ -18,9 +18,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from spu import geo  # noqa: E402
 
-GAP_SCORE = 0.35  # below this, the best page for a question is too weak to answer it
-
-
 def template() -> None:
     for qid, lang, text, _topic in geo.QUESTIONS:
         print(json.dumps({"date": date.today().isoformat(), "provider": "", "model": "", "mode": "no_mcp",
@@ -47,23 +44,16 @@ def run_report(obs_path: Path) -> str:
     from sqlalchemy import select
 
     from spu.db import session_scope
-    from spu.knowledge import search
-    from spu.models import KbDocument, Program
+    from spu.models import AiAnswer
 
     with session_scope() as s:
-        programs = list(s.scalars(select(Program).where(Program.is_open.is_(True))))
-        fees = s.scalar(select(KbDocument.content).where(KbDocument.url == "/pages/fees")) or ""
-        known = geo.known_figures(programs, fees)
-        gaps = []
-        for qid, _lang, text, topic in geo.QUESTIONS:
-            if topic == "discovery":
-                continue  # questions that do not name the university: measured only through AI answers
-            hits = search(s, text, 1)
-            best = hits[0] if hits else None
-            gaps.append({"id": qid, "question": text, "best_url": best.url if best else None,
-                         "score": best.score if best else 0.0, "gap": not best or best.score < GAP_SCORE})
+        tuition, published = geo.figure_sets(s)
+        gaps = geo.content_gaps(s)
         traffic = geo.traffic_summary(s, 30)
-    return geo.report(load(obs_path), known, gaps, traffic)
+        # answers recorded on the admin page count the same as the ones in the file
+        stored = [{"provider": a.provider, "mode": a.mode, "question_id": a.question_id, "answer": a.answer}
+                  for a in s.scalars(select(AiAnswer).order_by(AiAnswer.id))]
+    return geo.report(load(obs_path) + stored, tuition, gaps, traffic, published)
 
 
 if __name__ == "__main__":
