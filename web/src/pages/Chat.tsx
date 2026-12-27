@@ -71,6 +71,8 @@ function useKeyboardFrame(active: boolean) {
 
 const touch = () => window.matchMedia("(pointer: coarse), (hover: none)").matches;
 
+const BotAvatar = () => <span className="chat-avatar" aria-hidden="true"><Icon name="bot" size={18} /></span>;
+
 export default function Chat() {
   const [params, setParams] = useSearchParams();
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -139,15 +141,14 @@ export default function Chat() {
   return (
     <section className={`chat-shell${typing ? " typing" : ""}`}>
       <header className="chat-head">
-        <span className="chat-avatar" aria-hidden="true"><Icon name="chat" size={18} /></span>
+        <BotAvatar />
         <div className="chat-title">
           <h1>ถาม AI เรื่องเรียนต่อ</h1>
           <p>หลักสูตร ค่าเทอม ทุน และการสมัคร</p>
         </div>
         {!empty && (
-          <button type="button" className="icon-btn sm" onClick={() => setMsgs([])} disabled={busy}
-                  aria-label="เริ่มคุยใหม่" title="เริ่มคุยใหม่">
-            <Icon name="refresh" size={16} />
+          <button type="button" className="btn ghost small" onClick={() => setMsgs([])} disabled={busy}>
+            <Icon name="refresh" size={15} /> แชตใหม่
           </button>
         )}
       </header>
@@ -155,25 +156,34 @@ export default function Chat() {
       <div className="chat-log" ref={log} aria-live="polite">
         {empty ? (
           <div className="chat-welcome">
-            <p className="chat-hello">สวัสดีครับ เลือกคำถามด้านล่าง หรือพิมพ์ถามเองได้เลย</p>
-            <div className="chat-tabs" role="tablist" aria-label="หัวข้อ">
-              {TOPICS.map((t, i) => (
-                <button key={t.title} type="button" role="tab" aria-selected={i === tab} className="chat-tab"
-                        onClick={() => setTab(i)}>
-                  <Icon name={t.icon} size={15} /> {t.title}
-                </button>
-              ))}
+            <div className="msg-row bot">
+              <BotAvatar />
+              <div className="msg bot">
+                <p>สวัสดีครับ ผมเป็นผู้ช่วย AI เรื่องเรียนต่อที่มหาวิทยาลัยศรีปทุม</p>
+                <p>ถามเรื่องสาขา ค่าเทอม ทุน หรือการสมัครได้เลย หรือเลือกคำถามด้านล่าง</p>
+              </div>
             </div>
-            <div className="chat-suggest" role="tabpanel" aria-label={topic.title}>
-              {topic.items.map((it) => it.to ? (
-                <Link key={it.q} to={it.to} className="suggest go">{it.q}<Icon name="arrow" size={15} /></Link>
-              ) : (
-                <button key={it.q} type="button" className="suggest" onClick={() => void ask(it.q)}>{it.q}</button>
-              ))}
+            <div className="chat-quick">
+              <div className="chat-tabs" role="tablist" aria-label="หัวข้อ">
+                {TOPICS.map((t, i) => (
+                  <button key={t.title} type="button" role="tab" aria-selected={i === tab} className="chat-tab"
+                          onClick={() => setTab(i)}>
+                    <Icon name={t.icon} size={15} /> {t.title}
+                  </button>
+                ))}
+              </div>
+              <div className="chat-suggest" role="tabpanel" aria-label={topic.title}>
+                {topic.items.map((it) => it.to ? (
+                  <Link key={it.q} to={it.to} className="suggest go">{it.q}<Icon name="arrow" size={15} /></Link>
+                ) : (
+                  <button key={it.q} type="button" className="suggest" onClick={() => void ask(it.q)}>{it.q}</button>
+                ))}
+              </div>
             </div>
           </div>
         ) : msgs.map((m, i) => (
           <div key={i} className={`msg-row ${m.role === "user" ? "me" : "bot"}`}>
+            {m.role === "assistant" && <BotAvatar />}
             <div className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
               {m.content.split("\n").filter((l) => l.trim()).map((l, j) => <Line key={j} text={l} />)}
               {!!m.sources?.length && (
@@ -193,6 +203,7 @@ export default function Chat() {
         ))}
         {busy && (
           <div className="msg-row bot">
+            <BotAvatar />
             <div className="msg bot pending"><span className="dots" aria-hidden="true"><i /><i /><i /></span>กำลังหาคำตอบ</div>
           </div>
         )}

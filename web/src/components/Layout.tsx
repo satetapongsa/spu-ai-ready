@@ -67,6 +67,7 @@ export default function Layout() {
   const { user, set, can_manage } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const chat = pathname === "/chat"; // the chat takes the whole window: no menu row, no footer
   const [q, setQ] = useState("");
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -121,28 +122,32 @@ export default function Layout() {
             )}
           </div>
         </div>
-        <nav className="services" aria-label="เมนูหลัก">
-          <div className="wrap services-row">
-            {NAV.map(([to, label, icon, tint]) => (
-              <NavLink key={to} to={to} end={to === "/"} className={`svc tint-${tint}`}>
-                <span className="svc-ico"><Icon name={icon} /></span>
-                <span>{label}</span>
-              </NavLink>
-            ))}
-          </div>
-        </nav>
+        {!chat && (
+          <nav className="services" aria-label="เมนูหลัก">
+            <div className="wrap services-row">
+              {NAV.map(([to, label, icon, tint]) => (
+                <NavLink key={to} to={to} end={to === "/"} className={`svc tint-${tint}`}>
+                  <span className="svc-ico"><Icon name={icon} /></span>
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
       <WakeBanner />
       <FallbackBanner />
-      <main id="main" className="wrap">
+      <main id="main" className={chat ? "chat-main" : "wrap"}>
         <Outlet />
       </main>
-      <footer className="foot">
-        <p className="wrap foot-line">
-          พัฒนาโดย <a href="https://www.spu.ac.th" rel="noopener">คณะเทคโนโลยีสารสนเทศ สาขาวิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยศรีปทุม</a>
-          {" · "}ข้อมูลจาก <a href="https://www.spu.ac.th" rel="noopener">spu.ac.th</a> (ระบบทดลอง ตรวจสอบก่อนสมัคร)
-        </p>
-      </footer>
+      {!chat && (
+        <footer className="foot">
+          <p className="wrap foot-line">
+            พัฒนาโดย <a href="https://www.spu.ac.th" rel="noopener">คณะเทคโนโลยีสารสนเทศ สาขาวิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยศรีปทุม</a>
+            {" · "}ข้อมูลจาก <a href="https://www.spu.ac.th" rel="noopener">spu.ac.th</a> (ระบบทดลอง ตรวจสอบก่อนสมัคร)
+          </p>
+        </footer>
+      )}
     </>
   );
 }
