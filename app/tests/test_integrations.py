@@ -140,6 +140,7 @@ def _chat(monkeypatch, provider="groq", key="k"):
     monkeypatch.setattr(config, "CHAT_BASE_URL", "https://llm.example/v1")
     monkeypatch.setattr(config, "CHAT_MODEL", "m")
     monkeypatch.setattr(config, "CHAT_API_KEY", key)
+    monkeypatch.setattr(chat, "full_passages", lambda s, hits: hits)  # no database in unit tests
     return chat
 
 
@@ -180,6 +181,92 @@ def test_chat_uses_llm_and_falls_back_to_search(monkeypatch):
     monkeypatch.setattr(chat.httpx, "post", down)
     a = chat.answer(None, "มีทุนไหม")
     assert a.mode == "search" and "ทุนเรียนดี" in a.text
+
+
+def _reply(monkeypatch, chat, text):
+    """Make the model answer `text`; returns the request bodies that were sent."""
+    sent = []
+
+    def ok(url, headers=None, json=None, timeout=None):
+        sent.append(json)
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}}]},
+                              request=httpx.Request("POST", url))
+    monkeypatch.setattr(chat.httpx, "post", ok)
+    return sent
+
+
+def test_passage_is_the_whole_chunk_behind_a_snippet():
+    from spu.knowledge import passage_containing, snippet
+    chunk = "ก " * 200 + "ทุนเรียนดี 30,000 บาท " + "ข " * 100
+    assert passage_containing(snippet(chunk, "ทุนเรียนดี"), ["อื่น", chunk]) == chunk
+    assert passage_containing("...ไม่มีในท่อนไหน...", [chunk]) == "...ไม่มีในท่อนไหน..."
+
+
+def test_model_reads_the_full_passage(monkeypatch):
+    from spu.knowledge import Hit
+    chat = _chat(monkeypatch)
+    monkeypatch.setattr(chat, "search", lambda s, q, k: [Hit("ทุน", "/pages/t", "...ส่วนต้น...", 0.6)])
+    monkeypatch.setattr(chat, "full_passages", lambda s, hits: [Hit("ทุน", "/pages/t", "ส่วนต้น และส่วนท้าย", 0.6)])
+    sent = _reply(monkeypatch, chat, "มีทุน [1]")
+    chat.answer(None, "มีทุนไหม")
+    assert "ส่วนต้น และส่วนท้าย" in sent[0]["messages"][-1]["content"]
+
+
+def test_follow_up_is_searched_with_the_previous_question(monkeypatch):
+    from spu.knowledge import Hit
+    chat = _chat(monkeypatch)
+
+    def fake(s, q, k):
+        if "วิทยาการคอมพิวเตอร์" in q:
+            return [Hit("CS", "/programs/cs", "เรียน 4 ปี", 0.7), Hit("ค่าเทอม", "/pages/fees", "ค่าเทอม", 0.4)]
+        return [Hit("ค่าเทอม", "/pages/fees", "ค่าเทอม", 0.5), Hit("กยศ", "/pages/loan", "กู้", 0.3)]
+    monkeypatch.setattr(chat, "search", fake)
+    _reply(monkeypatch, chat, "4 ปี [1]")
+    history = [{"role": "user", "content": "วิทยาการคอมพิวเตอร์ เรียนอะไร"}, {"role": "assistant", "content": "..."}]
+    a = chat.answer(None, "แล้วเรียนกี่ปี", history)
+    assert [x["url"] for x in a.sources] == ["/programs/cs", "/pages/fees", "/pages/loan"]
+
+
+@pytest.mark.parametrize("reply", ["ค่าเทอม 40,700 บาท [1]", "ค่าเทอม ๔๐,๗๐๐ บาท [1]", "ค่าเทอม 40700 บาท [1][2]",
+                                   "ปีการศึกษา 2570 เรียน 4 ปี [1, 2]"])
+def test_answer_with_figures_from_the_sources_is_kept(monkeypatch, reply):
+    from spu.knowledge import Hit
+    chat = _chat(monkeypatch)
+    hits = [Hit("ค่าเทอม", "/pages/fees", "เทอม 1 40,700 บาท", 0.6), Hit("หลักสูตร", "/programs/cs", "4 ปี", 0.5)]
+    monkeypatch.setattr(chat, "search", lambda s, q, k: hits)
+    _reply(monkeypatch, chat, reply)
+    a = chat.answer(None, "ปี 2570 ค่าเทอมเท่าไร")
+    assert a.mode == "llm" and a.text == reply
+
+
+@pytest.mark.parametrize("reply", ["ค่าเทอม 99,999 บาท [1]", "ค่าสมัคร 500 บาท [1]", "ใช่ 10,000 บาท [1]",
+                                   "ประมาณ 4 หมื่นบาท [1]", "ค่าเทอม 40,700 บาท [3]",
+                                   "ค่าเทอม 30,000 - 40,700 บาท [1]"])
+def test_answer_with_unsupported_figure_or_citation_shows_the_sources(monkeypatch, reply):
+    from spu.knowledge import Hit
+    chat = _chat(monkeypatch)
+    monkeypatch.setattr(chat, "search", lambda s, q, k: [Hit("ค่าเทอม", "/pages/fees", "เทอม 1 40,700 บาท", 0.6)])
+    _reply(monkeypatch, chat, reply)
+    a = chat.answer(None, "ค่าเทอม 10,000 บาทใช่ไหม")
+    assert a.mode == "unverified" and reply not in a.text and "40,700" in a.text
+
+
+def test_model_is_not_called_when_nothing_is_found(monkeypatch):
+    chat = _chat(monkeypatch)
+    monkeypatch.setattr(chat, "search", lambda s, q, k: [])
+    sent = _reply(monkeypatch, chat, "เดา")
+    a = chat.answer(None, "พรุ่งนี้ฝนตกไหม")
+    assert a.mode == "empty" and not a.sources and not sent
+
+
+@pytest.mark.parametrize("provider,key,other", [("groq", "max_completion_tokens", "max_tokens"),
+                                               ("ollama", "max_tokens", "max_completion_tokens")])
+def test_answer_length_is_limited_with_the_field_the_provider_accepts(monkeypatch, provider, key, other):
+    from spu import config
+    chat = _chat(monkeypatch, provider)
+    sent = _reply(monkeypatch, chat, "ตอบ")
+    chat.call_llm([])
+    assert sent[0][key] == config.CHAT_MAX_TOKENS and other not in sent[0]
 
 
 def test_chat_disabled_without_key_except_ollama(monkeypatch):

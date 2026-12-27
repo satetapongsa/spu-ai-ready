@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
@@ -122,6 +122,22 @@ def snippet(text: str, query: str, size: int = SNIPPET_CHARS) -> str:
         start = sp + 1 if sp != -1 and start - sp < 40 else start
     out = text[start:start + size].strip()
     return ("..." if start else "") + out + ("..." if start + size < len(text) else "")
+
+
+def passage_containing(cut: str, chunks: list[str]) -> str:
+    """The whole chunk a snippet was cut from; the snippet itself when no chunk holds it."""
+    core = cut.removeprefix("...").removesuffix("...")
+    return next((c for c in chunks if core and core in c), cut)
+
+
+def full_passages(s: Session, hits: list[Hit]) -> list[Hit]:
+    """The same hits with the whole matched chunk as text (search results only carry a short snippet).
+    Only public documents are read."""
+    chunks: dict[str, list[str]] = {}
+    for url, text in s.execute(select(KbDocument.url, KbChunk.text).join(KbChunk, KbChunk.doc_id == KbDocument.id)
+                               .where(KbDocument.url.in_([h.url for h in hits]), KbDocument.is_public.is_(True))):
+        chunks.setdefault(url, []).append(text)
+    return [replace(h, text=passage_containing(h.text, chunks.get(h.url, []))) for h in hits]
 
 
 def search(s: Session, query: str, top_k: int = 5, kind: str | None = None) -> list[Hit]:
