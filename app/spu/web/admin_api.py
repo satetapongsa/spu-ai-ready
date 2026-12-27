@@ -5,16 +5,17 @@ Deleting is permanent, so the request must repeat the target's email or applicat
 """
 from __future__ import annotations
 
-from typing import Optional
+from datetime import date
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from .. import config, geo, provenance, services
+from .. import aeo_audit, config, geo, provenance, services
 from ..db import session_scope
-from ..models import AeoFile, Application, AuditLog, KbDocument, Program, ToolCall, User
+from ..models import AeoFile, AiAnswer, Application, AuditLog, KbDocument, Program, ToolCall, User, ict, utcnow
 from .api_v1 import _csrf, _iso, _user
 from .common import rate_limit
 
@@ -185,6 +186,96 @@ def geo_overview(request: Request, days: int = Query(30, ge=1, le=365)):
                 KbDocument.is_public.is_(True), KbDocument.source_type == "page")) or 0,
             "sitemap_urls": sitemap.content.count("<loc>") if sitemap else 0,
             "faq": bool(s.scalar(select(KbDocument.id).where(KbDocument.url == "/pages/faq"))),
+            "edge_counter": bool(config.EDGE_KEY),  # without the key the Worker's counts are refused
         }
         return {"traffic": geo.traffic_summary(s, days), "data": provenance.current(s), "files": files,
                 "coverage": coverage, "site": config.SITE_URL}
+
+
+@router.get("/geo/pages")
+def geo_pages(request: Request):
+    """AEO check of every sitemap page, and which standard questions have no good page on the site."""
+    rate_limit(request, "admin-audit", 10)  # builds every page: heavier than the other calls
+    with session_scope() as s:
+        _admin(request, s)
+        return {"pages": aeo_audit.audit(s), "gaps": geo.content_gaps(s), "site": config.SITE_URL}
+
+
+class AnswerIn(BaseModel):
+    question_id: str = Field(max_length=8)
+    provider: str = Field(max_length=20)
+    mode: Literal["no_mcp", "mcp"] = "no_mcp"
+    model: str = Field("", max_length=40)
+    answer: str = Field(min_length=1, max_length=20000)
+    asked_on: Optional[date] = None
+
+
+def _answer_dict(a: AiAnswer) -> dict:
+    return {"id": a.id, "asked_on": a.asked_on.isoformat(), "provider": a.provider, "model": a.model, "mode": a.mode,
+            "question_id": a.question_id, "preview": a.answer[:300], "mentions_spu": a.mentions_spu,
+            "cites_official": a.cites_official, "cites_ours": a.cites_ours, "baht_checked": a.baht_checked,
+            "baht_correct": a.baht_correct, "competitors": [c for c in a.competitors.split(",") if c]}
+
+
+@router.get("/geo/answers")
+def geo_answers(request: Request, page: int = Query(1, ge=1, le=1000)):
+    rate_limit(request, "admin", 120)
+    with session_scope() as s:
+        _admin(request, s)
+        fields = ("provider", "mode", "mentions_spu", "cites_official", "cites_ours", "baht_checked", "baht_correct",
+                  "competitors")
+        scored = [dict(zip(fields, row)) for row in s.execute(select(*(getattr(AiAnswer, f) for f in fields)))]
+        asked = dict(s.execute(select(AiAnswer.question_id, func.count()).group_by(AiAnswer.question_id)).all())
+        rows = s.scalars(select(AiAnswer).order_by(AiAnswer.id.desc()).offset((page - 1) * PAGE).limit(PAGE))
+        return {"questions": [{"id": q, "lang": lang, "text": text, "answers": asked.get(q, 0)}
+                              for q, lang, text, _topic in geo.QUESTIONS],
+                "providers": geo.PROVIDERS, "summary": geo.summarize(scored),
+                "items": [_answer_dict(a) for a in rows], "total": len(scored), "page": page,
+                "pages": _pages(len(scored))}
+
+
+@router.post("/geo/answers")
+def add_geo_answer(request: Request, body: AnswerIn):
+    """Score a pasted answer against the figures published now, and keep it."""
+    _csrf(request)
+    rate_limit(request, "admin-write", 30)
+    today = ict(utcnow()).date()
+    asked_on = body.asked_on or today
+    if body.question_id not in geo.QUESTION_TOPIC or body.provider not in geo.PROVIDERS or asked_on > today:
+        raise HTTPException(422, "คำถาม แอป หรือวันที่ไม่ถูกต้อง")
+    if not body.answer.strip():
+        raise HTTPException(422, "ยังไม่ได้วางคำตอบ")
+    with session_scope() as s:
+        admin = _admin(request, s)
+        tuition, published = geo.figure_sets(s)
+        score = geo.score_answer(body.answer, geo.known_for(body.question_id, tuition, published))
+        row = AiAnswer(asked_on=asked_on, provider=body.provider, model=body.model.strip(), mode=body.mode,
+                       question_id=body.question_id, answer=body.answer.strip(), mentions_spu=score.mentions_spu,
+                       cites_official=score.cites_official, cites_ours=score.cites_ours,
+                       baht_checked=score.baht_checked, baht_correct=score.baht_correct,
+                       competitors=",".join(score.competitors)[:300])
+        s.add(row)
+        s.flush()
+        services.audit(s, f"user:{admin.id}", "geo.answer.add", str(row.id), provider=row.provider,
+                       question=row.question_id)
+        return _answer_dict(row)
+
+
+class DeleteAnswerIn(BaseModel):
+    confirm: str = Field(max_length=20)
+
+
+@router.post("/geo/answers/{answer_id}/delete")
+def delete_geo_answer(request: Request, answer_id: int, body: DeleteAnswerIn):
+    _csrf(request)
+    rate_limit(request, "admin-write", 30)
+    with session_scope() as s:
+        admin = _admin(request, s)
+        row = s.get(AiAnswer, answer_id)
+        if not row:
+            raise HTTPException(404, "ไม่พบคำตอบนี้")
+        if body.confirm != str(answer_id):
+            raise HTTPException(422, "ยืนยันไม่ตรงกับรายการ")
+        services.audit(s, f"user:{admin.id}", "geo.answer.delete", str(answer_id), question=row.question_id)
+        s.delete(row)
+    return {"deleted": answer_id}
