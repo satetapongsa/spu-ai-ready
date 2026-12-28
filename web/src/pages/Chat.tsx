@@ -140,29 +140,12 @@ export default function Chat() {
   const topic = TOPICS[tab];
   return (
     <section className={`chat-shell${typing ? " typing" : ""}`}>
-      <header className="chat-head">
-        <BotAvatar />
-        <div className="chat-title">
-          <h1>ถาม AI เรื่องเรียนต่อ</h1>
-          <p>หลักสูตร ค่าเทอม ทุน และการสมัคร</p>
-        </div>
-        {!empty && (
-          <button type="button" className="btn ghost small" onClick={() => setMsgs([])} disabled={busy}>
-            <Icon name="refresh" size={15} /> แชตใหม่
-          </button>
-        )}
-      </header>
-
       <div className="chat-log" ref={log} aria-live="polite">
         {empty ? (
           <div className="chat-welcome">
-            <div className="msg-row bot">
-              <BotAvatar />
-              <div className="msg bot">
-                <p>สวัสดีครับ ผมเป็นผู้ช่วย AI เรื่องเรียนต่อที่มหาวิทยาลัยศรีปทุม</p>
-                <p>ถามเรื่องสาขา ค่าเทอม ทุน หรือการสมัครได้เลย หรือเลือกคำถามด้านล่าง</p>
-              </div>
-            </div>
+            <img className="chat-logo" src="/favicon.svg" alt="" width="76" height="76" />
+            <h1>อยากรู้อะไรเรื่องเรียนต่อ</h1>
+            <p className="chat-intro">ผู้ช่วย AI ตอบเรื่องสาขา ค่าเทอม ทุน และการสมัครของมหาวิทยาลัยศรีปทุม</p>
             <div className="chat-quick">
               <div className="chat-tabs" role="tablist" aria-label="หัวข้อ">
                 {TOPICS.map((t, i) => (
@@ -181,7 +164,8 @@ export default function Chat() {
               </div>
             </div>
           </div>
-        ) : msgs.map((m, i) => (
+        ) : <h1 className="sr-only">ถาม AI เรื่องเรียนต่อ</h1>}
+        {msgs.map((m, i) => (
           <div key={i} className={`msg-row ${m.role === "user" ? "me" : "bot"}`}>
             {m.role === "assistant" && <BotAvatar />}
             <div className={`msg ${m.role === "user" ? "user" : "bot"}${m.error ? " error" : ""}`}>
@@ -212,6 +196,9 @@ export default function Chat() {
       <div className="chat-dock">
         {!empty && !typing && (
           <div className="chat-follow" aria-label="คำถามแนะนำ">
+            <button type="button" className="chip new" disabled={busy} onClick={() => setMsgs([])}>
+              <Icon name="refresh" size={13} /> แชตใหม่
+            </button>
             {FOLLOW.map((f) => f.to
               ? <Link key={f.q} to={f.to} className="chip">{f.q}</Link>
               : <button key={f.q} type="button" className="chip" disabled={busy} onClick={() => void ask(f.q)}>{f.q}</button>)}

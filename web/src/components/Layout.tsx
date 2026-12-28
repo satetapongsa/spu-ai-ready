@@ -68,7 +68,7 @@ export default function Layout() {
   const { user, set, can_manage } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const chat = pathname === "/chat"; // the chat takes the whole window: slimmer menu row, no footer
+  const chat = pathname === "/chat"; // the chat fills the rest of the window, so it has no footer
   const [q, setQ] = useState("");
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
